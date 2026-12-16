@@ -235,6 +235,7 @@ private fun EditorFrame(
 ) {
     val type = source.type
     val tr = vm.translator
+    val context = LocalContext.current
     // Process options of the preset itself can be pinned to the main view (not per-object ones).
     val pinnable = !objectMode && type == PresetType.PRINT
     // An object's editor greys out by the object's own settings (support enabled there, not in the process).
