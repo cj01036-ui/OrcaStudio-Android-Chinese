@@ -62,6 +62,9 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Language consistency (UI + desktop catalogs)
+        run: python3 android/scripts/check_i18n.py --mode full
+
       - name: Disk, build root, host tools
         run: |
           set -euo pipefail

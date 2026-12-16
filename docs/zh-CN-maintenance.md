@@ -68,7 +68,10 @@
 新增文件（上游一般不会碰）：
 
 - `android/app/src/main/res/values-zh-rCN/strings.xml`：应用自身文案的简体中文资源。
-- `android/app/src/main/java/app/orcaandroid/core/AppLanguage.kt`：语言偏好、Locale 包装。
+- `android/app/src/main/java/app/orcaandroid/core/AppLanguage.kt`：清单驱动的语言项、偏好和 Locale 包装。
+- `android/app/src/main/assets/languages.json`：应用支持语言清单（语言 ID、标签、Android 目录、桌面目录、HMS、plural 类别）。
+- `android/app/src/main/java/app/orcaandroid/core/LanguageRegistry.kt`：读取清单、按 ID/Locale 解析语言。
+- `android/scripts/check_i18n.py`：语言清单、Android 资源和桌面翻译目录的一致性检查。
 - `README.zh-CN.md`：完整中文 README。
 - `docs/zh-CN-maintenance.md`：本维护指南。
 
@@ -76,9 +79,9 @@
 
 | 文件/组 | 本 Fork 的改动 |
 |---|---|
-| `android/app/build.gradle.kts` | 打包 OrcaSlicer zh_CN 目录；`sourceUrl` 默认指向本仓库 |
-| `android/scripts/pack_resources.py` | 增加 `--i18n-lang zh_CN` 过滤和缺目录校验 |
-| `android/app/src/main/java/app/orcaandroid/core/Translator.kt` | 从当前 Context 取语言；中文术语规范化 |
+| `android/app/build.gradle.kts` | 从语言清单生成 Android `localeFilters`；把同一清单传给资源打包任务；`sourceUrl` 默认指向本仓库 |
+| `android/scripts/pack_resources.py` | 支持 `--i18n-manifest` 按清单选目录；保留 `--i18n-lang` 兼容和缺目录校验 |
+| `android/app/src/main/java/app/orcaandroid/core/Translator.kt` | 通过清单映射桌面目录，不再按语言前缀猜测；中文术语规范化 |
 | `AppSettings.kt`、`AppState.kt`、`Store.kt`、`AppViewModel.kt`、`MainActivity.kt`、`MoreScreen.kt` | 语言偏好、切换入口、切换重启与活动任务保护 |
 | `OrcaApp.kt`、`SliceService.kt`、`PrintMonitorService.kt`、`PrintWidget.kt`、`ScadService.kt` | 给 Application/Service/Widget 包上所选 Locale |
 | `android/app/src/main/res/values/strings.xml` | 6 个语言相关字符串 + `about_localization` |
@@ -87,7 +90,7 @@
 
 没有修改的：
 
-- `.github/workflows/*`（继续用上游现有工作流）
+  - `.github/workflows/*` 只在现有 PR/APK 工作流中增加语言检查步骤
 - `src-orca/` 子模块
 - 切片算法、打印机通信、设备认证、打印启动逻辑
 
@@ -100,8 +103,10 @@
 - 使用 `git diff upstream/main -- android/app/src/main/res/values/strings.xml` 查看上游新增/改动的英文；只看 key 数量不够，英文文本改了但 key 没变，中文也可能过时。
 - 检查占位符与转义：`%s`、`%d`、`%.2f`、`%1$s`、`%1$d`、`\n`、`\"`、`\'` 必须成对保留，顺序和编号不要变。
 - 中文 plurals 目前每组只保留 `quantity="other"`；新增复数资源时同样处理，但不要丢掉 `%1$d` 等参数。
+- `languages.json` 的 `plurals` 字段声明该语言需要的 plural 类别；当前英文是 `one`/`other`，简体中文是 `other`。新增语言时同时填写该字段，检查脚本会逐组核对。
 - 不要翻译品牌名、协议名、文件扩展名、命令、路径、快捷键、代码样例和纯技术标识。
 - “更多 → 调整”的相机/放大镜滑杆标签来自 `android/app/src/main/java/app/orcaandroid/core/Tuning.kt` 的字符串资源，不要写回硬编码英文；新增滑杆时同时补 `values/strings.xml` 和 `values-zh-rCN/strings.xml`。
+- 改完后先运行 `python3 android/scripts/check_i18n.py --mode ui`，检查缺失 key、格式占位符、plural 类别和资源目录；`PR check` 会自动运行这一步。检出 `src-orca` 子模块时再运行 `--mode full`，`Android APK` 工作流也会自动运行。
 - 应用层用户可见错误使用 `LocalizedIOException`、`LocalizedOrcaException`、`LocalizedIllegalStateException`、`LocalizedUnsupportedOperationException` 或 `LocalizedScadUnavailable`（见 `core/UserMessage.kt`）：异常携带字符串资源 ID，原英文 message 继续供日志和错误分类使用，UI 通过 `Throwable.userMessage(context)` 显示。新增错误不要直接写英文异常字符串。
 - 检查网格报告在界面中由 `core/MeshReport.kt` 根据 `mesh_report_*` 资源生成；无 Context 的重载仍输出英文，供 JVM 单元测试和 MCP 工具使用。新增报告字段时同时补英文、中文和复数资源，并同步两个文案实现。
 - 应用层术语继续用以下固定译法：
@@ -145,14 +150,15 @@
 - 打印板术语以 Bambu Studio 官方 zh_CN 语言包为准（2026-12-16 核对；物理板型用“打印板”，项目内的多盘用“盘”，加热床本身用“热床”）。不要再把物理板型写成“热床”或“打印平台”。
 - 官方语言包路径：`bambulab/BambuStudio` 仓库的 `resources/i18n/zh_CN/BambuStudio.mo`（2026-12-16 核对 master `e80c5de`）。官方 PEI 板型原文不带中英文之间的空格（例如“纹理PEI打印板”）；本仓库为与现有界面排版一致，显示为“纹理 PEI 打印板”。
 - 官方语言包本身存在变体：例如 Filament 同时使用“耗材丝”和“耗材”，Flow ratio / Flow Ratio 分别出现“流量比例”和“流量比”，Brim 甚至保留英文，Slicer 出现“切片软件”写法，Print Profile 出现“打印配置文件”写法。本仓库继续沿用维护者已确认的“耗材 / 流量比 / 裙边 / 切片器 / 打印配置”，不要在上游同步时来回切换。
-- 理想情况下，用一个本 Fork 的本地化检查脚本维护“英文源哈希 → 上次核对版本”，自动列出新增和英文文本变更的 key；目前还没实现这个脚本，所以每次同步仍需人工对比。
-- 改完资源后必须走完整 APK 构建；`PR check` 只做 Kotlin 编译和部分测试，不能验证最终资源、签名和真机效果。
+- 本地化检查脚本已经覆盖语言清单、缺失 key、格式占位符、plural 和桌面目录；但“英文源哈希 → 上次核对版本”的基线还没有实现，所以英文文本变了但 key 没变时仍需人工对比。
+- 改完资源后仍必须走完整 APK 构建；`PR check` 现在会跑 Android/清单语言检查，但不会构建最终 APK、验证签名或真机效果。
 
 ## 5. OrcaSlicer 引擎文案
 
-- 不修改 `src-orca` 的 PO 文件。构建时从子模块的 `localization/i18n/zh_CN/OrcaSlicer_zh_CN.po` 解析出 `assets/i18n/zh_CN.json`。
-- 通过 Gradle 的 `packOrcaAssets` 任务传入 `--i18n` 和 `--i18n-lang zh_CN`，只打包 zh_CN，避免把全部 20 个语言目录（约 6 MB）带进 APK。
-- `Translator.load` 以当前 Context 的 Locale 选择目录，而不是 `Locale.getDefault()`；这样手动切换语言后重启的进程能正确加载。
+- 不修改 `src-orca` 的 PO 文件。构建时从子模块的 `localization/i18n/<engine>/OrcaSlicer_<engine>.po` 解析出 `assets/i18n/<engine>.json`。
+- `languages.json` 是唯一清单；`packOrcaAssets` 传入 `--i18n-manifest`，按每个已登记语言的 `engine` 字段打包。当前只登记 `zh_CN`，因此不会把全部 20 个语言目录（约 6 MB）带进 APK。
+- `Translator.load` 先通过清单把当前 Locale 映射成 `engine` 目录，再加载对应 JSON，不再扫描 asset 目录前缀猜测；英文默认语言没有桌面目录。
+- 应用 Android 资源也由清单的 `android` 字段驱动 Gradle `localeFilters`。清单里没有登记的 `values-*`（包括现有的半成品 `values-de`）不会进入 APK，源文件可以保留待以后补全。
 - 应用侧统一术语的替换规则集中在 `Translator.kt`：
   - 耗材丝 → 耗材
   - 打印配置文件 / 工艺预设 → 打印配置
@@ -165,20 +171,23 @@
 - `Translator.plate()` 另外按英文板型名直接映射官方中文板型名（例如 `High Temp Plate → 高温打印板`、`Textured PEI Plate → 纹理 PEI 打印板`、`Supertack Plate → 增稳低温打印板`）。这一步必须保留：OrcaSlicer 的 zh_CN 目录里没有 `High Temp Plate` 和 `Smooth PEI Plate` 这两个键，而且把多块物理板型译成了“热床”。
 - 如果上游自己的中文翻译改用了这些词，替换规则可能变得多余或需要调整；同步后要抽查。不要把项目内的“盘”误改成“打印板”，也不要把物理板型改回“热床”。
 - `parse_po` 目前只处理单数、非 fuzzy 条目；96 组复数形式的引擎文案不会加载，部分动态警告可能保持英文。这不是应用 UI 的缺口，但验收时要知道。
-- `Translator.load` 对没有精确语言目录的情况会按语言前缀回退；只装 zh_CN 时，zh_TW/zh_HK 的系统可能出现界面英文、引擎标签简体中文的混合情况。目前只保证 zh_CN 与 English 的完整切换。
+- 清单已替代 `Translator` 的语言前缀回退：没有匹配的语言会统一回退到默认英文，Android 资源和桌面目录使用同一次解析结果。系统 `zh_TW`/`zh_HK` 在没有登记对应语言时不会再出现“界面英文、引擎简体中文”的混合。
+- 新增语言必须同时补 Android 资源和桌面目录，并登记到 `languages.json`；缺任一项时 `check_i18n.py --mode full` 会失败。不要只登记引擎或只登记 UI。
 - 如果上游移动了 PO 路径、改变文件命名或改成新的翻译格式，需要改 `build.gradle.kts` 的 `i18n` 输入和 `pack_resources.py` 的查找逻辑。
 - 不要手工把生成的 `zh_CN.json` 提交进仓库，也不要改 `android/app/src/main/assets/i18n` 来绕过构建。
 
-## 6. 中英文切换实现
+## 6. 语言切换实现
 
-- 选择顺序：跟随系统 / 简体中文 / English；入口在 **更多 → 外观 → 语言**。
+- 入口在 **更多 → 外观 → 语言**。选择器由 `AppLanguage.options(context)` 从 `languages.json` 生成；`跟随系统` 是代码中的合成项，其余语言按清单顺序排列。不要再把语言列表或按钮数量写死在 `MoreScreen`。
+- 手动选择直接使用清单中的语言项；“跟随系统”用 `LanguageRegistry.match` 按语言/书写系统匹配清单里的 BCP-47 tag，没有匹配时回退清单的 `default`（必须是英文）。Android UI、桌面目录和 HMS 目录共用这次解析结果。
 - 偏好保存在 `app_settings` 的 `language` key（`system`、`zh_CN`、`en`），写入使用同步提交，避免重启前丢失。
 - 手动切换会保存会话、通过现有 `RestartActivity` 重启进程；**不要删除会话保存和重启逻辑**。
 - 正在切片、发送文件、或打印机正在打印/暂停时禁止切换（提示 `language_task_running`），避免后台任务被重启中断。
 - Application、MainActivity、SliceService、PrintMonitorService、ScadService、PrintWidget 都通过 `AppLanguage.wrap` 读取应用语言。上游新增任何显示文字的 Activity/Service/Receiver 时，需要补同样的 Locale 包装，否则会出现混合语言。
 - 跟随系统时，系统语言变化会重建 Activity；`MainActivity` 调用 `AppViewModel.refreshTranslator` 重新加载桌面翻译目录。如果上游改 ViewModel 生命周期，重新测试这条路径。
-- 打印历史中的日期/质量/费用、Translator、HMS 打印机告警目录和 Python 插件运行时都通过 `AppLanguage.localeOf(context)` 取当前应用语言；新增日期/数字显示也应使用它，不要改用 `Locale.getDefault()`，纯技术数值继续用 `Locale.ROOT`。HMS 当前使用简体中文 `zh-cn`、德语 `de`，其余回退英语 `en`。
+- 打印历史中的日期/质量/费用、Translator、HMS 打印机告警目录和 Python 插件运行时都通过 `AppLanguage.localeOf(context)` 取当前应用语言；新增日期/数字显示也应使用它，不要改用 `Locale.getDefault()`，纯技术数值继续用 `Locale.ROOT`。HMS 目录代码来自清单的 `hms` 字段，未配置时回退英语 `en`。
 - 一定要保留默认英文资源 `values/strings.xml`；简体中文只放进 `values-zh-rCN`，兼容 English 切换和系统英文。
+- 新增语言的标准步骤：补全 `values-<qualifier>` → 补全 `src-orca/localization/i18n/<engine>/`（不改子模块内已有 PO）→ 在 `languages.json` 增加 `id/label/tag/android/engine/hms/plurals` → 运行 `check_i18n.py --mode full` → 构建并测试系统跟随与手动切换。正常新增不需要改 Kotlin 或 Gradle 代码。
 
 ## 7. README、About 与仓库元数据
 
@@ -257,7 +266,7 @@
 编译成功不等于功能正常。每次给用户发包前至少确认：
 
 1. 系统语言为中文时，首次启动显示中文；系统为英文时可手动切换到简体中文并重启。
-2. “更多 → 外观 → 语言”三个选项可用；切换时正在进行的切片/发送/打印会被拦截。
+2. “更多 → 外观 → 语言”能显示清单中的语言（含跟随系统）；切换时正在进行的切片/发送/打印会被拦截。
 3. STL 导入、3MF 导入。
 4. 模型移动/旋转/缩放/编辑。
 5. 切片、切片预览与层滑块。
@@ -271,12 +280,12 @@
 
 按优先级：
 
-1. **加一个本 Fork 的本地化校验脚本（最高优先）**：输入当前英文和中文资源，检查缺失 key、占位符、plurals、README 链接和语言切换；再配合“英文源文本哈希”记录上次翻译基线，自动列出新增/英文已变更的条目。这样每次上游更新只需处理真正变化的字符串，而不是重看 1,456 条。
+1. **语言一致性检查已加入**：`android/scripts/check_i18n.py` 检查语言清单、缺失 key、格式占位符、plural 类别、桌面目录覆盖度以及未登记的 Android 资源目录；`PR check` 跑 UI 模式，`Android APK` 工作流跑完整模式。后续还可以加入“英文源文本哈希”基线，自动列出上游新增/改动的条目。
 2. **固定“同步分支 → 测试 → 合入 main”**：每个上游批次单独开 `sync/upstream-YYYYMMDD`，不要在 `main` 上边合并边测。只合入通过真机验证的版本。
-3. **保持本 Fork 的改动面最小**：继续新增独立文件（`AppLanguage.kt`、`values-zh-rCN`、`README.zh-CN.md`），共享文件里只留小钩子；合并前用 `git diff --name-status` 检查新增触点。
+3. **保持本 Fork 的改动面最小**：继续新增独立文件（`AppLanguage.kt`、`LanguageRegistry.kt`、`languages.json`、`check_i18n.py`、`values-zh-rCN`、`README.zh-CN.md`），共享文件里只留小钩子；合并前用 `git diff --name-status` 检查新增触点。
 4. **不要把中文翻译复制进 `src-orca`**：始终使用上游 PO 和一小层术语覆盖；上游更新翻译时自动受益。
 5. **README 作为派生文档**：`README.zh-CN.md` 每次跟随英文 README 更新，保留语言切换、下载链接和署名；不要把中文内容写进英文 README，也不要用中文替换英文原文。
-6. **优先把打包过滤从上游脚本移出**：目前 `--i18n-lang` 改在 `android/scripts/pack_resources.py`，会让 native core 缓存失效且增加冲突面；未来可考虑把过滤放在 Fork 自己的 Gradle/包装脚本里，让上游脚本保持原样。
+6. **打包过滤与上游共享脚本的冲突面要复查**：目前 `pack_resources.py` 新增 `--i18n-manifest`，`Translator` 和 Gradle 也从清单读取。上游如果重写打包、语言回退或资源构建逻辑，需要重新对照；这比把 `zh_CN` 写死在脚本里更容易扩展，但仍会增加合并成本。
 7. **可选：Fork 专用同步机器人**：定时检查上游差异，只打开 PR/Issue，不自动合并、不自动发布；任何自动流程都必须尊重“main 发布 = 对用户可见”的约定。
 8. **密钥和备份分离**：签名材料只放 GitHub Secrets + 维护者离线安全备份，绝不入库或进公开文档。
 
@@ -285,6 +294,7 @@
 - 应用层网络/认证/发送异常、插件、SCAD 的已知英文硬编码以及打印机测试成功提示已迁移到本地化资源；仍可能残留的主要是原生引擎/插件返回的动态文本、打印机/协议返回的状态值以及外部 WebView 内容。新增应用层错误请继续走 `UserMessage`。
 - MakerWorld、Printables、Thingiverse、Bambu/Orca Cloud 登录页、插件页面等外部 WebView 内容不受本仓库控制，不能保证中文。
 - 上游 `OrcaSlicer upstream watch` 在 Fork 中禁用，当前没有自动同步。
-- 没有针对 AppLanguage/Translator 的自动化单元测试；每次改都要走完整 APK + 真机验证。
+- 语言清单、Android 资源、桌面目录已有静态检查；还没有运行中切换、系统 Locale 变化和引擎界面一致性的自动化真机测试，每次改语言相关运行时代码仍要走完整 APK + 真机验证。
+- 现有半成品 `values-de` 未登记，`localeFilters` 会把它排除出 APK；补全德语资源和桌面目录后再在 `languages.json` 登记，才能启用德语界面。
 - `PR check` 不覆盖完整 APK 打包、签名和真机功能。
 - 历史上自动发布的英文基线 `android-v0.1.2-r1` 不应作为中文版分发；新中文版发布确认后，应清理或明确标注它，避免用户误下载。

@@ -28,6 +28,9 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Language consistency (UI)
+        run: python3 android/scripts/check_i18n.py --mode ui
+
       - name: Java 21
         uses: actions/setup-java@v6
         with:
