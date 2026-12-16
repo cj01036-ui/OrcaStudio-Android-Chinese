@@ -1,7 +1,7 @@
 package app.orcaandroid.core
 
 import android.content.Context
-import java.util.Locale
+import android.os.LocaleList
 import org.json.JSONObject
 
 /**
@@ -30,10 +30,10 @@ class Translator private constructor(
     companion object {
         val NONE = Translator(emptyMap())
 
-        fun load(context: Context, locale: Locale = AppLanguage.localeOf(context)): Translator {
+        fun load(context: Context, locales: LocaleList = context.resources.configuration.locales): Translator {
             // The manifest maps the Android locale to the desktop catalog directory explicitly.
             // Never guess from available asset files: that can show English UI with a Chinese engine.
-            val lang = LanguageRegistry.get(context).match(locale)?.engine ?: return NONE
+            val lang = LanguageRegistry.get(context).match(locales)?.engine ?: return NONE
             if (lang == "en") return NONE
             val json = runCatching {
                 context.assets.open("i18n/$lang.json").bufferedReader().use { it.readText() }

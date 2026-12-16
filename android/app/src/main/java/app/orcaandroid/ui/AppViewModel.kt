@@ -1,6 +1,7 @@
 package app.orcaandroid.ui
 
 import android.app.Application
+import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,7 +18,6 @@ import app.orcaandroid.core.Translator
 import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.PrinterStatus
 import app.orcaandroid.scad.ScadDesign
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -98,7 +98,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Unpacks the resources, starts the engine and loads the printers chosen before (or asks for them). */
     private suspend fun start() {
         val resources = store.resources
-        loadTranslator(AppLanguage.localeOf(store.app))
+        loadTranslator(store.app.resources.configuration.locales)
         resources.prepare()
         store.engine.init(resources.resourcesDir, resources.dataDir)
         runCatching { store.engine.setUndoLimit(store.settings.undoLimit) }
@@ -407,15 +407,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Reloads the desktop catalog after a system-locale change (the activity is recreated, the ViewModel is not). */
-    fun refreshTranslator(locale: Locale) {
+    fun refreshTranslator(locales: LocaleList) {
         if (translatorTag == null) return
-        if (locale.toLanguageTag() == translatorTag) return
-        viewModelScope.launch { runCatching { loadTranslator(locale) } }
+        if (locales.toLanguageTags() == translatorTag) return
+        viewModelScope.launch { runCatching { loadTranslator(locales) } }
     }
 
-    private suspend fun loadTranslator(locale: Locale) {
-        translator = withContext(Dispatchers.IO) { Translator.load(store.app, locale) }
-        translatorTag = locale.toLanguageTag()
+    private suspend fun loadTranslator(locales: LocaleList) {
+        translator = withContext(Dispatchers.IO) { Translator.load(store.app, locales) }
+        translatorTag = locales.toLanguageTags()
     }
 
     fun setDynamicColor(on: Boolean) {

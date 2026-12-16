@@ -29,7 +29,7 @@ internal class LanguageRegistry private constructor(
 
     fun match(locales: LocaleList): AppLanguage? {
         val requested = ArrayList<Locale>(locales.size())
-        for (index in 0 until locales.size()) locales[index]?.let(requested::add)
+        for (index in 0 until locales.size()) locales.get(index)?.let(requested::add)
         return match(requested)
     }
 
@@ -70,7 +70,6 @@ internal class LanguageRegistry private constructor(
     private fun likelyScript(locale: Locale): String =
         locale.script.takeIf { it.isNotEmpty() }
             ?: ULocale.addLikelySubtags(ULocale.forLocale(locale)).script
-    }
 
     companion object {
         private const val MANIFEST = "languages.json"

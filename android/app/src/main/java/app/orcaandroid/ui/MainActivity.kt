@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // A system-language change recreates the activity but keeps the ViewModel; refresh the
         // OrcaSlicer catalog for the new configuration too.
-        vm.refreshTranslator(resources.configuration.locales[0])
+        vm.refreshTranslator(resources.configuration.locales)
         enableEdgeToEdge()
         if (savedInstanceState == null) handleIntent(intent)
         publishShortcuts()
