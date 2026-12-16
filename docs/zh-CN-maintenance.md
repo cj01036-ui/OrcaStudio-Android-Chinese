@@ -101,6 +101,7 @@
 - 检查占位符与转义：`%s`、`%d`、`%.2f`、`%1$s`、`%1$d`、`\n`、`\"`、`\'` 必须成对保留，顺序和编号不要变。
 - 中文 plurals 目前每组只保留 `quantity="other"`；新增复数资源时同样处理，但不要丢掉 `%1$d` 等参数。
 - 不要翻译品牌名、协议名、文件扩展名、命令、路径、快捷键、代码样例和纯技术标识。
+- “更多 → 调整”的相机/放大镜滑杆标签来自 `android/app/src/main/java/app/orcaandroid/core/Tuning.kt` 的字符串资源，不要写回硬编码英文；新增滑杆时同时补 `values/strings.xml` 和 `values-zh-rCN/strings.xml`。
 - 应用层术语继续用以下固定译法：
 
   | 英文 | 中文 |

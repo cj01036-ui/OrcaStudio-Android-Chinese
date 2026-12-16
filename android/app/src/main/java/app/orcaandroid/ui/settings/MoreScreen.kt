@@ -387,7 +387,7 @@ private fun TuningSection() {
     t.version.intValue
     for (k in t.knobs) {
         val v = t[k.key]
-        Text("${k.label}: ${t.fmt(v)}${k.unit}" + if (kotlin.math.abs(v - k.default) > 1e-4f) "  (${t.fmt(k.default)})" else "", style = MaterialTheme.typography.bodyMedium)
+        Text("${stringResource(k.label)}: ${t.fmt(v)}${k.unit}" + if (kotlin.math.abs(v - k.default) > 1e-4f) "  (${t.fmt(k.default)})" else "", style = MaterialTheme.typography.bodyMedium)
         val steps = if (k.step > 0f) ((k.max - k.min) / k.step).toInt() - 1 else 0
         androidx.compose.material3.Slider(v, { t.set(k.key, if (k.step > 0f) k.min + kotlin.math.round((it - k.min) / k.step) * k.step else it) },
             valueRange = k.min..k.max, steps = steps.coerceIn(0, 200))

@@ -1216,6 +1216,23 @@
     <string name="controls">控制</string>
     <string name="tuning">调整</string>
     <string name="tuning_summary">测量放大镜与相机手感</string>
+    <string name="tuning_loupe_zoom">测量放大镜倍率</string>
+    <string name="tuning_loupe_size">测量放大镜大小</string>
+    <string name="tuning_loupe_gap">测量放大镜在瞄准点上方的间距</string>
+    <string name="tuning_loupe_lift">手指偏移（圆点在手指上方）</string>
+    <string name="tuning_steer_fill">相机跟随（特征占视图短边的比例）</string>
+    <string name="tuning_steer_min_feature">相机跟随（最小特征尺寸，缩放限制）</string>
+    <string name="tuning_steer_corner">相机跟随（角点吸附时的取景尺寸）</string>
+    <string name="tuning_steer_max_swing">相机跟随（相对起始视图的最大摆动/倾斜）</string>
+    <string name="tuning_steer_face_square">相机跟随（表面转向正对视角的程度）</string>
+    <string name="tuning_steer_frame_s">相机跟随（取景平滑时间）</string>
+    <string name="tuning_steer_follow_s">相机跟随（镜头跟随平滑时间）</string>
+    <string name="tuning_steer_return_s">相机跟随（抬起后返回的过渡时间）</string>
+    <string name="tuning_steer_slow">相机跟随（低于此速度时开始取景）</string>
+    <string name="tuning_steer_fast">相机跟随（高于此速度时拉远）</string>
+    <string name="tuning_steer_out_rate">相机跟随（拉远速度）</string>
+    <string name="tuning_steer_speed_s">相机跟随（手指速度平滑时间）</string>
+    <string name="tuning_model_detail">圆形形状：细节（球体、圆柱；在下次重新构建形状时生效）</string>
     <string name="wheel_zoom_speed">鼠标滚轮 / 摇杆缩放速度：%s</string>
     <string name="lab_pinch_speed">双指缩放速度（100 %% = 与手指一样快）：%s</string>
     <string name="scroll_up">向上滚动</string>

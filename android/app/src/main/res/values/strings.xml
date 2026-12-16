@@ -1273,6 +1273,23 @@
     <string name="controls">Controls</string>
     <string name="tuning">Tuning</string>
     <string name="tuning_summary">Measure loupe and camera feel</string>
+    <string name="tuning_loupe_zoom">Loupe magnification</string>
+    <string name="tuning_loupe_size">Loupe size</string>
+    <string name="tuning_loupe_gap">Loupe gap above the aim</string>
+    <string name="tuning_loupe_lift">Finger offset (dot above the finger)</string>
+    <string name="tuning_steer_fill">Steer: feature fills the view</string>
+    <string name="tuning_steer_min_feature">Steer: smallest feature size (zoom limit)</string>
+    <string name="tuning_steer_corner">Steer: size framed at a corner snap</string>
+    <string name="tuning_steer_max_swing">Steer: most swing / tilt from the start view</string>
+    <string name="tuning_steer_face_square">Steer: faces turned square-on</string>
+    <string name="tuning_steer_frame_s">Steer: framing smoothness</string>
+    <string name="tuning_steer_follow_s">Steer: camera follow smoothness</string>
+    <string name="tuning_steer_return_s">Steer: way back after the lift</string>
+    <string name="tuning_steer_slow">Steer: finger speed that frames (below)</string>
+    <string name="tuning_steer_fast">Steer: finger speed that backs out (above)</string>
+    <string name="tuning_steer_out_rate">Steer: back-out speed</string>
+    <string name="tuning_steer_speed_s">Steer: finger speed smoothing</string>
+    <string name="tuning_model_detail">Round shapes: detail (spheres, cylinders; applies when a shape is next rebuilt)</string>
     <string name="wheel_zoom_speed">Mouse wheel / thumbstick zoom speed: %s</string>
     <string name="lab_pinch_speed">Pinch zoom speed (100 %% = as fast as the fingers): %s</string>
     <string name="scroll_up">Scroll up</string>
