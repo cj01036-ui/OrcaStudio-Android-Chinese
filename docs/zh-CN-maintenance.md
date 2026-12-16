@@ -8,7 +8,7 @@
 
 不要在本地直接改 `main` 后再慢慢测试。按下面的顺序做：
 
-1. 从 `main` 建同步分支：`git switch main` → `git fetch upstream` → `git switch -c sync/upstream-YYYYMMDD` → `git merge --no-ff upstream/main`。
+1. 从 `main` 建同步分支：`git switch main` → `git fetch upstream --no-tags` → `git switch -c sync/upstream-YYYYMMDD` → `git merge --no-ff upstream/main`。
 2. 解决共享文件冲突，重点看第 3 节的改动触点。
 3. 对比中英文资源：补齐新增字符串、检查变更过的英文、核对占位符和复数。
 4. 在同步分支手动触发 `Android APK` 构建，先下载 **Actions Artifact** 真机测试。
@@ -35,6 +35,7 @@
 - 不在本机做 Android/C++ 原生构建；继续用现有 GitHub Actions。
 - 不修改 `src-orca` 内的引擎源码，也不修改打印机通信协议。
 - GitHub Actions 的 Fork 工作流必须启用过一次；若重建 Fork，需在 Actions 页点击启用。
+- 上游 tag 与本 Fork 的历史 tag（`r1`、`r3`、`r4`）可能有同名；拉取上游时用 `git fetch upstream --no-tags`，避免本地 tag 混淆。
 - 本机 Git 如果连不上 GitHub，而 `gh api` 正常，常见原因是 Git 没有走系统代理。临时设置代理后抓取即可，不要把本机代理配置提交到仓库。
 
 ## 2. 签名与发布硬性要求
@@ -199,6 +200,8 @@
 ## 8. GitHub Actions、缓存和构建
 
 - 现有工作流足够，不需要改构建架构，也不要在本机装 Android Studio/JDK/NDK。
+- 版本与标签约定：`versionName` 为 `<上游版本>-zh-r<N>`（本次为 `0.1.2-zh-r5`），Release tag 为 `android-v<上游版本>-zh-r<N>`，APK 文件名为 `OrcaStudio-Android-<上游版本>-zh-r<N>.apk`。`N` 是本仓库 Actions 的运行编号（分支构建也会占用，所以会有跳号），它与上游的 `<上游版本>-rN` 不是同一套编号；不要去掉 `zh-`。本 Fork 的旧版本 `r1/r3/r4` 仍保留旧命名。
+- 上述约定也让 About 中“tag 为 `android-v` 加上方版本号”的说明继续成立。这次只改版本名和发布标签，`versionCode` 仍为 `3`、签名不变。
 - 触发方式：
   - `Android APK`：推送到 `main` 且改动命中 `android/**`、`.github/workflows/android-apk.yml`、`.gitmodules`、`src-orca`，或手动 `workflow_dispatch`。
   - `Android OpenSCAD core`：手动触发或 `claude/**` 推送；它依赖 APK 流程先建立 Android deps 缓存。
@@ -240,6 +243,7 @@
 - [ ] About 页面显示中文署名
 - [ ] Actions 构建成功，签名来自本仓库自有密钥
 - [ ] Release 的 tag/commit 是包含汉化的 `main` 提交
+- [ ] Release tag 使用 `android-v<上游版本>-zh-r<N>`（不是上游的 `-rN` 命名）
 - [ ] 新版本能覆盖安装旧版本（同包名、同签名）
 - [ ] 至少完成第 10 节的设备检查
 - [ ] 不是英文基线 `r1`，不是 `allow_no_openscad` 的临时包
