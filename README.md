@@ -1,3 +1,8 @@
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="README.md"><b>English</b></a>
+</p>
+
 <div align="center">
   <img src="docs/icon.svg" alt="Logo" width="80" height="80">
   <h1>OrcaStudio for Android</h1>
@@ -8,29 +13,9 @@
     <a href="#install">Install</a>
     ·
     <a href="https://github.com/cj01036-ui/OrcaStudio-Android-Chinese/issues">Report a bug</a>
-    ·
-    <a href="#zh-cn">简体中文</a>
   </p>
   <img src="docs/media/hero.gif" alt="Add the sample model, slice it and open the layer preview, all on a phone" width="320">
 </div>
-
-<a id="zh-cn"></a>
-
-## 简体中文介绍
-
-**在手机、平板或 Chromebook 上运行真正的 OrcaSlicer 引擎，并配备触控优先的建模与零件修复工具。**
-
-- **无需电脑即可切片。** OrcaSlicer 引擎直接运行在设备上，使用与桌面版相同的打印机、耗材和工艺配置，并得到相同的切片结果。不需要服务器，也不使用云端切片。
-- **修复下载的模型。** 放大孔洞、加厚薄壁、延长凸耳、加宽零件的一侧，以及切除、抽壳和修复。
-- **制作简单零件。** 拖动形状进行组合，切除孔洞，倒圆边角，添加文字。需要精确尺寸时，也可以直接输入数值。
-- **打印。** 向 Bambu Lab 打印机以及 Klipper（Moonraker）、OctoPrint、PrusaLink 等主机发送打印任务，并在“设备”标签页查看打印进度和摄像头画面。
-- **充分利用大屏幕。** 在 Chromebook 和平板电脑上支持键盘、鼠标和手写笔。
-
-本 Fork 提供简体中文界面和 OrcaSlicer 引擎中文标签；可在“更多 > 外观 > 语言”中选择“跟随系统”“简体中文”或“English”。
-
-**简体中文汉化由 [cj01036](https://github.com/cj01036-ui) 和 DeepSeek v4.1 Flash 完成。**
-
-完整安装、构建和技术说明请继续阅读下方英文部分。
 
 ## What you can do with it
 
