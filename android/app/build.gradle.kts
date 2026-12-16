@@ -18,7 +18,7 @@ val orcaCommit: String = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.get().trim().ifEmpty { "unknown" }
 val sourceUrl: String = providers.gradleProperty("orca.sourceUrl")
-    .getOrElse("https://github.com/BaIanced/OrcaStudio-Android")
+    .getOrElse("https://github.com/cj01036-ui/OrcaStudio-Android-Chinese")
 
 // Release signing: android/key.properties (storeFile, storePassword, keyAlias, keyPassword), never
 // committed. Without it, release builds are signed with the debug key.

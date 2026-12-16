@@ -3,11 +3,11 @@
   <h1>OrcaStudio for Android</h1>
   <p><b>The real OrcaSlicer engine on your phone, tablet or Chromebook, with touch-first tools to make and fix parts.</b></p>
   <p>
-    <a href="https://github.com/BaIanced/OrcaStudio-Android/releases">Download the APK</a>
+    <a href="https://github.com/cj01036-ui/OrcaStudio-Android-Chinese/releases">Download the APK</a>
     ·
     <a href="#install">Install</a>
     ·
-    <a href="https://github.com/BaIanced/OrcaStudio-Android/issues">Report a bug</a>
+    <a href="https://github.com/cj01036-ui/OrcaStudio-Android-Chinese/issues">Report a bug</a>
     ·
     <a href="#zh-cn">简体中文</a>
   </p>
@@ -58,7 +58,7 @@
 
 ## Install
 
-1. Download the newest APK from the [releases](https://github.com/BaIanced/OrcaStudio-Android/releases) and open it. Allow
+1. Download the newest APK from the [releases](https://github.com/cj01036-ui/OrcaStudio-Android-Chinese/releases) and open it. Allow
    installing from this source when asked.
 2. Needs **Android 10 or newer on an arm64 device**.
 3. On first start pick your printer. To send prints, open the **Device** tab and add the printer.
@@ -151,7 +151,7 @@ SLA printing, the desktop's CAD tab and anything that needs the desktop's networ
 
 ## Installation
 
-Download the APK from the [releases](https://github.com/BaIanced/OrcaStudio-Android/releases)
+Download the APK from the [releases](https://github.com/cj01036-ui/OrcaStudio-Android-Chinese/releases)
 (currently pre-releases) and open it; allow installing apps from this source when asked. Requires
 **Android 10 or newer on an arm64 device**.
 
