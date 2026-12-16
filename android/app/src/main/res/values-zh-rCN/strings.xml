@@ -17,7 +17,7 @@
     <string name="add_support_blocker">添加支撑阻挡器</string>
     <string name="add_support_enforcer">添加支撑强制器</string>
     <string name="add_svg">SVG</string>
-    <string name="add_text">文本</string>
+    <string name="add_text">文字</string>
     <string name="api_key">API 密钥/密码</string>
     <string name="app_name">OrcaStudio-Android</string>
     <string name="appearance">外观</string>
@@ -640,7 +640,7 @@
     <string name="mesh_edit_all">全部</string>
     <string name="mesh_edit_move">移动</string>
     <string name="mesh_edit_diameter">直径</string>
-    <string name="mesh_edit_extrude">挤出</string>
+    <string name="mesh_edit_extrude">拉伸</string>
     <string name="mesh_edit_inset">内嵌</string>
     <string name="mesh_edit_fillet">圆角</string>
     <string name="mesh_edit_chamfer">倒角</string>
@@ -720,14 +720,14 @@
     <string name="status_failed">无法获取状态：%1$s</string>
     <string name="web_ui_only_short">仅支持 Web UI：请在连接设置中选择打印机类型，以查看状态并进行打印。</string>
     <string name="connection_cannot_upload">“%1$s”无法接收打印任务，请更改连接。</string>
-    <string name="step">步进</string>
+    <string name="step">步长</string>
     <string name="tab_device">设备</string>
     <string name="tab_more">更多</string>
     <string name="tab_prepare">准备</string>
     <string name="tab_preview">预览</string>
     <string name="tab_print_settings">打印</string>
     <string name="test">测试</string>
-    <string name="text">文本</string>
+    <string name="text">文字</string>
     <string name="text_height">高度</string>
     <string name="theme_dark">深色</string>
     <string name="theme_light">浅色</string>
@@ -745,7 +745,7 @@
     <string name="view_edge_outline">边缘轮廓</string>
     <string name="view_wireframe">线框</string>
     <string name="light_direction">光照方向</string>
-    <string name="view_bounding_box">边界框</string>
+    <string name="view_bounding_box">包围盒</string>
     <string name="view_dimensions">尺寸</string>
     <string name="orthographic_camera">正交相机（K）</string>
     <string name="section_view">剖面视图</string>
@@ -759,7 +759,7 @@
     <string name="vol_enforcer">支撑增强器</string>
     <string name="vol_modifier">修改器</string>
     <string name="vol_negative">负体积</string>
-    <string name="vol_part">部件</string>
+    <string name="vol_part">零件</string>
     <string name="web_ui_url">Web UI 地址（可选）</string>
     <string name="width">宽度</string>
     <string name="y_axis">Y 轴</string>
@@ -969,7 +969,7 @@
     <string name="scad_sn_tube_desc">带通孔的圆柱</string>
     <string name="scad_sn_rounded">圆角方盒</string>
     <string name="scad_sn_rounded_desc">竖直边缘为圆角的方盒</string>
-    <string name="scad_sn_text">文本</string>
+    <string name="scad_sn_text">文字</string>
     <string name="scad_sn_text_desc">凸起的文字，高 2 mm</string>
     <string name="scad_sn_move">移动</string>
     <string name="scad_sn_move_desc">translate：按 X、Y、Z 毫米移动其后的内容</string>
