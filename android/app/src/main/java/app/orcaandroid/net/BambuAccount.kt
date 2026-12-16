@@ -1,9 +1,10 @@
 package app.orcaandroid.net
 
 import android.content.Context
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import org.json.JSONObject
 import java.io.File
-import java.io.IOException
 
 /**
  * Bambu account sign-in through open-bamboo-networking, following Bambu Studio's login dialog
@@ -55,13 +56,24 @@ object BambuAccount {
     fun loginWithTicket(context: Context, ticket: String): String {
         start(context)
         val token = parse(ObnNative.getMyToken(ticket))
-        if (token.rc != 0) throw IOException("Bambu sign-in failed (token: obn ${token.rc}, HTTP ${token.http})" + obnReason(context, "get_my_token"))
+        if (token.rc != 0) {
+            val reason = obnReason(context, "get_my_token")
+            throw LocalizedIOException(
+                R.string.error_bambu_sign_in_token,
+                "Bambu sign-in failed (token: obn ${token.rc}, HTTP ${token.http})$reason",
+                listOf(token.rc, token.http, reason),
+            )
+        }
         val t = JSONObject(token.body)
         val access = t.optString("accessToken")
-        if (access.isEmpty()) throw IOException("Bambu sign-in failed (no access token)")
+        if (access.isEmpty()) throw LocalizedIOException(R.string.error_bambu_sign_in_no_token, "Bambu sign-in failed (no access token)")
 
         val profile = parse(ObnNative.getMyProfile(access))
-        if (profile.rc != 0) throw IOException("Bambu sign-in failed (profile: obn ${profile.rc}, HTTP ${profile.http})")
+        if (profile.rc != 0) throw LocalizedIOException(
+            R.string.error_bambu_sign_in_profile,
+            "Bambu sign-in failed (profile: obn ${profile.rc}, HTTP ${profile.http})",
+            listOf(profile.rc, profile.http),
+        )
         val p = runCatching { JSONObject(profile.body) }.getOrDefault(JSONObject())
 
         // Same shape as WebUserLoginDialog.cpp builds for handle_script_message("user_login").
@@ -84,7 +96,11 @@ object BambuAccount {
         start(context)
         val rc = ObnNative.changeUser(userLoginJson)
         val name = ObnNative.userName()
-        if (name.isEmpty()) throw IOException("Bambu sign-in was not accepted (obn $rc)")
+        if (name.isEmpty()) throw LocalizedIOException(
+            R.string.error_bambu_sign_in_not_accepted,
+            "Bambu sign-in was not accepted (obn $rc)",
+            listOf(rc),
+        )
         return name
     }
 
@@ -99,10 +115,17 @@ object BambuAccount {
      */
     fun cloudPresets(context: Context, bundleVersion: String): JSONObject {
         start(context)
-        if (ObnNative.userName().isEmpty()) throw IOException("Sign in to your Bambu account first")
+        if (ObnNative.userName().isEmpty()) throw LocalizedIOException(R.string.error_bambu_sign_in_required, "Sign in to your Bambu account first")
         val r = JSONObject(ObnNative.cloudPresets(bundleVersion))
         val rc = r.optInt("rc", -1)
-        if (rc != 0) throw IOException("Could not load the cloud presets (obn $rc)" + obnReason(context, "preset"))
+        if (rc != 0) {
+            val reason = obnReason(context, "preset")
+            throw LocalizedIOException(
+                R.string.error_bambu_cloud_presets,
+                "Could not load the cloud presets (obn $rc)$reason",
+                listOf(rc, reason),
+            )
+        }
         return r.optJSONObject("presets") ?: JSONObject()
     }
 
@@ -110,7 +133,14 @@ object BambuAccount {
     fun printers(context: Context): List<Printer> {
         start(context)
         val r = parse(ObnNative.userPrintInfo())
-        if (r.rc != 0) throw IOException("Could not load the account's printers (obn ${r.rc}, HTTP ${r.http})" + obnReason(context, "user_print"))
+        if (r.rc != 0) {
+            val reason = obnReason(context, "user_print")
+            throw LocalizedIOException(
+                R.string.error_bambu_printers,
+                "Could not load the account's printers (obn ${r.rc}, HTTP ${r.http})$reason",
+                listOf(r.rc, r.http, reason),
+            )
+        }
         val devices = JSONObject(r.body).optJSONArray("devices") ?: return emptyList()
         return (0 until devices.length()).mapNotNull { i ->
             val d = devices.optJSONObject(i) ?: return@mapNotNull null

@@ -5,6 +5,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -99,11 +101,21 @@ object OrcaCloud {
 
     /** Completes a browser sign-in: exchanges the code from the loopback redirect (exchange_auth_code). */
     fun loginWithCode(context: Context, code: String, state: String): User {
-        val p = synchronized(lock) { pkce } ?: throw IOException("Orca Cloud sign-in expired, please try again")
-        if (state != p.state) throw IOException("Orca Cloud sign-in failed (state mismatch)")
+        val p = synchronized(lock) { pkce } ?: throw LocalizedIOException(
+            R.string.error_orca_cloud_sign_in_expired,
+            "Orca Cloud sign-in expired, please try again",
+        )
+        if (state != p.state) throw LocalizedIOException(
+            R.string.error_orca_cloud_sign_in_state,
+            "Orca Cloud sign-in failed (state mismatch)",
+        )
         val body = JSONObject().put("auth_code", code).put("code_verifier", p.verifier).toString()
         val (http, resp) = post("$AUTH_URL$TOKEN_PATH?grant_type=pkce", body, bearer = null)
-        if (http !in 200..299) throw IOException("Orca Cloud sign-in failed (HTTP $http)")
+        if (http !in 200..299) throw LocalizedIOException(
+            R.string.error_orca_cloud_sign_in_http,
+            "Orca Cloud sign-in failed (HTTP $http)",
+            listOf(http),
+        )
         return setSession(context, JSONObject(resp))
     }
 
@@ -116,7 +128,10 @@ object OrcaCloud {
         val code = data.optString("code")
         if (code.isNotEmpty()) return loginWithCode(context, code, state)
         val expected = synchronized(lock) { pkce?.state }.orEmpty()
-        if (expected.isNotEmpty() && state != expected) throw IOException("Orca Cloud sign-in failed (state mismatch)")
+        if (expected.isNotEmpty() && state != expected) throw LocalizedIOException(
+            R.string.error_orca_cloud_sign_in_state,
+            "Orca Cloud sign-in failed (state mismatch)",
+        )
         return setSession(context, data)
     }
 
@@ -165,23 +180,40 @@ object OrcaCloud {
     fun downloadPlugin(context: Context, plugin: Plugin): File {
         val request = JSONObject().put("data", JSONArray().put(JSONObject().put("plugin_id", plugin.id)))
         val (http, response) = apiCall(context, "POST", "/api/v1/plugins/download?os=linux&arch=arm64", request.toString())
-        if (http != 200) throw IOException("Orca Cloud: HTTP $http")
+        if (http != 200) throw LocalizedIOException(R.string.error_orca_cloud_http, "Orca Cloud: HTTP $http", listOf(http))
         val root = JSONObject(response)
         val link = root.optJSONArray("data")?.optJSONObject(0)?.optString("download_link").orEmpty()
         if (link.isEmpty()) {
             val reason = root.optJSONArray("not_found")?.optJSONObject(0)?.optString("reason").orEmpty()
-            throw IOException(if (reason.isNotEmpty()) "Plugin download not found: $reason" else "No download link for this plugin")
+            if (reason.isNotEmpty()) {
+                throw LocalizedIOException(
+                    R.string.error_orca_cloud_plugin_not_found,
+                    "Plugin download not found: $reason",
+                    listOf(reason),
+                )
+            }
+            throw LocalizedIOException(
+                R.string.error_orca_cloud_plugin_no_link,
+                "No download link for this plugin",
+            )
         }
         val c = URL(link).openConnection() as HttpURLConnection
         val body = try {
             c.connectTimeout = 30_000
             c.readTimeout = 60_000
-            if (c.responseCode >= 400) throw IOException("Plugin download: HTTP ${c.responseCode}")
+            if (c.responseCode >= 400) throw LocalizedIOException(
+                R.string.error_orca_cloud_plugin_download_http,
+                "Plugin download: HTTP ${c.responseCode}",
+                listOf(c.responseCode),
+            )
             c.inputStream.use { it.readBytes() }
         } finally {
             c.disconnect()
         }
-        if (body.isEmpty()) throw IOException("Plugin download returned empty data")
+        if (body.isEmpty()) throw LocalizedIOException(
+            R.string.error_orca_cloud_plugin_download_empty,
+            "Plugin download returned empty data",
+        )
         val wheel = body.size >= 4 && body[0] == 'P'.code.toByte() && body[1] == 'K'.code.toByte() && body[2] == 3.toByte() && body[3] == 4.toByte()
         val dir = File(context.cacheDir, "plugin-downloads").apply { mkdirs() }
         val file = File(dir, plugin.id.filter { it.isLetterOrDigit() || it == '-' } + if (wheel) ".whl" else ".py")
@@ -216,7 +248,11 @@ object OrcaCloud {
     /** An authorised GET on the Orca Cloud API; refreshes the token first if needed, and once more on a 401. */
     fun apiGet(context: Context, path: String): String {
         val (http, body) = apiCall(context, "GET", path, null)
-        if (http !in 200..299) throw IOException("Orca Cloud: HTTP $http")
+        if (http !in 200..299) throw LocalizedIOException(
+            R.string.error_orca_cloud_http,
+            "Orca Cloud: HTTP $http",
+            listOf(http),
+        )
         return body
     }
 
@@ -224,7 +260,10 @@ object OrcaCloud {
     private fun apiCall(context: Context, method: String, path: String, body: String?): Pair<Int, String> {
         load(context)
         ensureFresh(context)
-        var token = synchronized(lock) { session?.access } ?: throw IOException("Sign in to Orca Cloud first")
+        var token = synchronized(lock) { session?.access } ?: throw LocalizedIOException(
+            R.string.error_orca_cloud_sign_in_required,
+            "Sign in to Orca Cloud first",
+        )
         var result = request(method, "$API_URL$path", body, bearer = token)
         if (result.first == 401 && refresh(context)) {
             token = synchronized(lock) { session?.access }.orEmpty()
@@ -327,7 +366,10 @@ object OrcaCloud {
                 firstNonEmpty(j.optString("display_name"), j.optString("nickname"), j.optString("full_name"), j.optString("name"), userName),
                 j.optString("avatar"))
         }
-        if (access.isEmpty() || user.id.isEmpty()) throw IOException("Orca Cloud sign-in failed (no token or user in the response)")
+        if (access.isEmpty() || user.id.isEmpty()) throw LocalizedIOException(
+            R.string.error_orca_cloud_sign_in_bad_response,
+            "Orca Cloud sign-in failed (no token or user in the response)",
+        )
         synchronized(lock) {
             // A refresh response without a new refresh token keeps the old one.
             val keep = refresh.ifEmpty { session?.refresh.orEmpty() }

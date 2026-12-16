@@ -7,6 +7,7 @@ import app.orcaandroid.R
 import app.orcaandroid.container
 import app.orcaandroid.core.PrintHistory
 import app.orcaandroid.core.Scene
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.ui.prepare.Shortcuts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -207,7 +208,7 @@ class Store(val app: Application, val scope: CoroutineScope) {
             update { it.copy(chrome = it.chrome.copy(error = when {
                 e is app.orcaandroid.net.ArchiveTooLargeException -> str(R.string.archive_too_large)
                 unreadable -> str(R.string.file_unreadable)
-                else -> message
+                else -> e.userMessage(app)
             })) }
         } catch (e: OutOfMemoryError) {
             // A big model or archive: the import / mesh work that ran out of heap is abandoned, the app stays up.

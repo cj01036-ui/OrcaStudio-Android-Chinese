@@ -37,6 +37,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.orcaandroid.R
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.BambuAccount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ import org.json.JSONObject
 @Composable
 internal fun BambuAccountSection(onPrinter: (BambuAccount.Printer) -> Unit) {
     val context = LocalContext.current
+    val offlineSuffix = stringResource(R.string.bambu_account_offline_suffix)
     val scope = rememberCoroutineScope()
     var user by remember { mutableStateOf<String?>(null) }
     var printers by remember { mutableStateOf<List<BambuAccount.Printer>?>(null) }
@@ -68,7 +70,7 @@ internal fun BambuAccountSection(onPrinter: (BambuAccount.Printer) -> Unit) {
                     if (list.isEmpty()) message = context.getString(R.string.bambu_account_no_printers)
                     else if (list.size == 1) onPrinter(list[0])
                 },
-                { message = "✗ ${it.message}" })
+                { message = "✗ ${it.userMessage(context)}" })
             busy = false
         }
     }
@@ -79,7 +81,7 @@ internal fun BambuAccountSection(onPrinter: (BambuAccount.Printer) -> Unit) {
         busy = true
         message = null
         scope.launch {
-            onIo(login).fold({ user = it; loadPrinters() }, { message = "✗ ${it.message}"; busy = false })
+            onIo(login).fold({ user = it; loadPrinters() }, { message = "✗ ${it.userMessage(context)}"; busy = false })
         }
     }
 
@@ -108,7 +110,7 @@ internal fun BambuAccountSection(onPrinter: (BambuAccount.Printer) -> Unit) {
         }
     }, enabled = !busy) { Text(stringResource(R.string.bambu_account_sign_out)) }
     printers?.takeIf { it.size > 1 }?.forEach { p ->
-        Text("${p.name} · ${p.model} · ${p.serial}" + if (p.online) "" else " (offline)", style = MaterialTheme.typography.bodySmall,
+        Text("${p.name} · ${p.model} · ${p.serial}" + if (p.online) "" else offlineSuffix, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.fillMaxWidth().clickable { onPrinter(p) }.padding(vertical = 6.dp))
     }
     message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

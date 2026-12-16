@@ -197,7 +197,7 @@ private fun PresetEditor(state: UiState, vm: AppViewModel, type: PresetType, pic
             }
         })
 
-    if (saveDialog) TextInputDialog(stringResource(R.string.save_preset_title), suggestUserName(name), stringResource(R.string.name),
+    if (saveDialog) TextInputDialog(stringResource(R.string.save_preset_title), suggestUserName(name, stringResource(R.string.preset_custom_suffix)), stringResource(R.string.name),
         { vm.presets.savePresetAs(type, it) }) { saveDialog = false }
     if (confirmDelete) ConfirmDialog(stringResource(R.string.delete_preset), stringResource(R.string.delete_preset_text, name), stringResource(R.string.delete),
         { vm.presets.deleteSelectedPreset(type) }) { confirmDelete = false }
@@ -442,7 +442,7 @@ private fun List<SettingsPage>.rowLabels(): Map<String, String> = flatMap { p ->
 /** "Cool Plate · First layer" for an option on a shared row, else the option's own label. */
 private fun withRow(row: String?, own: String, tr: Translator): String = row?.let { tr.tr(it) }?.takeIf { it != own }?.let { "$it · $own" } ?: own
 
-private fun suggestUserName(base: String): String = base.substringBefore(" @").trim().ifEmpty { base } + " - Custom"
+private fun suggestUserName(base: String, customSuffix: String): String = base.substringBefore(" @").trim().ifEmpty { base } + customSuffix
 
 @Composable
 private fun OptionRow(

@@ -42,6 +42,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.OrcaCloud
 import app.orcaandroid.net.OrcaCloudLoopback
 import app.orcaandroid.plugins.Plugins
@@ -81,7 +83,7 @@ internal fun OrcaCloudSection(showPlugins: Boolean = true) {
         busy = true
         message = null
         scope.launch {
-            onIo(login).fold({ user = it }, { message = "✗ ${it.message}" })
+            onIo(login).fold({ user = it }, { message = "✗ ${it.userMessage(context)}" })
             busy = false
         }
     }
@@ -98,7 +100,7 @@ internal fun OrcaCloudSection(showPlugins: Boolean = true) {
                 busy = true
                 message = null
                 scope.launch {
-                    onIo { OrcaCloud.subscribedPlugins(context) }.fold({ plugins = it }, { message = "✗ ${it.message}" })
+                    onIo { OrcaCloud.subscribedPlugins(context) }.fold({ plugins = it }, { message = "✗ ${it.userMessage(context)}" })
                     // A rejected session signs out while loading.
                     user = onIo { OrcaCloud.user(context) }.getOrNull()
                     busy = false
@@ -174,11 +176,14 @@ internal fun OrcaCloudSection(showPlugins: Boolean = true) {
                                 scope.launch {
                                     status = runCatching {
                                         val file = onIo { OrcaCloud.downloadPlugin(context, p) }.getOrThrow()
-                                        val u = user ?: error("Sign in to Orca Cloud first")
+                                        val u = user ?: throw LocalizedIOException(
+                                            R.string.error_orca_cloud_sign_in_required,
+                                            "Sign in to Orca Cloud first",
+                                        )
                                         if (!Plugins.isStarted) Plugins.start(context, File(context.filesDir, "data"), u.id)
                                         Plugins.install(file, p.id, p.name, p.version)
                                         file.delete()
-                                    }.fold({ "✓ " + context.getString(R.string.orca_cloud_plugin_installed, p.version) }, { "✗ ${it.message}" })
+                                    }.fold({ "✓ " + context.getString(R.string.orca_cloud_plugin_installed, p.version) }, { "✗ ${it.userMessage(context)}" })
                                     installing = false
                                 }
                             }) { Text(stringResource(R.string.orca_cloud_plugin_install)) }
@@ -187,7 +192,7 @@ internal fun OrcaCloudSection(showPlugins: Boolean = true) {
                                 installing = true
                                 scope.launch {
                                     status = runCatching { Plugins.remove(key) }
-                                        .fold({ context.getString(R.string.orca_cloud_plugin_removed) }, { "✗ ${it.message}" })
+                                        .fold({ context.getString(R.string.orca_cloud_plugin_removed) }, { "✗ ${it.userMessage(context)}" })
                                     installing = false
                                 }
                             }) { Text(stringResource(R.string.orca_cloud_plugin_remove)) }
