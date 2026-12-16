@@ -160,6 +160,8 @@ SLA 打印、桌面版的 CAD 标签页，以及任何需要桌面版网络插�
 
 欢迎提交拉取请求，但请不要期待快速审核。也欢迎你 fork 本仓库。切片本身的问题（工具路径错误、配置问题）最好在确认桌面版也会出现后，[向上游报告](https://github.com/OrcaSlicer/OrcaSlicer/issues)。
 
+本汉化仓库的上游同步、文字更新与发布维护流程见 [docs/zh-CN-maintenance.md](docs/zh-CN-maintenance.md)。
+
 ## 许可证
 
 本程序与 OrcaSlicer 一样，采用 [GNU Affero General Public License v3.0](LICENSE) 许可证。本程序包含 OrcaSlicer 2.5.0-dev，使用了 `android/patches/src-orca` 中的补丁，并与 Android 用户界面和构建系统结合。捆绑组件及其许可证列于 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

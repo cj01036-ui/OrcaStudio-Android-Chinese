@@ -226,6 +226,9 @@ it. Problems of the slicing itself (wrong toolpaths, profile issues) are best re
 [upstream](https://github.com/OrcaSlicer/OrcaSlicer/issues) after checking that they also occur in
 the desktop version.
 
+Maintainers of this Chinese fork: the upstream-sync, localization and release checklist is in
+[docs/zh-CN-maintenance.md](docs/zh-CN-maintenance.md) (in Chinese).
+
 ## License
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE), like OrcaSlicer. This
