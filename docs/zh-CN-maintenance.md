@@ -95,13 +95,15 @@
 
 ## 4. 应用文字资源更新流程
 
-- 2026-12-16 时：英文有 **1,456 条字符串 + 13 组 plurals**；中文文件必须覆盖同样的 key。
+- 2026-12-16 时：英文有 **1,563 条字符串 + 21 组 plurals**；中文文件必须覆盖同样的 key。
 - 缺中文 key 时 Android 会回退英文；这会破坏“完整中文界面”，发布前不能留。
 - 使用 `git diff upstream/main -- android/app/src/main/res/values/strings.xml` 查看上游新增/改动的英文；只看 key 数量不够，英文文本改了但 key 没变，中文也可能过时。
 - 检查占位符与转义：`%s`、`%d`、`%.2f`、`%1$s`、`%1$d`、`\n`、`\"`、`\'` 必须成对保留，顺序和编号不要变。
 - 中文 plurals 目前每组只保留 `quantity="other"`；新增复数资源时同样处理，但不要丢掉 `%1$d` 等参数。
 - 不要翻译品牌名、协议名、文件扩展名、命令、路径、快捷键、代码样例和纯技术标识。
 - “更多 → 调整”的相机/放大镜滑杆标签来自 `android/app/src/main/java/app/orcaandroid/core/Tuning.kt` 的字符串资源，不要写回硬编码英文；新增滑杆时同时补 `values/strings.xml` 和 `values-zh-rCN/strings.xml`。
+- 应用层用户可见错误使用 `LocalizedIOException`、`LocalizedOrcaException`、`LocalizedIllegalStateException`、`LocalizedUnsupportedOperationException` 或 `LocalizedScadUnavailable`（见 `core/UserMessage.kt`）：异常携带字符串资源 ID，原英文 message 继续供日志和错误分类使用，UI 通过 `Throwable.userMessage(context)` 显示。新增错误不要直接写英文异常字符串。
+- 检查网格报告在界面中由 `core/MeshReport.kt` 根据 `mesh_report_*` 资源生成；无 Context 的重载仍输出英文，供 JVM 单元测试和 MCP 工具使用。新增报告字段时同时补英文、中文和复数资源，并同步两个文案实现。
 - 应用层术语继续用以下固定译法：
 
   | 英文 | 中文 |
@@ -175,6 +177,7 @@
 - 正在切片、发送文件、或打印机正在打印/暂停时禁止切换（提示 `language_task_running`），避免后台任务被重启中断。
 - Application、MainActivity、SliceService、PrintMonitorService、ScadService、PrintWidget 都通过 `AppLanguage.wrap` 读取应用语言。上游新增任何显示文字的 Activity/Service/Receiver 时，需要补同样的 Locale 包装，否则会出现混合语言。
 - 跟随系统时，系统语言变化会重建 Activity；`MainActivity` 调用 `AppViewModel.refreshTranslator` 重新加载桌面翻译目录。如果上游改 ViewModel 生命周期，重新测试这条路径。
+- 打印历史中的日期/质量/费用、Translator、HMS 打印机告警目录和 Python 插件运行时都通过 `AppLanguage.localeOf(context)` 取当前应用语言；新增日期/数字显示也应使用它，不要改用 `Locale.getDefault()`，纯技术数值继续用 `Locale.ROOT`。HMS 当前使用简体中文 `zh-cn`、德语 `de`，其余回退英语 `en`。
 - 一定要保留默认英文资源 `values/strings.xml`；简体中文只放进 `values-zh-rCN`，兼容 English 切换和系统英文。
 
 ## 7. README、About 与仓库元数据
@@ -279,7 +282,7 @@
 
 ## 12. 当前已知未完成项
 
-- 网络/认证/发送异常的硬编码英文文案还没迁移到资源（约 60+ 条，分布在 `android/app/src/main/java/app/orcaandroid/net/` 和 `core/`，需要逐条判断是否用户可见）。
+- 应用层网络/认证/发送异常、插件、SCAD 的已知英文硬编码以及打印机测试成功提示已迁移到本地化资源；仍可能残留的主要是原生引擎/插件返回的动态文本、打印机/协议返回的状态值以及外部 WebView 内容。新增应用层错误请继续走 `UserMessage`。
 - MakerWorld、Printables、Thingiverse、Bambu/Orca Cloud 登录页、插件页面等外部 WebView 内容不受本仓库控制，不能保证中文。
 - 上游 `OrcaSlicer upstream watch` 在 Fork 中禁用，当前没有自动同步。
 - 没有针对 AppLanguage/Translator 的自动化单元测试；每次改都要走完整 APK + 真机验证。

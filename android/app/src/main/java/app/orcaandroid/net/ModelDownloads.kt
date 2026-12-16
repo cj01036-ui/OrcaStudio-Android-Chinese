@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.util.Base64
 import android.webkit.CookieManager
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIllegalStateException
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,7 +49,11 @@ object ModelDownloads {
         userAgent?.let { c.setRequestProperty("User-Agent", it) }
         CookieManager.getInstance().getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
         try {
-            if (c.responseCode !in 200..299) throw IllegalStateException("HTTP ${c.responseCode}")
+            if (c.responseCode !in 200..299) throw LocalizedIllegalStateException(
+                R.string.error_model_download_http,
+                "HTTP ${c.responseCode}",
+                listOf(c.responseCode),
+            )
             // The first name with a model or zip extension: the page's, the server's, the URL's.
             // A guessed name (WebView makes "x.bin" of application/octet-stream) gets one from the content.
             val candidates = listOfNotNull(name.ifBlank { null }, fileNameOf(c), Uri.parse(url).lastPathSegment)

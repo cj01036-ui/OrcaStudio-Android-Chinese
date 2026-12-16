@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import app.orcaandroid.R
 import app.orcaandroid.core.SliceResult
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.render.PreviewData
 import app.orcaandroid.render.Shaders
 import app.orcaandroid.ui.AppViewModel
@@ -173,7 +174,7 @@ private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
         }
     } else {
         // A "web UI only" connection cannot receive files; say so instead of asking to connect.
-        val label = if (connection?.isConfigured == true) stringResource(R.string.connection_cannot_upload, connection.type.label)
+        val label = if (connection?.isConfigured == true) stringResource(R.string.connection_cannot_upload, stringResource(connection.type.label))
         else stringResource(R.string.connect_printer)
         OutlinedButton(onClick = { vm.setScreen(Screen.DEVICE) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
     }
@@ -195,7 +196,7 @@ private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
             shareScope.launch {
                 // Receivers show the file's own name, so share a copy named like "Save G-code" would.
                 val exported = runCatching { vm.files.exportedGcode("File", name) }
-                    .onFailure { vm.showError(it.message ?: it.toString()) }.getOrNull() ?: return@launch
+                    .onFailure { vm.showError(it.userMessage(context)) }.getOrNull() ?: return@launch
                 val file = withContext(Dispatchers.IO) {
                     File(context.cacheDir, "out/share").let { dir ->
                         dir.deleteRecursively(); dir.mkdirs()

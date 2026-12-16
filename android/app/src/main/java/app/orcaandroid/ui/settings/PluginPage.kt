@@ -25,12 +25,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.orcaandroid.R
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.plugins.Plugins
 import app.orcaandroid.ui.components.appIsDark
 import app.orcaandroid.ui.components.themedWebView
@@ -46,13 +48,14 @@ import org.json.JSONObject
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
 internal fun PluginPageDialog(pluginKey: String, capability: String, onClose: () -> Unit) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var html by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var web by remember { mutableStateOf<WebView?>(null) }
 
     LaunchedEffect(pluginKey, capability) {
-        runCatching { Plugins.openPage(pluginKey, capability) }.fold({ html = it }, { error = it.message ?: it.toString() })
+        runCatching { Plugins.openPage(pluginKey, capability) }.fold({ html = it }, { error = it.userMessage(context) })
     }
     LaunchedEffect(web) {
         val view = web ?: return@LaunchedEffect

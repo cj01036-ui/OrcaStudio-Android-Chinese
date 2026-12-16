@@ -1,7 +1,8 @@
 package app.orcaandroid.net
 
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import java.io.File
-import java.io.IOException
 import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
@@ -22,7 +23,10 @@ internal class BambuHost(private val c: PrinterConnection) : PrintHost {
 
     private fun ensureConnected(): MqttClient {
         mqtt?.takeIf { it.isConnected }?.let { return it }
-        if (c.serial.isBlank()) throw IOException("Enter the printer's serial number")
+        if (c.serial.isBlank()) throw LocalizedIOException(
+            R.string.error_printer_serial_required,
+            "Enter the printer's serial number",
+        )
         val client = MqttClient(host, 8883, "orca-android-${System.currentTimeMillis()}", "bblp", c.apiKey) { _, payload ->
             report.apply(String(payload))
         }
@@ -88,7 +92,13 @@ internal class BambuHost(private val c: PrinterConnection) : PrintHost {
         report.await(5_000) { report.reply(seq)?.also { reply = it } != null }
         reply?.takeIf { it.optString("result").equals("fail", ignoreCase = true) }?.let { r ->
             val reason = r.optString("reason").ifBlank { r.optString("err_code") }
-            throw IOException("The printer refused \"${print.optString("command")}\"" + if (reason.isNotBlank()) ": $reason" else "")
+            val command = print.optString("command")
+            val suffix = if (reason.isNotBlank()) ": $reason" else ""
+            throw LocalizedIOException(
+                R.string.error_printer_refused,
+                "The printer refused \"$command\"$suffix",
+                listOf(command, suffix),
+            )
         }
         return reply
     }

@@ -224,7 +224,7 @@ private fun BambuLoginDialog(onClose: (error: String?) -> Unit, onLogin: (login:
             // The sign-in page offers the slicer hand-over only to Bambu's slicers.
             w.settings.userAgentString = "${w.settings.userAgentString} BBL-Slicer/v$version (dark) BBL-Language/en"
             w.loadUrl(url)
-        }, { close(it.message ?: it.toString()) })
+        }, { close(it.userMessage(context)) })
     }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
 }

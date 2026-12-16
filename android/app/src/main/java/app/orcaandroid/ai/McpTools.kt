@@ -945,7 +945,7 @@ class McpTools(private val store: Store, private val scad: ScadController, priva
         val (o, inst) = copyOf(args)
         val thickness = args.optDouble("thickness", 0.4)
         if (thickness !in 0.0..5.0) throw ToolError("thickness must be 0..5 mm")
-        return "Object ${o + 1} copy ${inst.index + 1}\n" + app.orcaandroid.core.MeshReport.text(store.engine.checkMesh(o, inst.index, thickness.toFloat()))
+            return "Object ${o + 1} copy ${inst.index + 1}\n" + app.orcaandroid.core.MeshReport.text(store.engine.checkMesh(o, inst.index, thickness.toFloat()))
     }
 
     private suspend fun deform(args: JSONObject): String {

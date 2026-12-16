@@ -4,9 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import app.orcaandroid.R
+import app.orcaandroid.core.AppLanguage
+import app.orcaandroid.core.LocalizedIllegalStateException
+import app.orcaandroid.core.LocalizedIOException
+import app.orcaandroid.core.userMessage
 import java.io.File
 import java.io.IOException
-import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -68,15 +72,18 @@ object Plugins {
         appContext = context.applicationContext
         val result = runCatching {
             preparePythonHome(context, dataDir)
-            JSONObject(PluginNative.start(cloudUserId, Locale.getDefault().toString(), listener))
-        }.getOrElse { JSONObject().put("error", it.message ?: it.toString()) }
+            JSONObject(PluginNative.start(cloudUserId, AppLanguage.localeOf(context).toString(), listener))
+        }.getOrElse { JSONObject().put("error", it.userMessage(context)) }
         apply(result)
         started = !result.has("error")
     }
 
     /** Installs a downloaded package and loads it; needs [start] first. */
     suspend fun install(file: File, cloudUuid: String, name: String, version: String) = withContext(thread) {
-        check(started) { _status.value ?: "The plugin runtime is not running" }
+        if (!started) throw LocalizedIllegalStateException(
+            R.string.error_plugin_runtime_not_running,
+            _status.value ?: "The plugin runtime is not running",
+        )
         val result = JSONObject(PluginNative.install(file.path, cloudUuid, name, version))
         apply(result)
         result.optString("error").takeIf { it.isNotEmpty() }?.let { throw IOException(it) }
@@ -85,7 +92,10 @@ object Plugins {
 
     /** Unloads a plugin and deletes its package; its settings stay, as on the desktop. */
     suspend fun remove(pluginKey: String) = withContext(thread) {
-        check(started) { _status.value ?: "The plugin runtime is not running" }
+        if (!started) throw LocalizedIllegalStateException(
+            R.string.error_plugin_runtime_not_running,
+            _status.value ?: "The plugin runtime is not running",
+        )
         val result = JSONObject(PluginNative.remove(pluginKey))
         apply(result)
         result.optString("error").takeIf { it.isNotEmpty() }?.let { throw IOException(it) }
@@ -194,7 +204,11 @@ object Plugins {
                                 ?: dirs.firstOrNull { entry.name.startsWith(it.first) }?.let { it.second + entry.name.removePrefix(it.first) }
                                 ?: continue
                             val out = File(staging, dest)
-                            if (!out.canonicalPath.startsWith(root)) throw IOException("Bad entry ${entry.name}")
+                            if (!out.canonicalPath.startsWith(root)) throw LocalizedIOException(
+                                R.string.error_plugin_bad_entry,
+                                "Bad entry ${entry.name}",
+                                listOf(entry.name),
+                            )
                             out.parentFile?.mkdirs()
                             out.outputStream().use { zip.copyTo(it) }
                         }
@@ -205,7 +219,11 @@ object Plugins {
             }
             File(staging, ".runtime").writeText(manifest)
             home.deleteRecursively()
-            if (!staging.renameTo(home)) throw IOException("Cannot install the Python runtime in $home")
+            if (!staging.renameTo(home)) throw LocalizedIOException(
+                R.string.error_plugin_runtime_install,
+                "Cannot install the Python runtime in $home",
+                listOf(home.path),
+            )
         }
         for (load in lines.filter { it[0] == "load" }) System.load(File(home, load[1]).path)
     }
@@ -217,7 +235,11 @@ object Plugins {
         c.connectTimeout = 15_000
         c.readTimeout = 60_000
         try {
-            if (c.responseCode != 200) throw IOException("Python runtime download failed: HTTP ${c.responseCode}")
+            if (c.responseCode != 200) throw LocalizedIOException(
+                R.string.error_plugin_runtime_download_http,
+                "Python runtime download failed: HTTP ${c.responseCode}",
+                listOf(c.responseCode),
+            )
             val digest = java.security.MessageDigest.getInstance("SHA-256")
             c.inputStream.use { input ->
                 out.outputStream().use { output ->
@@ -231,7 +253,11 @@ object Plugins {
                 }
             }
             val got = digest.digest().joinToString("") { "%02x".format(it) }
-            if (got != sha256) throw IOException("Python runtime download is corrupt (SHA-256 $got)")
+            if (got != sha256) throw LocalizedIOException(
+                R.string.error_plugin_runtime_download_corrupt,
+                "Python runtime download is corrupt (SHA-256 $got)",
+                listOf(got),
+            )
         } finally {
             c.disconnect()
         }

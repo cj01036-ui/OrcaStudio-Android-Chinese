@@ -2,8 +2,9 @@ package app.orcaandroid.net
 
 import android.net.Uri
 import android.util.Log
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import java.io.Closeable
-import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -36,7 +37,10 @@ internal class OrcaCloudLoopback(
             bound = p
             break
         }
-        if (bound == 0) throw IOException("No free local port for the Orca Cloud sign-in")
+        if (bound == 0) throw LocalizedIOException(
+            R.string.error_obn_loopback_port,
+            "No free local port for the Orca Cloud sign-in",
+        )
         port = bound
         sockets.forEach { s -> thread(name = "OrcaCloudLoopback", isDaemon = true) { serve(s) } }
     }

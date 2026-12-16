@@ -1,7 +1,8 @@
 package app.orcaandroid.net
 
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import java.io.DataInputStream
-import java.io.IOException
 import java.io.OutputStream
 import java.net.InetSocketAddress
 import javax.net.ssl.SSLSocket
@@ -38,7 +39,7 @@ internal class MqttClient(
         val input = DataInputStream(s.getInputStream())
         val (type, body) = readPacket(input)
         if (type != 0x20 || body.size < 2 || body[1].toInt() != 0)
-            throw IOException("MQTT connection refused (access code?)")
+            throw LocalizedIOException(R.string.error_mqtt_refused, "MQTT connection refused (access code?)")
         s.soTimeout = 0
         socket = s
         out = o
@@ -53,11 +54,11 @@ internal class MqttClient(
     }
 
     fun subscribe(topic: String) = synchronized(this) {
-        writePacket(out ?: throw IOException("Not connected"), 0x82, byteArrayOf(0, 1) + utf8(topic) + byteArrayOf(0))
+        writePacket(out ?: throw LocalizedIOException(R.string.error_mqtt_not_connected, "Not connected"), 0x82, byteArrayOf(0, 1) + utf8(topic) + byteArrayOf(0))
     }
 
     fun publish(topic: String, payload: String) = synchronized(this) {
-        writePacket(out ?: throw IOException("Not connected"), 0x30, utf8(topic) + payload.toByteArray())
+        writePacket(out ?: throw LocalizedIOException(R.string.error_mqtt_not_connected, "Not connected"), 0x30, utf8(topic) + payload.toByteArray())
     }
 
     fun close() {

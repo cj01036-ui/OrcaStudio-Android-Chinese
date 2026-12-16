@@ -17,6 +17,25 @@ class LocalizedIOException(
     cause: Throwable? = null,
 ) : IOException(detail, cause), UserMessage
 
+class LocalizedOrcaException(
+    @StringRes override val userMessageRes: Int,
+    detail: String,
+    override val userMessageArgs: List<Any> = emptyList(),
+) : OrcaException(detail), UserMessage
+
+class LocalizedIllegalStateException(
+    @StringRes override val userMessageRes: Int,
+    detail: String,
+    override val userMessageArgs: List<Any> = emptyList(),
+    cause: Throwable? = null,
+) : IllegalStateException(detail, cause), UserMessage
+
+class LocalizedUnsupportedOperationException(
+    @StringRes override val userMessageRes: Int,
+    detail: String,
+    override val userMessageArgs: List<Any> = emptyList(),
+) : UnsupportedOperationException(detail), UserMessage
+
 /** The app's user-facing error text, or the technical message when no localized version is attached. */
 fun Throwable.userMessage(context: Context): String {
     var t: Throwable? = this

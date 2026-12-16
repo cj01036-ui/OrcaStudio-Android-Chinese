@@ -14,6 +14,7 @@ import app.orcaandroid.core.AI_TOOLS_PORT
 import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.core.ThemeMode
 import app.orcaandroid.core.Translator
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.PrinterStatus
 import app.orcaandroid.scad.ScadDesign
 import java.util.Locale
@@ -67,7 +68,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         aiTools.dropDesignTag = ::dropDesignTag
         viewModelScope.launch {
             runCatching { start() }
-                .onFailure { e -> store.update { it.copy(chrome = it.chrome.copy(phase = Phase.SETUP, error = e.message ?: e.toString())) } }
+                .onFailure { e -> store.update { it.copy(chrome = it.chrome.copy(phase = Phase.SETUP, error = e.userMessage(store.app))) } }
         }
         viewModelScope.launch { autoSave() }
         viewModelScope.launch { slicing.autoSlice() }
@@ -97,7 +98,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Unpacks the resources, starts the engine and loads the printers chosen before (or asks for them). */
     private suspend fun start() {
         val resources = store.resources
-        loadTranslator(store.app.resources.configuration.locales[0])
+        loadTranslator(AppLanguage.localeOf(store.app))
         resources.prepare()
         store.engine.init(resources.resourcesDir, resources.dataDir)
         runCatching { store.engine.setUndoLimit(store.settings.undoLimit) }
@@ -768,7 +769,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val (error, addresses) = withContext(Dispatchers.IO) {
                 mcp.stop()
-                val error = if (!on) null else runCatching { mcp.start(viewModelScope, lan) }.exceptionOrNull()?.let { it.message ?: it.toString() }
+                val error = if (!on) null else runCatching { mcp.start(viewModelScope, lan) }.exceptionOrNull()?.let { it.userMessage(store.app) }
                 error to if (on && lan) lanAddresses() else emptyList()
             }
             store.update { it.copy(chrome = it.chrome.copy(aiError = error, aiAddresses = addresses)) }

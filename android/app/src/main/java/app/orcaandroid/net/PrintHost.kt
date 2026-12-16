@@ -1,20 +1,24 @@
 package app.orcaandroid.net
 
+import android.content.Context
+import androidx.annotation.StringRes
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedUnsupportedOperationException
 import java.io.File
 import org.json.JSONObject
 
 /** The printer-host protocols the app can talk to. */
-enum class HostType(val id: String, val label: String, val canUpload: Boolean, val hasWebUi: Boolean) {
-    MOONRAKER("moonraker", "Klipper (Moonraker)", true, true),
-    OCTOPRINT("octoprint", "OctoPrint", true, true),
-    PRUSALINK("prusalink", "PrusaLink", true, true),
-    DUET("duet", "Duet / RepRapFirmware", true, true),
-    REPETIER("repetier", "Repetier-Server", true, true),
-    ESP3D("esp3d", "ESP3D", true, true),
-    MKS("mks", "MKS WiFi", true, false),
-    BAMBU("bambu", "Bambu Lab (LAN)", true, false),
-    BAMBU_SIGNED("bambu_signed", "Bambu Lab (signed, no LAN mode)", true, false),
-    OTHER("other", "Web UI only", false, true);
+enum class HostType(val id: String, @StringRes val label: Int, val canUpload: Boolean, val hasWebUi: Boolean) {
+    MOONRAKER("moonraker", R.string.host_type_klipper, true, true),
+    OCTOPRINT("octoprint", R.string.host_type_octoprint, true, true),
+    PRUSALINK("prusalink", R.string.host_type_prusalink, true, true),
+    DUET("duet", R.string.host_type_duet, true, true),
+    REPETIER("repetier", R.string.host_type_repetier, true, true),
+    ESP3D("esp3d", R.string.host_type_esp3d, true, true),
+    MKS("mks", R.string.host_type_mks, true, false),
+    BAMBU("bambu", R.string.host_type_bambu_lan, true, false),
+    BAMBU_SIGNED("bambu_signed", R.string.host_type_bambu_signed, true, false),
+    OTHER("other", R.string.host_type_web_ui_only, false, true);
 
     companion object {
         /** Maps both our ids and the desktop's host_type values. */
@@ -105,6 +109,9 @@ interface PrintHost {
     /** Checks that the host answers; returns a short description. */
     fun test(): String
 
+    /** A user-facing success summary for the connection Test button; hosts without translated text reuse [test]. */
+    fun testSummary(context: Context): String = test()
+
     /** Uploads [file] as [remoteName]; with [startPrint] the host starts printing it right away. [ams]: Bambu tray per filament. */
     fun upload(file: File, remoteName: String, startPrint: Boolean, ams: AmsMapping? = null, onProgress: (Float) -> Unit)
 
@@ -118,10 +125,16 @@ interface PrintHost {
      * Bambu: sends one {"print": ...} command and returns the printer's reply (null if none came);
      * throws when the printer refuses it.
      */
-    fun command(print: org.json.JSONObject): org.json.JSONObject? = throw UnsupportedOperationException("Not supported by this printer type")
+    fun command(print: org.json.JSONObject): org.json.JSONObject? = throw LocalizedUnsupportedOperationException(
+        R.string.error_printer_command_unsupported,
+        "Not supported by this printer type",
+    )
 
     /** Bambu: sends one {"system": ...} command (lights); throws when the printer refuses it. */
-    fun systemCommand(system: org.json.JSONObject): Unit = throw UnsupportedOperationException("Not supported by this printer type")
+    fun systemCommand(system: org.json.JSONObject): Unit = throw LocalizedUnsupportedOperationException(
+        R.string.error_printer_command_unsupported,
+        "Not supported by this printer type",
+    )
 
     /** Bambu: the status right after a full report (pushall), with the loaded filaments. */
     fun fullStatus(): PrinterStatus? = status()

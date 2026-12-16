@@ -1,7 +1,9 @@
 package app.orcaandroid.net
 
+import android.content.Context
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import java.io.File
-import java.io.IOException
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
@@ -30,7 +32,11 @@ internal class Http(private val headers: Map<String, String> = emptyMap()) {
             JSONObject(body)
         } catch (e: org.json.JSONException) {
             // Typically a web UI page instead of the API (wrong port or path).
-            throw IOException("No printer API at $url (got a web page instead of data)")
+            throw LocalizedIOException(
+                R.string.error_http_no_printer_api,
+                "No printer API at $url (got a web page instead of data)",
+                listOf(url),
+            )
         }
     }
 
@@ -86,7 +92,13 @@ internal class Http(private val headers: Map<String, String> = emptyMap()) {
                     409 -> " – the printer is busy"
                     else -> ""
                 }
-                throw IOException("HTTP $code$hint")
+                val message = when (code) {
+                    401, 403 -> R.string.error_http_auth
+                    404 -> R.string.error_http_not_found
+                    409 -> R.string.error_http_busy
+                    else -> R.string.error_http
+                }
+                throw LocalizedIOException(message, "HTTP $code$hint", listOf(code))
             }
             return body
         } finally {
@@ -101,7 +113,7 @@ internal class Http(private val headers: Map<String, String> = emptyMap()) {
             var sent = 0L
             file.inputStream().use { input ->
                 while (true) {
-                    if (Thread.currentThread().isInterrupted) throw IOException("Cancelled")
+                    if (Thread.currentThread().isInterrupted) throw LocalizedIOException(R.string.error_http_cancelled, "Cancelled")
                     val n = input.read(buf)
                     if (n < 0) break
                     out.write(buf, 0, n)
@@ -270,7 +282,10 @@ internal class DuetHost(private val c: PrinterConnection) : PrintHost {
 
     private fun connect() {
         val r = http.getJson("$base/rr_connect?password=${Http.enc(c.apiKey)}&time=${System.currentTimeMillis() / 1000}")
-        if (r.optInt("err", 0) != 0) throw IOException("Duet refused the connection (password?)")
+        if (r.optInt("err", 0) != 0) throw LocalizedIOException(
+            R.string.error_http_duet_refused,
+            "Duet refused the connection (password?)",
+        )
     }
 
     private fun gcode(code: String) = http.get("$base/rr_gcode?gcode=${Http.enc(code)}")
@@ -284,7 +299,10 @@ internal class DuetHost(private val c: PrinterConnection) : PrintHost {
         connect()
         val path = "0:/gcodes/$remoteName"
         val r = JSONObject(http.raw("$base/rr_upload?name=${Http.enc(path)}", "POST", file, "application/octet-stream", onProgress = onProgress))
-        if (r.optInt("err", 0) != 0) throw IOException("Upload rejected by the printer")
+        if (r.optInt("err", 0) != 0) throw LocalizedIOException(
+            R.string.error_http_upload_rejected,
+            "Upload rejected by the printer",
+        )
         if (startPrint) gcode("M32 \"$path\"")
     }
 
@@ -321,7 +339,10 @@ internal class RepetierHost(private val c: PrinterConnection) : PrintHost {
 
     private fun slug(): String {
         val list = JSONArray(http.get("$base/printer/list?${key()}"))
-        if (list.length() == 0) throw IOException("No printer configured in Repetier-Server")
+        if (list.length() == 0) throw LocalizedIOException(
+            R.string.error_http_repetier_no_printer,
+            "No printer configured in Repetier-Server",
+        )
         return list.getJSONObject(0).getString("slug")
     }
 
@@ -422,8 +443,16 @@ internal class WebOnlyHost(private val c: PrinterConnection) : PrintHost {
         return "Web UI reachable"
     }
 
+    override fun testSummary(context: Context): String {
+        Http().get(c.webUiUrl())
+        return context.getString(R.string.host_test_web_ui_reachable)
+    }
+
     override fun upload(file: File, remoteName: String, startPrint: Boolean, ams: AmsMapping?, onProgress: (Float) -> Unit) =
-        throw IOException("This printer type does not support uploads from the app")
+        throw LocalizedIOException(
+            R.string.error_http_upload_unsupported,
+            "This printer type does not support uploads from the app",
+        )
 
     override fun status(): PrinterStatus? = null
 }

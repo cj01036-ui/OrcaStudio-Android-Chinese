@@ -1,12 +1,12 @@
 package app.orcaandroid.core
 
 import android.content.Context
+import app.orcaandroid.R
 import app.orcaandroid.net.ObnCredentials
 import app.orcaandroid.net.OrcaCloud
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.SecureRandom
@@ -74,13 +74,17 @@ object AppBackup {
     fun import(context: Context, input: InputStream, passphrase: CharArray) {
         val bytes = input.readBytes()
         if (bytes.size < MAGIC.size + 28 || !bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC))
-            throw IOException("Not an OrcaStudio backup")
+            throw LocalizedIOException(R.string.error_backup_not_orca, "Not an OrcaStudio backup")
         val salt = bytes.copyOfRange(MAGIC.size, MAGIC.size + 16)
         val iv = bytes.copyOfRange(MAGIC.size + 16, MAGIC.size + 28)
         val zip = try {
             cipher(Cipher.DECRYPT_MODE, passphrase, salt, iv).doFinal(bytes, MAGIC.size + 28, bytes.size - MAGIC.size - 28)
         } catch (e: AEADBadTagException) {
-            throw IOException("Wrong passphrase, or the file is damaged")
+            throw LocalizedIOException(
+                R.string.error_backup_bad_passphrase,
+                "Wrong passphrase, or the file is damaged",
+                cause = e,
+            )
         }
         val roots = mapOf("user" to File(context.filesDir, "data/user"), "obn" to ObnCredentials.dir(context))
         ZipInputStream(ByteArrayInputStream(zip)).use { z ->

@@ -11,6 +11,9 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import androidx.annotation.StringRes
+import app.orcaandroid.R
+import app.orcaandroid.core.UserMessage
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -25,7 +28,14 @@ import kotlin.coroutines.resumeWithException
 data class ScadRender(val ok: Boolean, val dimension: Int, val triangles: Int, val log: String, val stl: File?, val millis: Long)
 
 /** OpenSCAD can't answer. [notInBuild]: the APK has no libopenscad.so, so no request will ever work. */
-class ScadUnavailable(message: String, val notInBuild: Boolean = false) : Exception(message)
+open class ScadUnavailable(message: String, val notInBuild: Boolean = false) : Exception(message)
+
+class LocalizedScadUnavailable(
+    @StringRes override val userMessageRes: Int,
+    detail: String,
+    override val userMessageArgs: List<Any> = emptyList(),
+    notInBuild: Boolean = false,
+) : ScadUnavailable(detail, notInBuild), UserMessage
 
 /**
  * The app side of [ScadService]: binds the ":scad" process on first use and sends it one request at
@@ -64,14 +74,16 @@ class ScadClient(private val context: Context) {
             if (service.isCompleted) service = CompletableDeferred()
             val cont = pending
             pending = null
-            cont?.takeIf { it.isActive }?.resumeWithException(ScadUnavailable("OpenSCAD stopped"))
+        cont?.takeIf { it.isActive }?.resumeWithException(
+            LocalizedScadUnavailable(R.string.error_scad_stopped, "OpenSCAD stopped"),
+        )
         }
     }
 
     private fun bind() {
         if (bound) return
         bound = context.bindService(Intent(context, ScadService::class.java), connection, Context.BIND_AUTO_CREATE)
-        if (!bound) throw ScadUnavailable("OpenSCAD could not be started")
+        if (!bound) throw LocalizedScadUnavailable(R.string.error_scad_start_failed, "OpenSCAD could not be started")
     }
 
     /** Ends the OpenSCAD process when it is no longer needed (the editor closed). */
@@ -101,7 +113,9 @@ class ScadClient(private val context: Context) {
             val id = ++nextId
             pending = cont
             val msg = Message.obtain(null, what, id, 0).apply { this.data = data; replyTo = replies }
-            runCatching { target.send(msg) }.onFailure { cont.resumeWithException(ScadUnavailable("OpenSCAD stopped")) }
+        runCatching { target.send(msg) }.onFailure {
+            cont.resumeWithException(LocalizedScadUnavailable(R.string.error_scad_stopped, "OpenSCAD stopped"))
+        }
             // A superseded parameter parse is quick: it runs out and its reply is dropped (stale id), so the process
             // and a render queued behind it live on. Only a render is stopped by ending the process.
             if (what != ScadService.MSG_PARAMETERS) cont.invokeOnCancellation { kill() }
@@ -112,7 +126,11 @@ class ScadClient(private val context: Context) {
         if (!json.startsWith("{")) return null
         val o = JSONObject(json)
         val error = o.optString("error")
-        if (error == ScadService.NOT_IN_BUILD) throw ScadUnavailable("This build does not include OpenSCAD.", notInBuild = true)
+        if (error == ScadService.NOT_IN_BUILD) throw LocalizedScadUnavailable(
+            R.string.scad_not_in_build,
+            "This build does not include OpenSCAD.",
+            notInBuild = true,
+        )
         if (error.isNotEmpty()) throw ScadUnavailable(error)
         return o
     }
@@ -135,7 +153,7 @@ class ScadClient(private val context: Context) {
             putString(ScadService.KEY_SOURCE, source); putString(ScadService.KEY_FILE, file)
             putString(ScadService.KEY_PARAMS, params); putString(ScadService.KEY_OUT, out.path)
         })
-        val o = checkError(json) ?: throw ScadUnavailable("No answer from OpenSCAD")
+        val o = checkError(json) ?: throw LocalizedScadUnavailable(R.string.error_scad_no_answer, "No answer from OpenSCAD")
         // After its recursion limit fired, OpenSCAD's stack guard rejects every later function
         // call in that process (seen on WSA): start the next request in a fresh one.
         if (o.optString("log").contains("Recursion detected")) kill()

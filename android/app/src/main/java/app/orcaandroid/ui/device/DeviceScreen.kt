@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.orcaandroid.R
+import app.orcaandroid.core.AppLanguage
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.BambuReport
 import app.orcaandroid.net.HostType
 import app.orcaandroid.net.PrintHost
@@ -430,6 +432,7 @@ private fun WebUi(connection: PrinterConnection, modifier: Modifier) {
 
 @Composable
 private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     // A Bambu Lab printer is only offered its own connection types (and discovered Bambu printers).
     val bambuPrinter = state.device.printerInfo?.isBambu == true
     val types = if (bambuPrinter) listOf(HostType.BAMBU, HostType.BAMBU_SIGNED) else HostType.entries
@@ -452,7 +455,7 @@ private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> 
         title = { Text(stringResource(R.string.connection)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PickerField(stringResource(R.string.host_type), type.id, types.map { PickerItem(it.id, it.label) },
+            PickerField(stringResource(R.string.host_type), type.id, types.map { PickerItem(it.id, stringResource(it.label)) },
                     { type = HostType.fromId(it) })
                 val bambu = type == HostType.BAMBU || type == HostType.BAMBU_SIGNED
                 OutlinedTextField(url, { url = it }, label = { Text(stringResource(if (bambu) R.string.ip_address else R.string.host_url)) },
@@ -483,7 +486,8 @@ private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> 
                     else TextButton(onClick = vm.device::startDiscovery) { Text(stringResource(R.string.search)) }
                 }
                 state.device.discovered.filter { !bambuPrinter || it.type == HostType.BAMBU }.forEach { d ->
-                    Text("${d.name} · ${d.type.label}\n${d.address}", style = MaterialTheme.typography.bodySmall,
+                    val typeLabel = stringResource(d.type.label)
+                    Text("${d.name} · $typeLabel\n${d.address}", style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.fillMaxWidth().clickable {
                             // A discovered Bambu printer keeps the signed mode if the user chose it.
                             type = if (d.type == HostType.BAMBU && type == HostType.BAMBU_SIGNED) type else d.type; url = d.address; if (d.serial.isNotEmpty()) serial = d.serial
@@ -499,9 +503,10 @@ private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> 
                     testResult = null
                     scope.launch {
                         testResult = runCatching { vm.device.testConnection(current) }.fold({ "✓ $it" }, { e ->
-                            val msg = e.message ?: e.toString()
+                            val raw = e.message ?: e.toString()
+                            val msg = e.userMessage(context)
                             // Blocked local network access (Android 17 permission, work profile, VPN rules).
-                            if (msg.contains("EPERM") || msg.contains("not permitted", true)) "✗ $msg\n$permissionHint" else "✗ $msg"
+                            if (raw.contains("EPERM") || raw.contains("not permitted", true)) "✗ $msg\n$permissionHint" else "✗ $msg"
                         })
                         testing = false
                     }
@@ -549,7 +554,7 @@ private fun ObnCredentialsSection() {
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         message = runCatching { ObnCredentials.import(context, uris) }.fold(
             { context.getString(R.string.obn_imported, it.joinToString()) },
-            { "✗ ${it.message}" })
+            { "✗ ${it.userMessage(context)}" })
         missing = ObnCredentials.missing(context)
     }
     Text(stringResource(R.string.obn_hint), style = MaterialTheme.typography.bodySmall)
@@ -570,8 +575,12 @@ private fun ObnCredentialsSection() {
 @Composable
 private fun PrintHistoryCard(state: UiState, vm: AppViewModel, canReprint: Boolean) {
     if (state.device.printHistory.isEmpty()) return
+    val context = LocalContext.current
+    val locale = AppLanguage.localeOf(context)
     PanelCard(stringResource(R.string.print_history)) {
-        val fmt = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT) }
+        val fmt = remember(locale) {
+            java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT, locale)
+        }
         state.device.printHistory.forEach { e ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val thumb = remember(e.id) { vm.device.historyThumbnail(e)?.let { android.graphics.BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
@@ -579,8 +588,8 @@ private fun PrintHistoryCard(state: UiState, vm: AppViewModel, canReprint: Boole
                 Column(Modifier.weight(1f)) {
                     Text(e.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(
-                        fmt.format(java.util.Date(e.time)), formatDuration(e.seconds), "%.0f g".format(e.grams),
-                        e.cost.takeIf { it > 0 }?.let { "%.2f".format(it) },
+                        fmt.format(java.util.Date(e.time)), formatDuration(e.seconds), "%.0f g".format(locale, e.grams),
+                        e.cost.takeIf { it > 0 }?.let { "%.2f".format(locale, it) },
                     ).joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 OutlinedButton(onClick = { vm.device.reprint(e) }, enabled = canReprint) { Text(stringResource(R.string.reprint)) }

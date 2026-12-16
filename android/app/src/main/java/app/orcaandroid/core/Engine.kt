@@ -1,5 +1,6 @@
 package app.orcaandroid.core
 
+import app.orcaandroid.R
 import java.io.File
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -20,7 +21,11 @@ class Engine(private val cacheDir: File) {
         return withContext(thread) {
             // Android's JSONObject.toString() returns null when a nested array holds NaN or Infinity (put() rejects them
             // only at the top level); unchecked, that null surfaced as a bare NullPointerException dialog (r197).
-            val json: String = args.toString() ?: throw OrcaException("$method: a number is not finite (NaN or Infinity)")
+            val json: String = args.toString() ?: throw LocalizedOrcaException(
+                R.string.error_number_not_finite,
+                "$method: a number is not finite (NaN or Infinity)",
+                listOf(method),
+            )
             JSONObject(OrcaNative.call(method, json)).throwIfError()
         }
     }

@@ -2,6 +2,7 @@ package app.orcaandroid.ui
 
 import android.net.Uri
 import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import app.orcaandroid.core.OrcaException
 import app.orcaandroid.core.Scene
 import app.orcaandroid.core.SceneObject
@@ -9,6 +10,7 @@ import app.orcaandroid.core.Vec3
 import app.orcaandroid.core.Volume
 import app.orcaandroid.core.VolumeSpec
 import app.orcaandroid.core.VolumeType
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.render.PreviewMesh
 import app.orcaandroid.scad.PieceMatch
 import app.orcaandroid.scad.PlateShapes
@@ -342,7 +344,7 @@ class ScadController(private val store: Store) {
                 }
             } catch (e: OrcaException) {
                 // No editor opens (nothing was read): the user sees why, the mesh stays as it was.
-                store.toast(e.message ?: store.str(R.string.shape_import_failed)); return@launch
+                store.toast(e.userMessage(store.app)); return@launch
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) { tmp.deleteRecursively() }
             }
@@ -806,8 +808,8 @@ class ScadController(private val store: Store) {
         store.str(R.string.scad_rendered, "%,d".format(r.triangles), "%.1f".format(r.millis / 1000.0))
 
     private fun message(e: Exception) = when (e) {
-        is ScadUnavailable -> if (e.notInBuild) store.str(R.string.scad_not_in_build) else e.message.orEmpty()
-        else -> e.message ?: e.toString()
+        is ScadUnavailable -> if (e.notInBuild) store.str(R.string.scad_not_in_build) else e.userMessage(store.app)
+        else -> e.userMessage(store.app)
     }
 
     /**
@@ -936,7 +938,10 @@ class ScadController(private val store: Store) {
                     if (t != null) triangles += t
                     withContext(Dispatchers.IO) {
                         if (t == null) part.writeBytes(ByteArray(0))
-                        if (!part.renameTo(stl)) throw java.io.IOException("Unable to keep the rendered piece")
+                        if (!part.renameTo(stl)) throw LocalizedIOException(
+                            R.string.error_scad_keep_piece,
+                            "Unable to keep the rendered piece",
+                        )
                     }
                     continue
                 }
@@ -955,7 +960,10 @@ class ScadController(private val store: Store) {
                 }
                 withContext(Dispatchers.IO) {
                     if (r.stl == null || why != null) part.writeBytes(ByteArray(0))
-                    if (!part.renameTo(stl)) throw java.io.IOException("Unable to keep the rendered piece")
+                    if (!part.renameTo(stl)) throw LocalizedIOException(
+                        R.string.error_scad_keep_piece,
+                        "Unable to keep the rendered piece",
+                    )
                 }
             } finally {
                 part.delete()

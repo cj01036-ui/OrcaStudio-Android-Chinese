@@ -3,6 +3,7 @@ package app.orcaandroid.core
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import app.orcaandroid.R
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -126,9 +127,17 @@ class ResourceStore(private val context: Context) {
     suspend fun updateVendor(id: String, onProgress: (Int, Int) -> Unit) = withContext(Dispatchers.IO) {
         val listing = JSONArray(fetch("$API/contents/resources/profiles?ref=$BRANCH"))
         val dirSha = listing.map { it as JSONObject }.firstOrNull { it.getString("name") == id && it.getString("type") == "dir" }
-            ?.getString("sha") ?: throw OrcaException("No profiles for $id in the OrcaSlicer repository")
+            ?.getString("sha") ?: throw LocalizedOrcaException(
+                R.string.error_profiles_missing,
+                "No profiles for $id in the OrcaSlicer repository",
+                listOf(id),
+            )
         val tree = JSONObject(fetch("$API/git/trees/$dirSha?recursive=1"))
-        if (tree.optBoolean("truncated")) throw OrcaException("The profile list of $id is too large to compare")
+        if (tree.optBoolean("truncated")) throw LocalizedOrcaException(
+            R.string.error_profiles_too_large,
+            "The profile list of $id is too large to compare",
+            listOf(id),
+        )
         val remote = tree.getJSONArray("tree").map { it as JSONObject }.filter { it.getString("type") == "blob" }
             .associate { it.getString("path") to it.getString("sha") }
 
@@ -233,7 +242,11 @@ class ResourceStore(private val context: Context) {
         fun fetch(url: String): String {
             val c = open(url)
             try {
-                if (c.responseCode != 200) throw OrcaException("HTTP ${c.responseCode}: $url")
+                if (c.responseCode != 200) throw LocalizedOrcaException(
+                    R.string.error_resource_http,
+                    "HTTP ${c.responseCode}: $url",
+                    listOf(c.responseCode, url),
+                )
                 return c.inputStream.bufferedReader().use { it.readText() }
             } finally {
                 c.disconnect()
@@ -243,7 +256,11 @@ class ResourceStore(private val context: Context) {
         fun download(url: String, target: File) {
             val c = open(url)
             try {
-                if (c.responseCode != 200) throw OrcaException("HTTP ${c.responseCode}: $url")
+                if (c.responseCode != 200) throw LocalizedOrcaException(
+                    R.string.error_resource_http,
+                    "HTTP ${c.responseCode}: $url",
+                    listOf(c.responseCode, url),
+                )
                 c.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
             } finally {
                 c.disconnect()

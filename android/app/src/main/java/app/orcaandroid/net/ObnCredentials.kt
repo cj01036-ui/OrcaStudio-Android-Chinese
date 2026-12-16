@@ -5,8 +5,9 @@ import android.content.Context
 import android.net.Uri
 import android.system.Os
 import android.util.Base64
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import java.io.File
-import java.io.IOException
 import java.security.KeyStore
 
 /**
@@ -46,19 +47,31 @@ object ObnCredentials {
         val stored = mutableListOf<String>()
         for (uri in uris) {
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IOException("Cannot read $uri")
-            if (bytes.size > 64 * 1024) throw IOException("$uri is too large for a PEM file")
+                ?: throw LocalizedIOException(R.string.error_obn_credentials_read, "Cannot read $uri", listOf(uri.toString()))
+            if (bytes.size > 64 * 1024) throw LocalizedIOException(
+                R.string.error_obn_credentials_too_large,
+                "$uri is too large for a PEM file",
+                listOf(uri.toString()),
+            )
             val text = String(bytes, Charsets.US_ASCII)
             val name = when {
                 text.contains("-----BEGIN X509 CRL-----") -> CRL
                 text.contains("PRIVATE KEY-----") -> KEY
                 text.contains("-----BEGIN CERTIFICATE-----") -> CERT
-                else -> throw IOException("Not a PEM certificate, key or CRL: $uri")
+                else -> throw LocalizedIOException(
+                    R.string.error_obn_credentials_not_pem,
+                    "Not a PEM certificate, key or CRL: $uri",
+                    listOf(uri.toString()),
+                )
             }
             val target = File(dir(context), name)
             val tmp = File(target.path + ".tmp")
             tmp.writeBytes(bytes)
-            if (!tmp.renameTo(target)) throw IOException("Cannot store $name")
+            if (!tmp.renameTo(target)) throw LocalizedIOException(
+                R.string.error_obn_credentials_store,
+                "Cannot store $name",
+                listOf(name),
+            )
             stored += name
         }
         writeDefaultConf(context)
@@ -174,7 +187,12 @@ object ObnCredentials {
         writeDefaultConf(context)
         prepareTls(context)
         installPrinterCa(context)
-        return ObnNative.init(dir(context).path).ifEmpty { throw IOException("open-bamboo-networking failed to start") }
+    return ObnNative.init(dir(context).path).ifEmpty {
+        throw LocalizedIOException(
+            R.string.error_obn_credentials_native_start,
+            "open-bamboo-networking failed to start",
+        )
+    }
     }
 
     @Volatile private var printerCaReady = false

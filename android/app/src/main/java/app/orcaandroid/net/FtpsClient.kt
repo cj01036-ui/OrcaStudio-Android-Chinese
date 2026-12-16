@@ -1,5 +1,7 @@
 package app.orcaandroid.net
 
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import java.io.BufferedReader
 import java.io.File
 import java.io.IOException
@@ -71,7 +73,7 @@ internal class FtpsClient(private val host: String, private val user: String, pr
         private fun passive(): Pair<String, Int> {
             val reply = command("PASV", 227)
             val nums = Regex("""(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)""").find(reply)?.groupValues?.drop(1)?.map { it.toInt() }
-                ?: throw IOException("Bad PASV reply: $reply")
+                ?: throw LocalizedIOException(R.string.error_ftp_bad_pasv, "Bad PASV reply: $reply", listOf(reply))
             return host to (nums[4] * 256 + nums[5])
         }
 
@@ -86,12 +88,16 @@ internal class FtpsClient(private val host: String, private val user: String, pr
         }
 
         private fun readReply(): Pair<Int, String> {
-            var line = reader.readLine() ?: throw IOException("FTP connection closed")
-            val code = line.take(3).toIntOrNull() ?: throw IOException("Bad FTP reply: $line")
+            var line = reader.readLine() ?: throw LocalizedIOException(R.string.error_ftp_connection_closed, "FTP connection closed")
+            val code = line.take(3).toIntOrNull() ?: throw LocalizedIOException(
+                R.string.error_ftp_bad_reply,
+                "Bad FTP reply: $line",
+                listOf(line),
+            )
             // Multi-line replies end with "<code> ".
             if (line.length > 3 && line[3] == '-') {
                 while (true) {
-                    line = reader.readLine() ?: throw IOException("FTP connection closed")
+                    line = reader.readLine() ?: throw LocalizedIOException(R.string.error_ftp_connection_closed, "FTP connection closed")
                     if (line.startsWith("$code ")) break
                 }
             }
@@ -102,7 +108,17 @@ internal class FtpsClient(private val host: String, private val user: String, pr
 
         private fun expectOneOf(vararg codes: Int): String {
             val (code, line) = readReply()
-            if (code !in codes) throw IOException(if (code == 530) "Login refused – check the access code" else "FTP: $line")
+            if (code !in codes) {
+                if (code == 530) throw LocalizedIOException(
+                    R.string.error_ftp_login_refused,
+                    "Login refused – check the access code",
+                )
+                throw LocalizedIOException(
+                    R.string.error_ftp_reply,
+                    "FTP: $line",
+                    listOf(line),
+                )
+            }
             return line
         }
 

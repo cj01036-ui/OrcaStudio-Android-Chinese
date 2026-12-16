@@ -3,6 +3,7 @@ package app.orcaandroid.ui
 import app.orcaandroid.R
 import app.orcaandroid.core.PresetType
 import app.orcaandroid.core.PrintHistoryEntry
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.AmsMapping
 import app.orcaandroid.net.BambuReport
 import app.orcaandroid.net.Discovery
@@ -53,7 +54,7 @@ class DeviceController(private val store: Store) {
         s.copy(device = s.device.copy(connection = s.device.printer?.let(settings::connection), suggestedConnection = suggested))
     }
 
-    suspend fun testConnection(connection: PrinterConnection): String = withHost(connection) { it.test() }
+    suspend fun testConnection(connection: PrinterConnection): String = withHost(connection) { it.testSummary(store.app) }
 
     private var discoveryJob: Job? = null
 
@@ -218,7 +219,7 @@ class DeviceController(private val store: Store) {
                 control.system?.let { host.systemCommand(it) }
             }
         }
-        store.update { it.copy(device = it.device.copy(printerStatusError = result.exceptionOrNull()?.let { e -> e.message ?: e.toString() })) }
+        store.update { it.copy(device = it.device.copy(printerStatusError = result.exceptionOrNull()?.let { e -> e.userMessage(store.app) })) }
     }
 
     /** Answers the printer's prompt for [alert] with one of its buttons, as the desktop's error dialog does. */
@@ -260,7 +261,7 @@ class DeviceController(private val store: Store) {
         val connection = store.value.device.connection ?: return
         val result = withHost(connection) { host -> runCatching { host.status()?.let { HmsCatalog.describe(store.app, connection.serial, it) } } }
         store.container.printerStatus.value = result.getOrNull()
-        store.update { it.copy(device = it.device.copy(printerStatusError = result.exceptionOrNull()?.let { e -> e.message ?: e.toString() })) }
+        store.update { it.copy(device = it.device.copy(printerStatusError = result.exceptionOrNull()?.let { e -> e.userMessage(store.app) })) }
     }
 
     /** The filaments loaded in the connected printer (AMS slots, external spool), from a full report. */

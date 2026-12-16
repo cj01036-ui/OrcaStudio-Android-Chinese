@@ -3,7 +3,7 @@ package app.orcaandroid.core
 import org.json.JSONArray
 import org.json.JSONObject
 
-class OrcaException(message: String) : Exception(message)
+open class OrcaException(message: String) : Exception(message)
 
 internal fun JSONObject.throwIfError(): JSONObject {
     if (has("error")) throw OrcaException(getString("error"))

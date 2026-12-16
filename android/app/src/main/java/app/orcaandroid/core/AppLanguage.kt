@@ -21,6 +21,9 @@ enum class AppLanguage(val stored: String, private val tag: String?) {
         fun current(context: Context): AppLanguage =
             fromStored(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PREF_KEY, null))
 
+        /** The locale the app should present data in: the saved choice, else the device locale. */
+        fun localeOf(context: Context): Locale = current(context).locale ?: context.resources.configuration.locales[0]
+
         /**
          * Wraps a component's base context with the selected app locale. The process is restarted
          * after a change, so every component (activity, services, the application) sees the same

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.orcaandroid.R
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.plugins.Plugins
 import app.orcaandroid.ui.components.appIsDark
 import app.orcaandroid.ui.components.themedWebView
@@ -51,6 +53,7 @@ import org.json.JSONObject
 @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
 internal fun PluginConfigDialog(pluginKey: String, capability: Plugins.Capability, onClose: () -> Unit) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var loaded by remember { mutableStateOf<Plugins.Config?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -62,7 +65,7 @@ internal fun PluginConfigDialog(pluginKey: String, capability: Plugins.Capabilit
             loaded = it
             text = pretty(it.config)
             if (it.error.isNotEmpty()) error = it.error
-        }, { error = it.message ?: it.toString() })
+        }, { error = it.userMessage(context) })
     }
 
     // config == null restores the plugin's defaults. The page gets back what was stored.
@@ -71,7 +74,7 @@ internal fun PluginConfigDialog(pluginKey: String, capability: Plugins.Capabilit
             error = null
             text = pretty(stored)
             web?.evaluateJavascript("window.__orcaConfig && window.__orcaConfig($stored);", null)
-        }, { error = it.message ?: it.toString() })
+        }, { error = it.userMessage(context) })
     }
 
     val bridge = remember {

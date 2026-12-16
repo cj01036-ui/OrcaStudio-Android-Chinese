@@ -328,7 +328,7 @@ class SceneController(private val store: Store, private val presets: PresetContr
         val r = store.engine.checkMesh(sel.obj, sel.instance, thickness)
         lastCheck = sel to app.orcaandroid.core.MeshReport.markers(r)
         checkBase = store.value.workspace.scene.objects.getOrNull(sel.obj)?.instances?.getOrNull(sel.instance)
-        app.orcaandroid.core.MeshReport.text(r)
+        app.orcaandroid.core.MeshReport.text(r, store.app)
     }
 
     /** The selected copy's thinnest wall within 5 mm (world point midway through it, thickness in mm), or null when there is none. */

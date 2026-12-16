@@ -195,6 +195,7 @@ class Store(val app: Application, val scope: CoroutineScope) {
             if (cancelled) return@launch
             android.util.Log.w("OrcaStore", "operation failed", e)
             val message = e.message ?: e.toString()
+            val localized = e.userMessage(app)
             // System file errors carry content:// URIs, cache paths and errno names; show the plain sentence instead.
             val unreadable = e is java.io.FileNotFoundException || e is SecurityException ||
                 listOf("content://", "ENOENT", "EACCES", "open failed").any { it in message }
@@ -208,8 +209,8 @@ class Store(val app: Application, val scope: CoroutineScope) {
             update { it.copy(chrome = it.chrome.copy(error = when {
                 e is app.orcaandroid.net.ArchiveTooLargeException -> str(R.string.archive_too_large)
                 unreadable -> str(R.string.file_unreadable)
-                else -> e.userMessage(app)
-            })) }
+                else -> localized
+            }, errorDetails = message.takeIf { it != localized })) }
         } catch (e: OutOfMemoryError) {
             // A big model or archive: the import / mesh work that ran out of heap is abandoned, the app stays up.
             if (cancelled) return@launch

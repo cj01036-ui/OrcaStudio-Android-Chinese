@@ -59,6 +59,58 @@
     <string name="error_orca_cloud_sign_in_bad_response">Orca Cloud sign-in failed (no token or user in the response)</string>
     <string name="bambu_account_offline_suffix">" (offline)"</string>
     <string name="preset_custom_suffix">" - Custom"</string>
+    <string name="error_backup_bad_passphrase">Wrong passphrase, or the file is damaged</string>
+    <string name="error_backup_not_orca">Not an OrcaStudio backup</string>
+    <string name="error_ftp_bad_pasv">Bad PASV reply: %1$s</string>
+    <string name="error_ftp_bad_reply">Bad FTP reply: %1$s</string>
+    <string name="error_ftp_connection_closed">FTP connection closed</string>
+    <string name="error_ftp_login_refused">Login refused – check the access code</string>
+    <string name="error_ftp_reply">FTP: %1$s</string>
+    <string name="error_http">HTTP %1$d</string>
+    <string name="error_http_auth">HTTP %1$d – check the API key / password (Moonraker: or add this device to trusted_clients)</string>
+    <string name="error_http_busy">HTTP %1$d – the printer is busy</string>
+    <string name="error_http_cancelled">Cancelled</string>
+    <string name="error_http_duet_refused">Duet refused the connection (password?)</string>
+    <string name="error_http_no_printer_api">No printer API at %1$s (got a web page instead of data)</string>
+    <string name="error_http_not_found">HTTP %1$d – check the address and printer type</string>
+    <string name="error_http_repetier_no_printer">No printer configured in Repetier-Server</string>
+    <string name="error_http_upload_rejected">Upload rejected by the printer</string>
+    <string name="error_http_upload_unsupported">This printer type does not support uploads from the app</string>
+    <string name="error_model_download_http">HTTP %1$d</string>
+    <string name="error_mqtt_not_connected">Not connected</string>
+    <string name="error_mqtt_refused">MQTT connection refused (access code?)</string>
+    <string name="error_number_not_finite">%1$s: a number is not finite (NaN or Infinity)</string>
+    <string name="error_obn_certificate_exchange">The printer did not complete the certificate exchange; check the slicer credentials</string>
+    <string name="error_obn_cloud_connection_failed">%1$s\nThe Bambu cloud connection failed too (obn %2$d).</string>
+    <string name="error_obn_cloud_sign_in_required">%1$s\nSign in to your Bambu account to reach the printer through the cloud.</string>
+    <string name="error_obn_connection_detail">%1$s</string>
+    <string name="error_obn_connection_failed">Connection to the printer failed (obn %1$d)%2$s</string>
+    <string name="error_obn_credentials_missing">Import your slicer credentials first (missing: %1$s)</string>
+    <string name="error_obn_credentials_native_start">open-bamboo-networking failed to start</string>
+    <string name="error_obn_credentials_not_pem">Not a PEM certificate, key or CRL: %1$s</string>
+    <string name="error_obn_credentials_read">Cannot read %1$s</string>
+    <string name="error_obn_credentials_store">Cannot store %1$s</string>
+    <string name="error_obn_credentials_too_large">%1$s is too large for a PEM file</string>
+    <string name="error_obn_loopback_port">No free local port for the Orca Cloud sign-in</string>
+    <string name="error_obn_missing_address">Enter the printer\'s IP address and access code</string>
+    <string name="error_obn_no_answer">The printer did not answer on %1$s (MQTT :8883)</string>
+    <string name="error_obn_print_failed">Print failed (obn %1$d%2$s)</string>
+    <string name="error_obn_send_failed">Sending to the printer failed (obn %1$d)</string>
+    <string name="error_plugin_bad_entry">Bad entry %1$s</string>
+    <string name="error_plugin_runtime_download_corrupt">Python runtime download is corrupt (SHA-256 %1$s)</string>
+    <string name="error_plugin_runtime_download_http">Python runtime download failed: HTTP %1$d</string>
+    <string name="error_plugin_runtime_install">Cannot install the Python runtime in %1$s</string>
+    <string name="error_plugin_runtime_not_running">The plugin runtime is not running</string>
+    <string name="error_printer_command_unsupported">Not supported by this printer type</string>
+    <string name="error_printer_refused">The printer refused \"%1$s\"%2$s</string>
+    <string name="error_printer_serial_required">Enter the printer\'s serial number</string>
+    <string name="error_profiles_missing">No profiles for %1$s in the OrcaSlicer repository</string>
+    <string name="error_profiles_too_large">The profile list of %1$s is too large to compare</string>
+    <string name="error_resource_http">HTTP %1$d: %2$s</string>
+    <string name="error_scad_keep_piece">Unable to keep the rendered piece</string>
+    <string name="error_scad_no_answer">No answer from OpenSCAD</string>
+    <string name="error_scad_start_failed">OpenSCAD could not be started</string>
+    <string name="error_scad_stopped">OpenSCAD stopped</string>
     <string name="arranging">Arranging…</string>
     <string name="auto_orient">Auto orient</string>
     <string name="back">Back</string>
@@ -1555,4 +1607,55 @@
     <string name="feature_level_dialog_title">How many tools do you want to see?</string>
     <string name="feature_level_dialog_hint">You can change this later in More &gt; Tools to show.</string>
     <string name="feature_level_continue">Continue</string>
+    <string name="mesh_report_no_parts">No model parts to check.</string>
+    <string name="mesh_report_default_part">Part %1$d</string>
+    <string name="mesh_report_part_summary">%1$s: %2$s, %3$s, volume %4$s mm3</string>
+    <string name="mesh_report_negative_volume">negative volume (faces point inward)</string>
+    <string name="mesh_report_no_problems">No problems found.</string>
+    <plurals name="mesh_report_faces">
+        <item quantity="one">%1$d face</item>
+        <item quantity="other">%1$d faces</item>
+    </plurals>
+    <plurals name="mesh_report_shells">
+        <item quantity="one">%1$d shell</item>
+        <item quantity="other">%1$d shells</item>
+    </plurals>
+    <plurals name="mesh_report_problems">
+        <item quantity="one">%1$d problem found.</item>
+        <item quantity="other">%1$d problems found.</item>
+    </plurals>
+    <plurals name="mesh_report_open_edges">
+        <item quantity="one">%1$d open edge (the mesh has holes; Repair may help)</item>
+        <item quantity="other">%1$d open edges (the mesh has holes; Repair may help)</item>
+    </plurals>
+    <plurals name="mesh_report_degenerate_faces">
+        <item quantity="one">%1$d zero-area face (Repair removes it)</item>
+        <item quantity="other">%1$d zero-area faces (Repair removes them)</item>
+    </plurals>
+    <plurals name="mesh_report_self_intersections">
+        <item quantity="one">%1$d pair of faces cuts through each other (self-intersection)</item>
+        <item quantity="other">%1$d pairs of faces cut through each other (self-intersections)</item>
+    </plurals>
+    <plurals name="mesh_report_sharp_edges">
+        <item quantity="one">%1$d sharp edge (faces folded back on each other, over 160 degrees)</item>
+        <item quantity="other">%1$d sharp edges (faces folded back on each other, over 160 degrees)</item>
+    </plurals>
+    <plurals name="mesh_report_thin_faces">
+        <item quantity="one">%1$d face with a wall thinner than %2$s mm</item>
+        <item quantity="other">%1$d faces with a wall thinner than %2$s mm</item>
+    </plurals>
+    <string name="host_test_cloud">Bambu Lab · %1$s · connected through the Bambu cloud (LAN not reachable)</string>
+    <string name="host_test_lan_ready">Bambu Lab · %1$s · signed printing ready</string>
+    <string name="host_test_lan_pending">Bambu Lab · %1$s · connected, certificate exchange pending</string>
+    <string name="host_test_web_ui_reachable">Web UI reachable</string>
+    <string name="host_type_klipper">Klipper (Moonraker)</string>
+    <string name="host_type_octoprint">OctoPrint</string>
+    <string name="host_type_prusalink">PrusaLink</string>
+    <string name="host_type_duet">Duet / RepRapFirmware</string>
+    <string name="host_type_repetier">Repetier-Server</string>
+    <string name="host_type_esp3d">ESP3D</string>
+    <string name="host_type_mks">MKS WiFi</string>
+    <string name="host_type_bambu_lan">Bambu Lab (LAN)</string>
+    <string name="host_type_bambu_signed">Bambu Lab (signed, no LAN mode)</string>
+    <string name="host_type_web_ui_only">Web UI only</string>
 </resources>

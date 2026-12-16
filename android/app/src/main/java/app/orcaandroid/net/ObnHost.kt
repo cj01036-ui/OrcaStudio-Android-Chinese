@@ -1,7 +1,9 @@
 package app.orcaandroid.net
 
+import android.content.Context
+import app.orcaandroid.R
+import app.orcaandroid.core.LocalizedIOException
 import java.io.File
-import java.io.IOException
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -41,7 +43,10 @@ internal class ObnHost(private val c: PrinterConnection) : PrintHost {
     }
 
     private fun ensureConnected() {
-        if (c.serial.isBlank()) throw IOException("Enter the printer's serial number")
+        if (c.serial.isBlank()) throw LocalizedIOException(
+            R.string.error_printer_serial_required,
+            "Enter the printer's serial number",
+        )
         val ctx = ObnCredentials.appContext()
         ObnCredentials.startAgent(ctx)
         synchronized(Session) {
@@ -50,7 +55,10 @@ internal class ObnHost(private val c: PrinterConnection) : PrintHost {
             if (Session.connected && Session.serial == c.serial) return
             if (Session.serial != c.serial) Session.report = BambuReport()
             val cloud = ObnCredentials.cloudSettings(ctx).cloud
-            val lanError = if (host.isBlank() || c.apiKey.isBlank()) IOException("Enter the printer's IP address and access code")
+            val lanError = if (host.isBlank() || c.apiKey.isBlank()) LocalizedIOException(
+                R.string.error_obn_missing_address,
+                "Enter the printer's IP address and access code",
+            )
             else runCatching { connectLan(ctx, if (cloud) LAN_TRY_MS else CONNECT_TIMEOUT_MS) }.exceptionOrNull()
             if (lanError == null) return
             if (!cloud) throw lanError
@@ -72,24 +80,46 @@ internal class ObnHost(private val c: PrinterConnection) : PrintHost {
         if (rc != 0) {
             // obn logs the reason (TLS setup, MQTT connect error) in obn.log.
             val reason = ObnCredentials.lastLogLine(ctx, "LanSession", "mqtt connect")?.let { "\n$it" }.orEmpty()
-            throw IOException("Connection to the printer failed (obn $rc)$reason")
+            throw LocalizedIOException(
+                R.string.error_obn_connection_failed,
+                "Connection to the printer failed (obn $rc)$reason",
+                listOf(rc, reason),
+            )
         }
         // obn connects asynchronously and reports the result as a "connect" event.
         val deadline = System.currentTimeMillis() + timeoutMs
         while (!Session.connected && System.currentTimeMillis() < deadline) {
             drain()
-            Session.lastError?.let { throw IOException(it) }
+            Session.lastError?.let {
+                throw LocalizedIOException(
+                    R.string.error_obn_connection_detail,
+                    it,
+                    listOf(it),
+                )
+            }
             if (!Session.connected) Thread.sleep(200)
         }
-        if (!Session.connected) throw IOException("The printer did not answer on $host (MQTT :8883)")
+        if (!Session.connected) throw LocalizedIOException(
+            R.string.error_obn_no_answer,
+            "The printer did not answer on $host (MQTT :8883)",
+            listOf(host),
+        )
     }
 
     /** The printer through the Bambu account (cloud MQTT), when the LAN failed with [lanError]. Called with [Session] locked. */
     private fun connectCloud(lanError: Throwable) {
         if (BambuAccount.userName(ObnCredentials.appContext()) == null)
-            throw IOException("${lanError.message}\nSign in to your Bambu account to reach the printer through the cloud.")
+            throw LocalizedIOException(
+                R.string.error_obn_cloud_sign_in_required,
+                "${lanError.message}\nSign in to your Bambu account to reach the printer through the cloud.",
+                listOf(lanError.message.orEmpty()),
+            )
         val rc = ObnNative.cloudConnect(c.serial, CLOUD_TIMEOUT_MS)
-        if (rc != 0) throw IOException("${lanError.message}\nThe Bambu cloud connection failed too (obn $rc).")
+        if (rc != 0) throw LocalizedIOException(
+            R.string.error_obn_cloud_connection_failed,
+            "${lanError.message}\nThe Bambu cloud connection failed too (obn $rc).",
+            listOf(lanError.message.orEmpty(), rc),
+        )
         Session.serial = c.serial
         Session.cloud = true
         Session.connected = true
@@ -125,25 +155,38 @@ internal class ObnHost(private val c: PrinterConnection) : PrintHost {
             ensureConnected()
             rc = ObnNative.send(c.serial, payload.toString())
         }
-        if (rc != 0) throw IOException("Sending to the printer failed (obn $rc)")
+        if (rc != 0) throw LocalizedIOException(
+            R.string.error_obn_send_failed,
+            "Sending to the printer failed (obn $rc)",
+            listOf(rc),
+        )
     }
 
     private fun pushAll() = request(JSONObject().put("pushing", JSONObject().put("sequence_id", BambuReport.nextSequence()).put("command", "pushall")))
 
     private fun requireCredentials() {
         val missing = ObnCredentials.missing(ObnCredentials.appContext())
-        if (missing.isNotEmpty()) throw IOException("Import your slicer credentials first (missing: ${missing.joinToString()})")
+        if (missing.isNotEmpty()) throw LocalizedIOException(
+            R.string.error_obn_credentials_missing,
+            "Import your slicer credentials first (missing: ${missing.joinToString()})",
+            listOf(missing.joinToString()),
+        )
     }
 
-    override fun test(): String {
+    override fun testSummary(context: Context): String {
         requireCredentials()
         ensureConnected()
         pushAll()
         // The certificate exchange is a LAN step; through the cloud obn signs with the account's session.
-        if (Session.cloud) return "Bambu Lab · ${c.serial} · connected through the Bambu cloud (LAN not reachable)"
+        if (Session.cloud) return context.getString(R.string.host_test_cloud, c.serial)
         val certified = ObnNative.installCert(c.serial, CERT_TIMEOUT_MS)
-        return "Bambu Lab · ${c.serial} · " + if (certified) "signed printing ready" else "connected, certificate exchange pending"
+        return context.getString(
+            if (certified) R.string.host_test_lan_ready else R.string.host_test_lan_pending,
+            c.serial,
+        )
     }
+
+    override fun test(): String = testSummary(ObnCredentials.appContext())
 
     override fun upload(file: File, remoteName: String, startPrint: Boolean, ams: AmsMapping?, onProgress: (Float) -> Unit) {
         if (!startPrint) {
@@ -157,7 +200,10 @@ internal class ObnHost(private val c: PrinterConnection) : PrintHost {
         // reachable there, else through Bambu's cloud. Otherwise the signed LAN print as before.
         val cloudPrint = ObnCredentials.cloudSettings(ObnCredentials.appContext()).cloudPrint
         if (!cloudPrint && !ObnNative.installCert(c.serial, CERT_TIMEOUT_MS)) {
-            throw IOException("The printer did not complete the certificate exchange; check the slicer credentials")
+            throw LocalizedIOException(
+                R.string.error_obn_certificate_exchange,
+                "The printer did not complete the certificate exchange; check the slicer credentials",
+            )
         }
         var failure: String? = null
         val rc = ObnNative.print(
@@ -170,7 +216,14 @@ internal class ObnHost(private val c: PrinterConnection) : PrintHost {
                 ObnNative.STAGE_ERROR -> failure = message.ifBlank { "error $code" }
             }
         }
-        if (rc != 0) throw IOException("Print failed (obn $rc${failure?.let { ": $it" } ?: ""})")
+        if (rc != 0) {
+            val suffix = failure?.let { ": $it" }.orEmpty()
+            throw LocalizedIOException(
+                R.string.error_obn_print_failed,
+                "Print failed (obn $rc$suffix)",
+                listOf(rc, suffix),
+            )
+        }
         onProgress(1f)
     }
 
@@ -204,7 +257,13 @@ internal class ObnHost(private val c: PrinterConnection) : PrintHost {
         report.await(REPLY_TIMEOUT_MS, ::drain) { report.reply(seq)?.also { reply = it } != null }
         reply?.takeIf { it.optString("result").equals("fail", ignoreCase = true) }?.let { r ->
             val reason = r.optString("reason").ifBlank { r.optString("err_code") }
-            throw IOException("The printer refused \"${print.optString("command")}\"" + if (reason.isNotBlank()) ": $reason" else "")
+            val command = print.optString("command")
+            val suffix = if (reason.isNotBlank()) ": $reason" else ""
+            throw LocalizedIOException(
+                R.string.error_printer_refused,
+                "The printer refused \"$command\"$suffix",
+                listOf(command, suffix),
+            )
         }
         return reply
     }

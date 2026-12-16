@@ -75,6 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -88,6 +89,7 @@ import app.orcaandroid.core.PresetType
 import app.orcaandroid.core.SettingsGroup
 import app.orcaandroid.core.SettingsPage
 import app.orcaandroid.core.Translator
+import app.orcaandroid.core.userMessage
 import app.orcaandroid.plugins.Plugins
 import app.orcaandroid.ui.AppViewModel
 import app.orcaandroid.ui.EditorTarget
@@ -155,6 +157,7 @@ private val TYPE_TITLES = mapOf(PresetType.PRINT to R.string.process, PresetType
 
 @Composable
 private fun PresetEditor(state: UiState, vm: AppViewModel, type: PresetType, pickCompare: Boolean = false, focus: String? = null, pinMode: Boolean = false) {
+    val context = LocalContext.current
     var saveDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var comparePick by remember { mutableStateOf(pickCompare) }
@@ -241,7 +244,7 @@ private fun EditorFrame(
     var defs by remember(type) { mutableStateOf<Map<String, OptionDef>>(emptyMap()) }
     LaunchedEffect(type) {
         runCatching { vm.presets.optionDefs(type) }.onSuccess { list -> defs = list.associateBy { it.key } }
-            .onFailure { vm.showError(it.message ?: it.toString()) }
+            .onFailure { vm.showError(it.userMessage(context)) }
     }
     val pages = remember(type, defs) { if (defs.isEmpty()) emptyList() else buildPages(vm.presets.settingsLayout(type), defs) }
     var mode by rememberSaveable { mutableIntStateOf(1) }
@@ -754,6 +757,7 @@ internal fun PinnedSettings(state: UiState, vm: AppViewModel) {
 /** Two presets side by side, differing options only (desktop: "Compare presets"). */
 @Composable
 private fun CompareView(vm: AppViewModel, target: EditorTarget.Compare) {
+    val context = LocalContext.current
     val tr = vm.translator
     var defs by remember { mutableStateOf<Map<String, OptionDef>>(emptyMap()) }
     var left by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -764,7 +768,7 @@ private fun CompareView(vm: AppViewModel, target: EditorTarget.Compare) {
             defs = vm.presets.optionDefs(target.type).associateBy { it.key }
             left = vm.presets.presetValuesOf(target.type, target.left)
             right = vm.presets.presetValuesOf(target.type, target.right)
-        }.onFailure { vm.showError(it.message ?: it.toString()) }
+        }.onFailure { vm.showError(it.userMessage(context)) }
     }
     val diff = remember(left, right) {
         (left.keys + right.keys).filter { left[it] != right[it] && defs[it]?.readonly != true }.sortedBy { defs[it]?.category + it }

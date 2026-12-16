@@ -59,6 +59,58 @@
     <string name="error_orca_cloud_sign_in_bad_response">Orca Cloud 登录失败（响应中没有令牌或用户信息）</string>
     <string name="bambu_account_offline_suffix">（离线）</string>
     <string name="preset_custom_suffix">" - 自定义"</string>
+    <string name="error_backup_bad_passphrase">口令错误，或文件已损坏</string>
+    <string name="error_backup_not_orca">不是 OrcaStudio 备份文件</string>
+    <string name="error_ftp_bad_pasv">PASV 响应无效：%1$s</string>
+    <string name="error_ftp_bad_reply">FTP 响应无效：%1$s</string>
+    <string name="error_ftp_connection_closed">FTP 连接已关闭</string>
+    <string name="error_ftp_login_refused">登录被拒绝——请检查访问码</string>
+    <string name="error_ftp_reply">FTP：%1$s</string>
+    <string name="error_http">HTTP 请求失败：%1$d</string>
+    <string name="error_http_auth">HTTP %1$d——请检查 API 密钥/密码（Moonraker：或将该设备加入 trusted_clients）</string>
+    <string name="error_http_busy">HTTP %1$d——打印机正忙</string>
+    <string name="error_http_cancelled">已取消</string>
+    <string name="error_http_duet_refused">Duet 拒绝了连接（密码错误？）</string>
+    <string name="error_http_no_printer_api">%1$s 上没有打印机 API（返回了网页而不是数据）</string>
+    <string name="error_http_not_found">HTTP %1$d——请检查地址和打印机类型</string>
+    <string name="error_http_repetier_no_printer">Repetier-Server 中未配置打印机</string>
+    <string name="error_http_upload_rejected">打印机拒绝了上传</string>
+    <string name="error_http_upload_unsupported">此打印机类型不支持从应用上传</string>
+    <string name="error_model_download_http">下载失败：HTTP %1$d</string>
+    <string name="error_mqtt_not_connected">尚未连接</string>
+    <string name="error_mqtt_refused">MQTT 连接被拒绝（访问码错误？）</string>
+    <string name="error_number_not_finite">%1$s：数值不是有限数（NaN 或 Infinity）</string>
+    <string name="error_obn_certificate_exchange">打印机未完成证书交换，请检查切片软件凭据</string>
+    <string name="error_obn_cloud_connection_failed">%1$s\nBambu 云端连接也失败了（obn %2$d）。</string>
+    <string name="error_obn_cloud_sign_in_required">%1$s\n请登录 Bambu 账号以通过云端访问打印机。</string>
+    <string name="error_obn_connection_detail">打印机连接失败：%1$s</string>
+    <string name="error_obn_connection_failed">连接打印机失败（obn %1$d）%2$s</string>
+    <string name="error_obn_credentials_missing">请先导入切片软件凭据（缺少：%1$s）</string>
+    <string name="error_obn_credentials_native_start">open-bamboo-networking 启动失败</string>
+    <string name="error_obn_credentials_not_pem">不是 PEM 证书、密钥或 CRL：%1$s</string>
+    <string name="error_obn_credentials_read">无法读取 %1$s</string>
+    <string name="error_obn_credentials_store">无法保存 %1$s</string>
+    <string name="error_obn_credentials_too_large">%1$s 过大，无法作为 PEM 文件</string>
+    <string name="error_obn_loopback_port">Orca Cloud 登录没有可用的本地端口</string>
+    <string name="error_obn_missing_address">请输入打印机的 IP 地址和访问码</string>
+    <string name="error_obn_no_answer">打印机在 %1$s 上没有响应（MQTT :8883）</string>
+    <string name="error_obn_print_failed">打印失败（obn %1$d%2$s）</string>
+    <string name="error_obn_send_failed">发送到打印机失败（obn %1$d）</string>
+    <string name="error_plugin_bad_entry">插件包条目无效：%1$s</string>
+    <string name="error_plugin_runtime_download_corrupt">Python 运行时下载文件已损坏（SHA-256 %1$s）</string>
+    <string name="error_plugin_runtime_download_http">Python 运行时下载失败：HTTP %1$d</string>
+    <string name="error_plugin_runtime_install">无法将 Python 运行时安装到 %1$s</string>
+    <string name="error_plugin_runtime_not_running">插件运行时尚未启动</string>
+    <string name="error_printer_command_unsupported">此打印机类型不支持该操作</string>
+    <string name="error_printer_refused">打印机拒绝了“%1$s”%2$s</string>
+    <string name="error_printer_serial_required">请输入打印机序列号</string>
+    <string name="error_profiles_missing">OrcaSlicer 仓库中没有 %1$s 的配置</string>
+    <string name="error_profiles_too_large">%1$s 的配置列表过大，无法比较</string>
+    <string name="error_resource_http">HTTP %1$d：%2$s</string>
+    <string name="error_scad_keep_piece">无法保存渲染后的部件</string>
+    <string name="error_scad_no_answer">OpenSCAD 没有响应</string>
+    <string name="error_scad_start_failed">OpenSCAD 无法启动</string>
+    <string name="error_scad_stopped">OpenSCAD 已停止</string>
     <string name="arranging">正在排列…</string>
     <string name="auto_orient">自动定向</string>
     <string name="back">返回</string>
@@ -1531,4 +1583,47 @@
     <plurals name="n_custom_colors">
         <item quantity="other">%d 种自定义颜色</item>
     </plurals>
+    <string name="mesh_report_no_parts">没有可检查的模型部件。</string>
+    <string name="mesh_report_default_part">部件 %1$d</string>
+    <string name="mesh_report_part_summary">%1$s：%2$s，%3$s，体积 %4$s mm³</string>
+    <string name="mesh_report_negative_volume">体积为负（面朝内）</string>
+    <string name="mesh_report_no_problems">未发现问题。</string>
+    <plurals name="mesh_report_faces">
+        <item quantity="other">%1$d 个面</item>
+    </plurals>
+    <plurals name="mesh_report_shells">
+        <item quantity="other">%1$d 个壳体</item>
+    </plurals>
+    <plurals name="mesh_report_problems">
+        <item quantity="other">发现 %1$d 个问题。</item>
+    </plurals>
+    <plurals name="mesh_report_open_edges">
+        <item quantity="other">%1$d 条开放边（网格有孔洞，可尝试修复）</item>
+    </plurals>
+    <plurals name="mesh_report_degenerate_faces">
+        <item quantity="other">%1$d 个零面积面（修复功能会移除它们）</item>
+    </plurals>
+    <plurals name="mesh_report_self_intersections">
+        <item quantity="other">%1$d 对相互穿插的面（自相交）</item>
+    </plurals>
+    <plurals name="mesh_report_sharp_edges">
+        <item quantity="other">%1$d 条锐边（面彼此折叠超过 160 度）</item>
+    </plurals>
+    <plurals name="mesh_report_thin_faces">
+        <item quantity="other">%1$d 个面的壁厚小于 %2$s mm</item>
+    </plurals>
+    <string name="host_test_cloud">Bambu Lab · %1$s · 已通过 Bambu 云端连接（无法通过局域网访问）</string>
+    <string name="host_test_lan_ready">Bambu Lab · %1$s · 已就绪，可进行签名打印</string>
+    <string name="host_test_lan_pending">Bambu Lab · %1$s · 已连接，等待证书交换</string>
+    <string name="host_test_web_ui_reachable">Web UI 可访问</string>
+    <string name="host_type_klipper">Klipper（Moonraker）</string>
+    <string name="host_type_octoprint">OctoPrint</string>
+    <string name="host_type_prusalink">PrusaLink</string>
+    <string name="host_type_duet">Duet / RepRapFirmware</string>
+    <string name="host_type_repetier">Repetier-Server</string>
+    <string name="host_type_esp3d">ESP3D</string>
+    <string name="host_type_mks">MKS WiFi</string>
+    <string name="host_type_bambu_lan">Bambu Lab（局域网）</string>
+    <string name="host_type_bambu_signed">Bambu Lab（签名模式，无需局域网模式）</string>
+    <string name="host_type_web_ui_only">仅 Web UI</string>
 </resources>

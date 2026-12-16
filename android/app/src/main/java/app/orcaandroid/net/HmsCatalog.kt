@@ -1,6 +1,7 @@
 package app.orcaandroid.net
 
 import android.content.Context
+import app.orcaandroid.core.AppLanguage
 import java.io.File
 import java.util.Locale
 import org.json.JSONArray
@@ -31,7 +32,7 @@ internal object HmsCatalog {
     fun text(context: Context, serial: String, alert: PrinterAlert): String? {
         val model = serial.take(3).uppercase(Locale.ROOT)
         if (model.length < 3) return null
-        val lang = language()
+        val lang = language(context)
         val section = if (alert.isPrintError) "device_error" else "device_hms"
         for (l in listOf(lang, "en").distinct()) {
             val data = file(context, "hms_${l}_$model.json", "$HOST/query.php?lang=$l&d=$model")?.optJSONObject("data") ?: continue
@@ -86,6 +87,14 @@ internal object HmsCatalog {
         return runCatching { JSONObject(f.readText()) }.getOrNull()?.also { loaded[name] = it }
     }
 
-    /** The app is translated to German; every other language gets the English texts. */
-    private fun language() = if (Locale.getDefault().language == "de") "de" else "en"
+    /** The HMS catalogs matching the app's current UI locale, falling back to English. */
+    private fun language(context: Context): String {
+        val locale = AppLanguage.localeOf(context)
+        return when {
+            locale.language == "zh" &&
+                (locale.country.equals("CN", ignoreCase = true) || locale.script.equals("Hans", ignoreCase = true)) -> "zh-cn"
+            locale.language == "de" -> "de"
+            else -> "en"
+        }
+    }
 }
