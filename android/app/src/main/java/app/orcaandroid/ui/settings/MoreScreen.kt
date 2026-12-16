@@ -67,6 +67,8 @@ import app.orcaandroid.ui.Feature
 import app.orcaandroid.ui.UiState
 import app.orcaandroid.ui.edgeMenuOn
 import app.orcaandroid.ui.shows
+import app.orcaandroid.ui.components.PickerField
+import app.orcaandroid.ui.components.PickerItem
 import app.orcaandroid.ui.components.SectionTitle
 import app.orcaandroid.ui.prepare.CalibrationDialog
 import app.orcaandroid.ui.prepare.SwitchRow
@@ -74,7 +76,8 @@ import app.orcaandroid.ui.prepare.SwitchRow
 /** App settings, preset management, calibration, recent files and about. */
 @Composable
 fun MoreScreen(state: UiState, vm: AppViewModel) {
-    val activity = LocalContext.current as? Activity
+    val context = LocalContext.current
+    val activity = context as? Activity
     var dialog by remember { mutableStateOf<String?>(null) }
     var calibStart by remember { mutableStateOf<String?>(null) }
     val importPresets = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) vm.presets.importPresets(it) }
@@ -177,20 +180,20 @@ fun MoreScreen(state: UiState, vm: AppViewModel) {
             if (state.shows(Feature.TUNING)) Section(stringResource(R.string.tuning), summary = stringResource(R.string.tuning_summary)) { TuningSection() }
 
             Section(stringResource(R.string.appearance)) {
-                Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf(
-                        AppLanguage.SYSTEM to R.string.language_system,
-                        AppLanguage.ZH_CN to R.string.language_zh,
-                        AppLanguage.EN to R.string.language_en,
-                    ).forEachIndexed { i, (language, label) ->
-                        SegmentedButton(
-                            state.chrome.language == language,
-                            { activity?.let { vm.setLanguage(language, it) } },
-                            SegmentedButtonDefaults.itemShape(i, 3),
-                        ) { Text(stringResource(label)) }
-                    }
-                }
+                val languageOptions = remember(context) { AppLanguage.options(context) }
+                val systemLabel = stringResource(R.string.language_system)
+                PickerField(
+                    label = stringResource(R.string.language),
+                    selected = state.chrome.language.stored,
+                    items = languageOptions.map { language ->
+                        PickerItem(language.stored, if (language.isSystem) systemLabel else language.label)
+                    },
+                    onSelect = { id ->
+                        languageOptions.firstOrNull { it.stored == id }?.let { language ->
+                            activity?.let { vm.setLanguage(language, it) }
+                        }
+                    },
+                )
                 Text(stringResource(R.string.language_restart_note), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LayoutPrefs(state, vm)

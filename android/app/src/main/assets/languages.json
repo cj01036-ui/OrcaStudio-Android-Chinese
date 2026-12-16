@@ -1,0 +1,23 @@
+{
+  "default": "en",
+  "languages": [
+    {
+      "id": "en",
+      "label": "English",
+      "tag": "en",
+      "android": "en",
+      "engine": null,
+      "hms": "en",
+      "plurals": ["one", "other"]
+    },
+    {
+      "id": "zh_CN",
+      "label": "简体中文",
+      "tag": "zh-CN",
+      "android": "zh-rCN",
+      "engine": "zh_CN",
+      "hms": "zh-cn",
+      "plurals": ["other"]
+    }
+  ]
+}

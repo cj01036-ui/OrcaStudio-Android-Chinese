@@ -31,14 +31,13 @@ class Translator private constructor(
         val NONE = Translator(emptyMap())
 
         fun load(context: Context, locale: Locale = AppLanguage.localeOf(context)): Translator {
-            val available = context.assets.list("i18n")?.map { it.removeSuffix(".json") }?.toSet().orEmpty()
-            // Catalog names are "de", "pt_BR", "zh_CN", ...
-            val candidates = listOf("${locale.language}_${locale.country}", locale.language)
-            val lang = candidates.firstOrNull { it in available }
-                ?: available.firstOrNull { it.startsWith(locale.language + "_") }
-                ?: return NONE
+            // The manifest maps the Android locale to the desktop catalog directory explicitly.
+            // Never guess from available asset files: that can show English UI with a Chinese engine.
+            val lang = LanguageRegistry.get(context).match(locale)?.engine ?: return NONE
             if (lang == "en") return NONE
-            val json = context.assets.open("i18n/$lang.json").bufferedReader().use { it.readText() }
+            val json = runCatching {
+                context.assets.open("i18n/$lang.json").bufferedReader().use { it.readText() }
+            }.getOrNull() ?: return NONE
             val obj = JSONObject(json)
             val map = HashMap<String, String>(obj.length() * 2)
             obj.keys().forEach { map[it] = obj.getString(it) }

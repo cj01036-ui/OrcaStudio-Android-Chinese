@@ -87,14 +87,6 @@ internal object HmsCatalog {
         return runCatching { JSONObject(f.readText()) }.getOrNull()?.also { loaded[name] = it }
     }
 
-    /** The HMS catalogs matching the app's current UI locale, falling back to English. */
-    private fun language(context: Context): String {
-        val locale = AppLanguage.localeOf(context)
-        return when {
-            locale.language == "zh" &&
-                (locale.country.equals("CN", ignoreCase = true) || locale.script.equals("Hans", ignoreCase = true)) -> "zh-cn"
-            locale.language == "de" -> "de"
-            else -> "en"
-        }
-    }
+    /** The HMS catalog mapped to the app's effective language, falling back to English. */
+    private fun language(context: Context): String = AppLanguage.resolved(context)?.hms ?: "en"
 }

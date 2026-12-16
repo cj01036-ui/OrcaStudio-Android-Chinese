@@ -14,6 +14,7 @@ data class RecentFile(val uri: String, val name: String, val isProject: Boolean,
 
 /** Persists app-wide settings, remembered selections and per-printer connections. */
 class AppSettings(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
     /** Printer connection keys and the MCP token live here, excluded from cloud backup and device transfer. */
     private val secure = context.getSharedPreferences("secure_settings", Context.MODE_PRIVATE)
@@ -35,7 +36,7 @@ class AppSettings(context: Context) {
 
     /** System default or an explicit app language. Applied on the next process start (and after a language restart). */
     var language: AppLanguage
-        get() = AppLanguage.fromStored(prefs.getString(AppLanguage.PREF_KEY, null))
+        get() = AppLanguage.fromStored(prefs.getString(AppLanguage.PREF_KEY, null), appContext)
         // Written synchronously: a language change restarts the process immediately afterwards.
         set(value) { prefs.edit().putString(AppLanguage.PREF_KEY, value.stored).commit() }
 
