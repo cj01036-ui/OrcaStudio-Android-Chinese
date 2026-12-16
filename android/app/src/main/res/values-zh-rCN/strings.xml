@@ -5,6 +5,7 @@
     <string name="about_based_on">切片核心：OrcaSlicer %1$s（%2$s）</string>
     <string name="about_credit">全部切片能力来自 SoftFever 及其社区开发的 OrcaSlicer，基于 Bambu Studio、PrusaSlicer 和 Slic3r 构建。感谢这份出色的开源成果——请支持原项目！</string>
     <string name="about_license">依据 GNU AGPL-3.0 许可发布。此构建版本（标签为 android-v 加上方版本号）的源代码见“源代码”链接；它固定了 OrcaSlicer 提交 %1$s，补丁位于 android/patches/src-orca。</string>
+    <string name="about_localization">简体中文汉化由 cj01036 和 DeepSeek v4.1 Flash 完成。</string>
     <string name="access_code">访问码</string>
     <string name="adaptive">自适应</string>
     <string name="add">添加</string>

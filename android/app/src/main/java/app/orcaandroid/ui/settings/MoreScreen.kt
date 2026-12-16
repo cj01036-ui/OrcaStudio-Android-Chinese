@@ -648,6 +648,7 @@ private fun About() {
             Text(stringResource(R.string.about_credit), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.about_ai), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.about_license, BuildConfig.ORCA_COMMIT), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.about_localization), style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { open("https://github.com/OrcaSlicer/OrcaSlicer") }) { Text("OrcaSlicer") }
