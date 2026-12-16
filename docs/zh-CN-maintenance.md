@@ -105,7 +105,17 @@
   | 英文 | 中文 |
   |---|---|
   | Slice / Slicer | 切片 / 切片器 |
-  | Build Plate | 打印平台 |
+  | Build Plate（物理打印板） | 打印板 |
+  | Plate（项目中的盘） | 盘 |
+  | Bed type / Plate type | 打印板类型 |
+  | Heated bed | 热床 |
+  | Engineering Plate | 工程材料打印板 |
+  | High Temp Plate | 高温打印板 |
+  | Cool Plate | 低温打印板 |
+  | Textured PEI Plate | 纹理 PEI 打印板 |
+  | Smooth PEI Plate | 光面 PEI 打印板 |
+  | Cool Plate SuperTack / Supertack Plate | 增稳低温打印板 |
+  | 3D Effect Plate | 转印板 |
   | Layer Height | 层高 |
   | Infill | 填充 |
   | Support | 支撑 |
@@ -119,8 +129,8 @@
   | Z-hop | Z 轴抬升 |
   | Flow Ratio | 流量比 |
   | Seam | 接缝 |
-  | Prime tower | 擦拭塔 |
-  | Flushing volumes | 冲洗体积 |
+  | Prime tower | 擦料塔 |
+  | Flushing volumes | 冲刷体积 |
   | Print doctor | 打印诊断 |
   | Variable layer height | 可变层高 |
   | Pressure advance | 压力提前 |
@@ -128,6 +138,9 @@
   | VFA | VFA（垂直细纹） |
   | Fuzzy skin | 毛绒表面 |
 
+- 打印板术语以 Bambu Studio 官方 zh_CN 语言包为准（2026-12-16 核对；物理板型用“打印板”，项目内的多盘用“盘”，加热床本身用“热床”）。不要再把物理板型写成“热床”或“打印平台”。
+- 官方语言包路径：`bambulab/BambuStudio` 仓库的 `resources/i18n/zh_CN/BambuStudio.mo`（2026-12-16 核对 master `e80c5de`）。官方 PEI 板型原文不带中英文之间的空格（例如“纹理PEI打印板”）；本仓库为与现有界面排版一致，显示为“纹理 PEI 打印板”。
+- 官方语言包本身存在变体：例如 Filament 同时使用“耗材丝”和“耗材”，Flow ratio / Flow Ratio 分别出现“流量比例”和“流量比”，Brim 甚至保留英文，Slicer 出现“切片软件”写法，Print Profile 出现“打印配置文件”写法。本仓库继续沿用维护者已确认的“耗材 / 流量比 / 裙边 / 切片器 / 打印配置”，不要在上游同步时来回切换。
 - 理想情况下，用一个本 Fork 的本地化检查脚本维护“英文源哈希 → 上次核对版本”，自动列出新增和英文文本变更的 key；目前还没实现这个脚本，所以每次同步仍需人工对比。
 - 改完资源后必须走完整 APK 构建；`PR check` 只做 Kotlin 编译和部分测试，不能验证最终资源、签名和真机效果。
 
@@ -138,11 +151,15 @@
 - `Translator.load` 以当前 Context 的 Locale 选择目录，而不是 `Locale.getDefault()`；这样手动切换语言后重启的进程能正确加载。
 - 应用侧统一术语的替换规则集中在 `Translator.kt`：
   - 耗材丝 → 耗材
-  - 打印板 → 打印平台
   - 打印配置文件 / 工艺预设 → 打印配置
   - 流量比例 → 流量比
   - Brim / brim → 裙边
-  如果上游自己的中文翻译改用了这些词，替换规则可能变得多余或需要调整；同步后要抽查。
+  - 工程材料热床 / 高温打印热床 / 低温打印热床 / 纹理PEI热床 / 光滑PEI热床 → 对应的“打印板”官方名称
+  - 热床类型 → 打印板类型
+  - 擦拭塔 → 擦料塔
+  - 冲洗体积 → 冲刷体积
+- `Translator.plate()` 另外按英文板型名直接映射官方中文板型名（例如 `High Temp Plate → 高温打印板`、`Textured PEI Plate → 纹理 PEI 打印板`、`Supertack Plate → 增稳低温打印板`）。这一步必须保留：OrcaSlicer 的 zh_CN 目录里没有 `High Temp Plate` 和 `Smooth PEI Plate` 这两个键，而且把多块物理板型译成了“热床”。
+- 如果上游自己的中文翻译改用了这些词，替换规则可能变得多余或需要调整；同步后要抽查。不要把项目内的“盘”误改成“打印板”，也不要把物理板型改回“热床”。
 - `parse_po` 目前只处理单数、非 fuzzy 条目；96 组复数形式的引擎文案不会加载，部分动态警告可能保持英文。这不是应用 UI 的缺口，但验收时要知道。
 - `Translator.load` 对没有精确语言目录的情况会按语言前缀回退；只装 zh_CN 时，zh_TW/zh_HK 的系统可能出现界面英文、引擎标签简体中文的混合情况。目前只保证 zh_CN 与 English 的完整切换。
 - 如果上游移动了 PO 路径、改变文件命名或改成新的翻译格式，需要改 `build.gradle.kts` 的 `i18n` 输入和 `pack_resources.py` 的查找逻辑。
