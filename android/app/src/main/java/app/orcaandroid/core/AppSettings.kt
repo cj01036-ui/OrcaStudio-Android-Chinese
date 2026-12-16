@@ -36,7 +36,8 @@ class AppSettings(context: Context) {
     /** System default or an explicit app language. Applied on the next process start (and after a language restart). */
     var language: AppLanguage
         get() = AppLanguage.fromStored(prefs.getString(AppLanguage.PREF_KEY, null))
-        set(value) = prefs.edit().putString(AppLanguage.PREF_KEY, value.stored).apply()
+        // Written synchronously: a language change restarts the process immediately afterwards.
+        set(value) { prefs.edit().putString(AppLanguage.PREF_KEY, value.stored).commit() }
 
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic_color", false)
