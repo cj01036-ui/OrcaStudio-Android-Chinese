@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 import javax.inject.Inject
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -9,6 +10,14 @@ plugins {
 
 val orcaBuildRoot = rootProject.extra["orcaBuildRoot"] as String
 val orcaSrc = rootProject.file("../src-orca")
+
+// Supported languages: the picker, Android locale filters and desktop catalogs all use this table.
+val languagesFile = file("src/main/assets/languages.json")
+val languageManifest = JsonSlurper().parse(languagesFile) as Map<*, *>
+val languageEntries = languageManifest["languages"] as List<*>
+val supportedLocaleFilters = languageEntries.mapNotNull { entry ->
+    (entry as? Map<*, *>)?.get("android") as? String
+}
 
 // Upstream OrcaSlicer version and commit, shown in the app's about section (see UPSTREAM.md).
 val orcaVersion: String = Regex("""SoftFever_VERSION\s+"([^"]+)"""")
@@ -90,6 +99,8 @@ android {
     androidResources {
         // The vendor archives are already deflated.
         noCompress += "zip"
+        // Ship only languages present in the manifest; unfinished translations stay out of the APK.
+        localeFilters += supportedLocaleFilters
     }
 }
 
@@ -122,10 +133,14 @@ abstract class PackOrcaAssets : DefaultTask() {
     @get:InputFile
     abstract val script: RegularFileProperty
 
-    /** OrcaSlicer desktop translation catalogs; only the languages requested below are packed. */
+    /** OrcaSlicer desktop translation catalogs; the language manifest selects which are packed. */
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val i18n: DirectoryProperty
+
+    /** Shared language table; its engine fields select the desktop catalogs to pack. */
+    @get:InputFile
+    abstract val i18nManifest: RegularFileProperty
 
     /** The Python to run it with (`orca.python`, e.g. `python` on Windows, where `python3` is a Store stub). */
     @get:Input
@@ -148,7 +163,7 @@ abstract class PackOrcaAssets : DefaultTask() {
                 "--assets", out.path,
                 "--tab-cpp", tabCpp.get().asFile.path,
                 "--i18n", i18n.get().asFile.path,
-                "--i18n-lang", "zh_CN",
+                "--i18n-manifest", i18nManifest.get().asFile.path,
             )
         }
     }
@@ -163,11 +178,12 @@ val packOrcaAssets = tasks.register<PackOrcaAssets>("packOrcaAssets") {
     })
     script.set(rootProject.file("scripts/pack_resources.py"))
     i18n.set(File(orcaSrc, "localization/i18n"))
+    i18nManifest.set(languagesFile)
     python.set(providers.gradleProperty("orca.python").orElse("python3"))
     tabCpp.set(File(orcaSrc, "src/slic3r/GUI/Tab.cpp"))
-    // Only zh_CN is packed (the 20 desktop .po catalogs were 6.1 MB of the APK); English is the
-    // default resource locale and needs no catalog. The layout extractor is a second script the
-    // packer runs.
+    // The manifest lists the desktop catalogs to pack; English is the default resource locale and
+    // needs no catalog (the 20 complete catalogs were 6.1 MB of the APK when all were packed).
+    // The layout extractor is a second script the packer runs.
     inputs.file(rootProject.file("scripts/extract_settings_layout.py"))
 }
 

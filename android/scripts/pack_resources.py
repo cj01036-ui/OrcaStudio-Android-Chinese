@@ -120,6 +120,8 @@ def main() -> None:
     parser.add_argument("--i18n", type=Path, help="localization/i18n (translations)")
     parser.add_argument("--i18n-lang", action="append", default=[],
                         help="limit --i18n to these language directories (repeatable)")
+    parser.add_argument("--i18n-manifest", type=Path,
+                        help="languages.json; its engine fields choose the --i18n catalogs")
     args = parser.parse_args()
 
     args.assets.mkdir(parents=True, exist_ok=True)
@@ -158,12 +160,21 @@ def main() -> None:
         i18n_out = args.assets / "i18n"
         i18n_out.mkdir(exist_ok=True)
         available = {po.parent.name for po in args.i18n.glob("*/OrcaSlicer_*.po")}
-        missing = sorted(set(args.i18n_lang) - available)
+        selected = set(args.i18n_lang)
+        if args.i18n_manifest:
+            manifest = json.loads(args.i18n_manifest.read_text(encoding="utf-8-sig"))
+            for entry in manifest.get("languages", []):
+                engine = entry.get("engine")
+                if isinstance(engine, str) and engine:
+                    selected.add(engine)
+        # An explicit manifest with no engine entries must pack no catalogs, not all of them.
+        only_selected = bool(args.i18n_lang) or args.i18n_manifest is not None
+        missing = sorted(selected - available)
         if missing:
             raise SystemExit(f"Missing OrcaSlicer translations: {', '.join(missing)} in {args.i18n}")
         for po in sorted(args.i18n.glob("*/OrcaSlicer_*.po")):
             lang = po.parent.name
-            if args.i18n_lang and lang not in args.i18n_lang:
+            if only_selected and lang not in selected:
                 continue
             with open(i18n_out / f"{lang}.json", "w", encoding="utf-8") as f:
                 json.dump(parse_po(po), f, ensure_ascii=False, separators=(",", ":"))
