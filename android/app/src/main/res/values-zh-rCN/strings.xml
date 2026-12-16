@@ -612,6 +612,10 @@
     <string name="redo">重做</string>
     <string name="refresh">刷新</string>
     <string name="remaining_fmt">剩余 %s</string>
+    <string name="duration_hours_minutes">%1$d 小时 %2$d 分钟</string>
+    <string name="duration_minutes_seconds">%1$d 分钟 %2$d 秒</string>
+    <string name="duration_minutes">%1$d 分钟</string>
+    <string name="duration_seconds">%1$d 秒</string>
     <string name="remove">移除</string>
     <string name="repair">修复网格</string>
     <string name="check_mesh">检查网格</string>

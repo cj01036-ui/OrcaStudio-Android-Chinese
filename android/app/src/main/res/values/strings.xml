@@ -632,6 +632,10 @@
     <string name="redo">Redo</string>
     <string name="refresh">Refresh</string>
     <string name="remaining_fmt">%s left</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_seconds">%1$d s</string>
     <string name="remove">Remove</string>
     <string name="repair">Repair mesh</string>
     <string name="check_mesh">Check mesh</string>

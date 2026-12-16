@@ -70,7 +70,7 @@ class PrintWidget : AppWidgetProvider() {
                 add(label)
                 if (progress >= 0f) add("${(progress * 100).toInt()} %")
                 if (remaining >= 0 && state == PrinterStatus.State.PRINTING) {
-                    add(context.getString(R.string.remaining_fmt, PrintMonitorService.formatDuration(remaining.toDouble())))
+                    add(context.getString(R.string.remaining_fmt, PrintMonitorService.formatDuration(context, remaining.toDouble())))
                 }
                 p.getString("alert", null)?.let(::add)
             }.joinToString(" · ")

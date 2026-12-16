@@ -1,5 +1,6 @@
 package app.orcaandroid.ui.components
 
+import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -293,12 +295,20 @@ fun Modifier.inactiveTabLine(selected: Boolean): Modifier {
     }
 }
 
-/** Formats seconds as "2 h 5 min" / "5 min 3 s". */
-fun formatDuration(seconds: Double): String {
+/** Formats seconds using the app's duration strings; call from a composable. */
+@Composable
+fun formatDuration(seconds: Double): String = formatDuration(seconds, LocalContext.current)
+
+/** Context form for callers inside non-composable builders. */
+fun formatDuration(seconds: Double, context: Context): String {
     val s = seconds.toLong()
     val h = s / 3600
     val m = (s % 3600) / 60
-    return if (h > 0) "$h h $m min" else "$m min ${s % 60} s"
+    return if (h > 0) {
+        context.getString(R.string.duration_hours_minutes, h.toInt(), m.toInt())
+    } else {
+        context.getString(R.string.duration_minutes_seconds, m.toInt(), (s % 60).toInt())
+    }
 }
 
 @Composable

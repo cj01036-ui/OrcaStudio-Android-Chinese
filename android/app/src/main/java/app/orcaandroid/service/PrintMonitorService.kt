@@ -138,7 +138,7 @@ class PrintMonitorService : Service() {
         fun action(a: String, code: Int) = PendingIntent.getService(this, code,
             Intent(this, PrintMonitorService::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE)
         val percent = ((s.progress ?: 0f) * 100).toInt()
-        val remaining = s.remainingSeconds?.let { " · " + getString(R.string.remaining_fmt, formatDuration(it.toDouble())) }.orEmpty()
+        val remaining = s.remainingSeconds?.let { " · " + getString(R.string.remaining_fmt, formatDuration(this, it.toDouble())) }.orEmpty()
         return NotificationCompat.Builder(this, OrcaApp.CHANNEL_PRINT)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(s.file ?: printer)
@@ -177,11 +177,15 @@ class PrintMonitorService : Service() {
         fun start(context: Context, printer: String) = ContextCompat.startForegroundService(context,
             Intent(context, PrintMonitorService::class.java).putExtra(EXTRA_PRINTER, printer))
 
-        fun formatDuration(seconds: Double): String {
+        fun formatDuration(context: Context, seconds: Double): String {
             val s = seconds.toLong()
             val h = s / 3600
             val m = (s % 3600) / 60
-            return if (h > 0) "${h} h ${m} min" else "${m} min"
+            return if (h > 0) {
+                context.getString(R.string.duration_hours_minutes, h.toInt(), m.toInt())
+            } else {
+                context.getString(R.string.duration_minutes, m.toInt())
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.orcaandroid.ui.prepare
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -119,6 +120,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
@@ -146,6 +148,7 @@ import app.orcaandroid.ui.components.formatDuration
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import app.orcaandroid.ui.EditorTarget
@@ -998,23 +1001,27 @@ private fun SliceButton(state: UiState, vm: AppViewModel, modifier: Modifier) {
 
 /** "1 h 2 min · 34.5 g", then the change since the plate's previous slice in the tertiary colour ("+12 min · −3.1 g"; zero parts left out). */
 @Composable
-private fun sliceStats(seconds: Double, grams: Double, delta: SliceDelta?) = buildAnnotatedString {
-    append("${formatDuration(seconds)} · ${"%.1f".format(grams)} g")
-    val parts = listOfNotNull(delta?.let { signedDuration(it.seconds) }, delta?.let { signedGrams(it.grams) })
-    if (parts.isNotEmpty()) withStyle(SpanStyle(color = MaterialTheme.colorScheme.tertiary)) { append("  " + parts.joinToString(" · ")) }
+private fun sliceStats(seconds: Double, grams: Double, delta: SliceDelta?): AnnotatedString {
+    val context = LocalContext.current
+    return buildAnnotatedString {
+        append("${formatDuration(seconds, context)} · ${"%.1f".format(grams)} g")
+        val parts = listOfNotNull(delta?.let { signedDuration(context, it.seconds) }, delta?.let { signedGrams(it.grams) })
+        if (parts.isNotEmpty()) withStyle(SpanStyle(color = MaterialTheme.colorScheme.tertiary)) { append("  " + parts.joinToString(" · ")) }
+    }
 }
 
-/** "+12 min", "−1 h 5 min", "+20 s"; null when it rounds to nothing. */
-private fun signedDuration(seconds: Double): String? {
+/** Locale-formatted delta duration ("+12 min", "−1 h 5 min", "+20 s"); null when it rounds to nothing. */
+private fun signedDuration(context: Context, seconds: Double): String? {
     val s = kotlin.math.abs(seconds).roundToInt()
     val sign = if (seconds < 0) "−" else "+"
     val m = (s + 30) / 60
-    return when {
-        s == 0 -> null
-        s < 60 -> "$sign$s s"
-        m < 60 -> "$sign$m min"
-        else -> "$sign${m / 60} h ${m % 60} min"
+    val text = when {
+        s == 0 -> return null
+        s < 60 -> context.getString(R.string.duration_seconds, s)
+        m < 60 -> context.getString(R.string.duration_minutes, m)
+        else -> context.getString(R.string.duration_hours_minutes, m / 60, m % 60)
     }
+    return sign + text
 }
 
 /** "+3 g" / "−0.4 g" (one decimal under 10 g); null when it rounds to nothing. */
