@@ -14,7 +14,7 @@
     ·
     <a href="https://github.com/cj01036-ui/OrcaStudio-Android-Chinese/issues">报告问题</a>
   </p>
-  <img src="docs/media/hero.gif" alt="在手机上添加示例模型、切片并打开层预览" width="320">
+  <img src="docs/media/hero-zh.gif" alt="在手机上添加示例模型、切片并打开层预览" width="320">
 </div>
 
 > 简体中文汉化由 [cj01036](https://github.com/cj01036-ui) 和 DeepSeek v4.1 Flash 完成。
