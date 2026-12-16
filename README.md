@@ -8,9 +8,29 @@
     <a href="#install">Install</a>
     ·
     <a href="https://github.com/BaIanced/OrcaStudio-Android/issues">Report a bug</a>
+    ·
+    <a href="#zh-cn">简体中文</a>
   </p>
   <img src="docs/media/hero.gif" alt="Add the sample model, slice it and open the layer preview, all on a phone" width="320">
 </div>
+
+<a id="zh-cn"></a>
+
+## 简体中文介绍
+
+**在手机、平板或 Chromebook 上运行真正的 OrcaSlicer 引擎，并配备触控优先的建模与零件修复工具。**
+
+- **无需电脑即可切片。** OrcaSlicer 引擎直接运行在设备上，使用与桌面版相同的打印机、耗材和工艺配置，并得到相同的切片结果。不需要服务器，也不使用云端切片。
+- **修复下载的模型。** 放大孔洞、加厚薄壁、延长凸耳、加宽零件的一侧，以及切除、抽壳和修复。
+- **制作简单零件。** 拖动形状进行组合，切除孔洞，倒圆边角，添加文字。需要精确尺寸时，也可以直接输入数值。
+- **打印。** 向 Bambu Lab 打印机以及 Klipper（Moonraker）、OctoPrint、PrusaLink 等主机发送打印任务，并在“设备”标签页查看打印进度和摄像头画面。
+- **充分利用大屏幕。** 在 Chromebook 和平板电脑上支持键盘、鼠标和手写笔。
+
+本 Fork 提供简体中文界面和 OrcaSlicer 引擎中文标签；可在“更多 > 外观 > 语言”中选择“跟随系统”“简体中文”或“English”。
+
+**简体中文汉化由 [cj01036](https://github.com/cj01036-ui) 和 DeepSeek v4.1 Flash 完成。**
+
+完整安装、构建和技术说明请继续阅读下方英文部分。
 
 ## What you can do with it
 
@@ -122,8 +142,9 @@ A personal project, shared as is: pre-release builds, no support promise, no war
 - Tablet layout with side panel, phone layout with bottom sheet; keyboard, mouse, touch and pen
   input; a first-run coach strip and launcher shortcuts.
 - The plate, presets and setting changes survive closing the app.
-- Light and dark theme, optional Material You colours. The app's own interface is English; option
-  names and tooltips use OrcaSlicer's translations.
+- Light and dark theme, optional Material You colours. English and Simplified Chinese interface (system
+  language or More > Appearance > Language); the Chinese option names and tooltips use OrcaSlicer's
+  zh_CN catalog.
 
 ### Not included
 SLA printing, the desktop's CAD tab and anything that needs the desktop's network plugin.
@@ -209,6 +230,9 @@ want to support the slicer itself, please do so upstream:
 [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) ·
 [orcaslicer.com](https://www.orcaslicer.com) ·
 [sponsor SoftFever](https://github.com/sponsors/SoftFever).
+
+**Simplified Chinese localization:** [cj01036](https://github.com/cj01036-ui) and DeepSeek v4.1 Flash
+(interface and documentation).
 
 ## Contributing
 
