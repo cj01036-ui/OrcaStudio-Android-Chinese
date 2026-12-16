@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import app.orcaandroid.OrcaApp
 import app.orcaandroid.R
 import app.orcaandroid.SliceProgress
+import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.container
 import app.orcaandroid.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,10 @@ import kotlinx.coroutines.launch
 class SliceService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 

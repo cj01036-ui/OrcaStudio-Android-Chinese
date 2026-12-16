@@ -3,6 +3,8 @@ package app.orcaandroid
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
+import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.core.AppSettings
 import app.orcaandroid.core.Engine
 import app.orcaandroid.core.Tuning
@@ -34,6 +36,10 @@ class AppContainer(app: Application) {
 class OrcaApp : Application() {
     lateinit var container: AppContainer
         private set
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
 import app.orcaandroid.R
+import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.net.PrinterStatus
 import app.orcaandroid.ui.MainActivity
 
@@ -41,7 +42,8 @@ class PrintWidget : AppWidgetProvider() {
             ids.forEach { manager.updateAppWidget(it, build(context)) }
         }
 
-        private fun build(context: Context): RemoteViews {
+        private fun build(base: Context): RemoteViews {
+            val context = AppLanguage.wrap(base)
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val views = RemoteViews(context.packageName, R.layout.print_widget)
             views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0,

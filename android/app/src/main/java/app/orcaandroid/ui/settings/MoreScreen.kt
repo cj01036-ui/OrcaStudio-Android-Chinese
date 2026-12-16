@@ -1,5 +1,6 @@
 package app.orcaandroid.ui.settings
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -57,6 +58,7 @@ import app.orcaandroid.BuildConfig
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import app.orcaandroid.R
 import app.orcaandroid.core.AppBackup
+import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.core.PresetType
 import app.orcaandroid.core.ThemeMode
 import app.orcaandroid.ui.AppViewModel
@@ -72,6 +74,7 @@ import app.orcaandroid.ui.prepare.SwitchRow
 /** App settings, preset management, calibration, recent files and about. */
 @Composable
 fun MoreScreen(state: UiState, vm: AppViewModel) {
+    val activity = LocalContext.current as? Activity
     var dialog by remember { mutableStateOf<String?>(null) }
     var calibStart by remember { mutableStateOf<String?>(null) }
     val importPresets = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) vm.presets.importPresets(it) }
@@ -174,6 +177,22 @@ fun MoreScreen(state: UiState, vm: AppViewModel) {
             if (state.shows(Feature.TUNING)) Section(stringResource(R.string.tuning), summary = stringResource(R.string.tuning_summary)) { TuningSection() }
 
             Section(stringResource(R.string.appearance)) {
+                Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(
+                        AppLanguage.SYSTEM to R.string.language_system,
+                        AppLanguage.ZH_CN to R.string.language_zh,
+                        AppLanguage.EN to R.string.language_en,
+                    ).forEachIndexed { i, (language, label) ->
+                        SegmentedButton(
+                            state.chrome.language == language,
+                            { activity?.let { vm.setLanguage(language, it) } },
+                            SegmentedButtonDefaults.itemShape(i, 3),
+                        ) { Text(stringResource(label)) }
+                    }
+                }
+                Text(stringResource(R.string.language_restart_note), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LayoutPrefs(state, vm)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     listOf(ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.DARK to R.string.theme_dark)

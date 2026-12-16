@@ -33,6 +33,11 @@ class AppSettings(context: Context) {
         get() = runCatching { ThemeMode.valueOf(prefs.getString("theme", null)!!) }.getOrDefault(ThemeMode.SYSTEM)
         set(value) = prefs.edit().putString("theme", value.name).apply()
 
+    /** System default or an explicit app language. Applied on the next process start (and after a language restart). */
+    var language: AppLanguage
+        get() = AppLanguage.fromStored(prefs.getString(AppLanguage.PREF_KEY, null))
+        set(value) = prefs.edit().putString(AppLanguage.PREF_KEY, value.stored).apply()
+
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic_color", false)
         set(value) = prefs.edit().putBoolean("dynamic_color", value).apply()

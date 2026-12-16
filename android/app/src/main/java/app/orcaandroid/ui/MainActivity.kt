@@ -2,6 +2,7 @@ package app.orcaandroid.ui
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -36,6 +37,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.orcaandroid.R
+import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.net.OrcaCloud
 import app.orcaandroid.render.PlateView
 import app.orcaandroid.ui.components.framePlate
@@ -43,6 +45,10 @@ import java.io.File
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     private val vm: AppViewModel by viewModels()
 
     /** The launcher shortcut "Import": the system picker opened on Downloads. */
@@ -54,6 +60,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A system-language change recreates the activity but keeps the ViewModel; refresh the
+        // OrcaSlicer catalog for the new configuration too.
+        vm.refreshTranslator(resources.configuration.locales[0])
         enableEdgeToEdge()
         if (savedInstanceState == null) handleIntent(intent)
         publishShortcuts()

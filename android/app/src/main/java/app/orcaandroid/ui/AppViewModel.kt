@@ -2,6 +2,7 @@ package app.orcaandroid.ui
 
 import android.app.Application
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,9 +11,12 @@ import app.orcaandroid.R
 import app.orcaandroid.ai.McpServer
 import app.orcaandroid.ai.McpTools
 import app.orcaandroid.core.AI_TOOLS_PORT
+import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.core.ThemeMode
 import app.orcaandroid.core.Translator
+import app.orcaandroid.net.PrinterStatus
 import app.orcaandroid.scad.ScadDesign
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,8 +54,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val mcp = McpServer(AI_TOOLS_PORT, { store.settings.aiToken }, aiTools)
 
     /** Desktop translations of option labels for the device language. */
-    var translator: Translator = Translator.NONE
+    var translator: Translator by mutableStateOf(Translator.NONE)
         private set
+    private var translatorTag: String? = null
 
     init {
         device.files = files
@@ -92,7 +97,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Unpacks the resources, starts the engine and loads the printers chosen before (or asks for them). */
     private suspend fun start() {
         val resources = store.resources
-        translator = withContext(Dispatchers.IO) { Translator.load(store.app) }
+        loadTranslator(store.app.resources.configuration.locales[0])
         resources.prepare()
         store.engine.init(resources.resourcesDir, resources.dataDir)
         runCatching { store.engine.setUndoLimit(store.settings.undoLimit) }
@@ -374,6 +379,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setThemeMode(mode: ThemeMode) {
         store.settings.themeMode = mode
         store.update { it.copy(chrome = it.chrome.copy(themeMode = mode)) }
+    }
+
+    /**
+     * Switches the app language. A new locale needs fresh resources everywhere (application,
+     * activity, services), so save the session and restart through the existing restart helper.
+     * Never do this under a running slice or send: that work would be lost.
+     */
+    fun setLanguage(mode: AppLanguage, from: android.app.Activity) {
+        if (mode == store.settings.language) return
+        val u = store.value
+        val printing = when (u.device.printerStatus?.state) {
+            PrinterStatus.State.PRINTING, PrinterStatus.State.PAUSED -> true
+            else -> false
+        }
+        if (u.slicing.slice is SliceStatus.Running || u.device.upload is UploadState.Running || printing) {
+            store.toast(store.str(R.string.language_task_running))
+            return
+        }
+        store.settings.language = mode
+        store.update { it.copy(chrome = it.chrome.copy(language = mode)) }
+        viewModelScope.launch {
+            runCatching { files.saveSession() }
+            store.restartApp(from)
+        }
+    }
+
+    /** Reloads the desktop catalog after a system-locale change (the activity is recreated, the ViewModel is not). */
+    fun refreshTranslator(locale: Locale) {
+        if (translatorTag == null) return
+        if (locale.toLanguageTag() == translatorTag) return
+        viewModelScope.launch { runCatching { loadTranslator(locale) } }
+    }
+
+    private suspend fun loadTranslator(locale: Locale) {
+        translator = withContext(Dispatchers.IO) { Translator.load(store.app, locale) }
+        translatorTag = locale.toLanguageTag()
     }
 
     fun setDynamicColor(on: Boolean) {

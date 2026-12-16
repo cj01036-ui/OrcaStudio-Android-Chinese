@@ -74,6 +74,7 @@ class Store(val app: Application, val scope: CoroutineScope) {
             ),
             chrome = ChromeState(
                 themeMode = settings.themeMode,
+                language = settings.language,
                 dynamicColor = settings.dynamicColor,
                 themeSpec = settings.themeSpec,
                 doubleBackToQuit = settings.doubleBackToQuit,

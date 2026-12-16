@@ -13,6 +13,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.orcaandroid.OrcaApp
 import app.orcaandroid.R
+import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.container
 import app.orcaandroid.net.HmsCatalog
 import app.orcaandroid.net.PrintHost
@@ -36,6 +37,10 @@ class PrintMonitorService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private var host: PrintHost? = null
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 

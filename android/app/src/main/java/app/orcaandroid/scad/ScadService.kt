@@ -1,6 +1,7 @@
 package app.orcaandroid.scad
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -9,6 +10,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.util.Log
+import app.orcaandroid.core.AppLanguage
 import java.io.File
 import java.util.concurrent.CountDownLatch
 
@@ -42,6 +44,10 @@ class ScadService : Service() {
 
     private lateinit var messenger: Messenger
     private var ready: String? = null // null = not tried, "" = ok, else the error
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

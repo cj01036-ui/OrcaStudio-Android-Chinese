@@ -24,7 +24,7 @@ class Translator private constructor(private val entries: Map<String, String>) {
     companion object {
         val NONE = Translator(emptyMap())
 
-        fun load(context: Context, locale: Locale = Locale.getDefault()): Translator {
+        fun load(context: Context, locale: Locale = context.resources.configuration.locales[0]): Translator {
             val available = context.assets.list("i18n")?.map { it.removeSuffix(".json") }?.toSet().orEmpty()
             // Catalog names are "de", "pt_BR", "zh_CN", ...
             val candidates = listOf("${locale.language}_${locale.country}", locale.language)
