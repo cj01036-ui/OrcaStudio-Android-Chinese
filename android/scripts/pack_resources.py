@@ -118,6 +118,8 @@ def main() -> None:
     parser.add_argument("--assets", required=True, type=Path, help="app/src/main/assets")
     parser.add_argument("--tab-cpp", type=Path, help="src/slic3r/GUI/Tab.cpp (settings layout)")
     parser.add_argument("--i18n", type=Path, help="localization/i18n (translations)")
+    parser.add_argument("--i18n-lang", action="append", default=[],
+                        help="limit --i18n to these language directories (repeatable)")
     args = parser.parse_args()
 
     args.assets.mkdir(parents=True, exist_ok=True)
@@ -155,8 +157,14 @@ def main() -> None:
     if args.i18n:
         i18n_out = args.assets / "i18n"
         i18n_out.mkdir(exist_ok=True)
+        available = {po.parent.name for po in args.i18n.glob("*/OrcaSlicer_*.po")}
+        missing = sorted(set(args.i18n_lang) - available)
+        if missing:
+            raise SystemExit(f"Missing OrcaSlicer translations: {', '.join(missing)} in {args.i18n}")
         for po in sorted(args.i18n.glob("*/OrcaSlicer_*.po")):
             lang = po.parent.name
+            if args.i18n_lang and lang not in args.i18n_lang:
+                continue
             with open(i18n_out / f"{lang}.json", "w", encoding="utf-8") as f:
                 json.dump(parse_po(po), f, ensure_ascii=False, separators=(",", ":"))
         print(f"Packed {len(list(i18n_out.glob('*.json')))} translations")

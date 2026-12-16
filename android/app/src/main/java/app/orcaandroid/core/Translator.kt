@@ -5,9 +5,9 @@ import java.util.Locale
 import org.json.JSONObject
 
 /**
- * Translates option labels, tooltips and settings page names with the desktop app's catalogs. The APK ships none
- * since 2026-11-01 (English only, -6.1 MB), so [load] returns [NONE]; the lookup stays for a catalog dropped in later
+ * Translates option labels, tooltips and settings page names with the desktop app's catalogs
  * (assets/i18n/<lang>.json, generated from localization/i18n/<lang>/OrcaSlicer_<lang>.po).
+ * English is the app's default locale and needs no catalog, so [load] returns [NONE] for it.
  */
 class Translator private constructor(private val entries: Map<String, String>) {
 
@@ -36,7 +36,28 @@ class Translator private constructor(private val entries: Map<String, String>) {
             val obj = JSONObject(json)
             val map = HashMap<String, String>(obj.length() * 2)
             obj.keys().forEach { map[it] = obj.getString(it) }
-            return Translator(map)
+            return Translator(if (lang == "zh_CN") map.mapValues { normalizeZh(it.value) } else map)
+        }
+
+        /**
+         * OrcaSlicer's zh_CN catalog uses a few terms that differ from this app's fixed 3D-printing
+         * glossary. Normalising the values here keeps every engine label consistent with the native
+         * Android strings without touching the src-orca submodule.
+         */
+        private val zhTerms = listOf(
+            "耗材丝" to "耗材",
+            "打印板" to "打印平台",
+            "打印配置文件" to "打印配置",
+            "工艺预设" to "打印配置",
+            "流量比例" to "流量比",
+            "Brim" to "裙边",
+            "brim" to "裙边",
+        )
+
+        private fun normalizeZh(text: String): String {
+            var out = text
+            for ((from, to) in zhTerms) out = out.replace(from, to)
+            return out
         }
     }
 }

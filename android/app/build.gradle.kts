@@ -122,6 +122,11 @@ abstract class PackOrcaAssets : DefaultTask() {
     @get:InputFile
     abstract val script: RegularFileProperty
 
+    /** OrcaSlicer desktop translation catalogs; only the languages requested below are packed. */
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val i18n: DirectoryProperty
+
     /** The Python to run it with (`orca.python`, e.g. `python` on Windows, where `python3` is a Store stub). */
     @get:Input
     abstract val python: Property<String>
@@ -142,6 +147,8 @@ abstract class PackOrcaAssets : DefaultTask() {
                 "--resources", resourcesRoot.get(),
                 "--assets", out.path,
                 "--tab-cpp", tabCpp.get().asFile.path,
+                "--i18n", i18n.get().asFile.path,
+                "--i18n-lang", "zh_CN",
             )
         }
     }
@@ -155,10 +162,12 @@ val packOrcaAssets = tasks.register<PackOrcaAssets>("packOrcaAssets") {
             "cert/printer.cer")
     })
     script.set(rootProject.file("scripts/pack_resources.py"))
+    i18n.set(File(orcaSrc, "localization/i18n"))
     python.set(providers.gradleProperty("orca.python").orElse("python3"))
     tabCpp.set(File(orcaSrc, "src/slic3r/GUI/Tab.cpp"))
-    // No translation catalogs: the app is English only (the 20 desktop .po catalogs were 6.1 MB of the APK).
-    // The layout extractor is a second script the packer runs.
+    // Only zh_CN is packed (the 20 desktop .po catalogs were 6.1 MB of the APK); English is the
+    // default resource locale and needs no catalog. The layout extractor is a second script the
+    // packer runs.
     inputs.file(rootProject.file("scripts/extract_settings_layout.py"))
 }
 
