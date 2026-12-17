@@ -877,6 +877,12 @@
     <string name="bambu_account_sign_out">Sign out</string>
     <string name="bambu_account_use_printer">Use printer from account</string>
     <string name="bambu_account_no_printers">No printers are bound to this Bambu account.</string>
+    <string name="bambu_account_region">Bambu account region</string>
+    <string name="bambu_account_region_global">International (outside mainland China)</string>
+    <string name="bambu_account_region_cn">Mainland China</string>
+    <string name="bambu_account_region_note">Choose where the Bambu account is registered. This controls the sign-in site and cloud services, independently of the app language. Changing it signs out the Bambu account and restarts the app.</string>
+    <string name="bambu_account_region_busy">A slice, send, or active print is in progress. Change the Bambu account region after it finishes.</string>
+    <string name="bambu_account_region_sign_out_failed">Could not sign out the Bambu account. The account region was not changed.</string>
     <!-- Printer messages (Bambu print errors and HMS), buttons as in the desktop's error dialog -->
     <string name="printer_message">Printer message</string>
     <string name="printer_messages">Printer messages</string>

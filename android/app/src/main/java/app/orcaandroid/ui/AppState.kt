@@ -2,6 +2,7 @@ package app.orcaandroid.ui
 
 import app.orcaandroid.core.Calibration
 import app.orcaandroid.core.AppLanguage
+import app.orcaandroid.core.BambuAccountRegion
 import app.orcaandroid.core.FilamentSlot
 import app.orcaandroid.core.PrintHistoryEntry
 import app.orcaandroid.core.LayerProfile
@@ -338,6 +339,8 @@ data class ChromeState(
     val screen: Screen = Screen.PREPARE,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
+    /** Bambu account realm; independent of [language]. */
+    val bambuAccountRegion: BambuAccountRegion = BambuAccountRegion.GLOBAL,
     val dynamicColor: Boolean = false,
     val themeSpec: app.orcaandroid.core.ThemeSpec = app.orcaandroid.core.ThemeSpec(),
     /** The floating colour panel is open over the app (design mode). */

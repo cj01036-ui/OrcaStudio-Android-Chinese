@@ -13,9 +13,11 @@ import app.orcaandroid.ai.McpServer
 import app.orcaandroid.ai.McpTools
 import app.orcaandroid.core.AI_TOOLS_PORT
 import app.orcaandroid.core.AppLanguage
+import app.orcaandroid.core.BambuAccountRegion
 import app.orcaandroid.core.ThemeMode
 import app.orcaandroid.core.Translator
 import app.orcaandroid.core.userMessage
+import app.orcaandroid.net.BambuAccount
 import app.orcaandroid.net.PrinterStatus
 import app.orcaandroid.scad.ScadDesign
 import kotlinx.coroutines.Dispatchers
@@ -401,6 +403,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.settings.language = mode
         store.update { it.copy(chrome = it.chrome.copy(language = mode)) }
         viewModelScope.launch {
+            runCatching { files.saveSession() }
+            store.restartApp(from)
+        }
+    }
+
+    /**
+     * Switches the Bambu account realm without touching the UI language. The OBN country setting is
+     * applied before its agent starts, so the current session is cleared and the process restarted.
+     * The account section only offers this while signed out; still clear OBN's stored session here
+     * so a stale token can never be reused against the new region.
+     */
+    fun setBambuAccountRegion(region: BambuAccountRegion, from: android.app.Activity) {
+        if (region == store.settings.bambuAccountRegion) return
+        val u = store.value
+        val printing = when (u.device.printerStatus?.state) {
+            PrinterStatus.State.PRINTING, PrinterStatus.State.PAUSED -> true
+            else -> false
+        }
+        if (u.slicing.slice is SliceStatus.Running || u.device.upload is UploadState.Running || printing) {
+            store.toast(store.str(R.string.bambu_account_region_busy))
+            return
+        }
+        viewModelScope.launch {
+            val cleared = withContext(Dispatchers.IO) { runCatching { BambuAccount.logout(store.app) } }
+            if (cleared.isFailure) {
+                store.toast(store.str(R.string.bambu_account_region_sign_out_failed))
+                return@launch
+            }
+            store.settings.bambuAccountRegion = region
+            store.update { it.copy(chrome = it.chrome.copy(bambuAccountRegion = region)) }
             runCatching { files.saveSession() }
             store.restartApp(from)
         }

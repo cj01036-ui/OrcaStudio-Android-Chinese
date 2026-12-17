@@ -118,6 +118,8 @@ A personal project, shared as is: pre-release builds, no support promise, no war
   [open-bamboo-networking](https://github.com/ClusterM/open-bamboo-networking) (AGPL-3.0), compiled
   into the app. You import your own slicer credentials (`slicer_cert.pem`, `slicer_key.pem`,
   `slicer_crl.pem`); they stay on the device and are never part of this repository or the APK.
+  Before signing in, choose the Bambu account region (International or Mainland China) in the account
+  section. It is independent of the UI language; changing it signs out and restarts the app.
   Device tab: temperatures, jog/home, fans, lights, AMS status and filament sync, camera.
 - **Models tab:** browse MakerWorld, Printables and Thingiverse in the app and import models
   from them; a built-in 3D Filament Profiles page with "Log print".

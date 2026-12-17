@@ -91,7 +91,7 @@
 - 工具路径预览，带层滑块和移动滑块、配色方案、空驶、回抽、接缝、当前移动的 G-code、统计信息以及外部 G-code 文件；逼真渲染，呈现耗材表面效果并支持剖视图。
 - **打印诊断**：检查盘和设置，找出导致打印失败的常见原因。
 - 向 **Klipper/Moonraker、OctoPrint、PrusaLink、Duet、Repetier、ESP3D、MKS 和 Bambu Lab** 上传并开始打印；发现网络中的打印机；在设备标签页中使用打印机自带的 Web 界面（Mainsail、Fluidd、OctoPrint 等）；提供进度通知、主屏幕小组件和打印历史。
-- **Bambu Lab，包括关闭局域网模式和开发者模式的打印机：** 通过已编译进应用的 [open-bamboo-networking](https://github.com/ClusterM/open-bamboo-networking)（AGPL-3.0）进行签名打印。你需要导入自己的切片器凭据（`slicer_cert.pem`、`slicer_key.pem`、`slicer_crl.pem`）；它们只保存在设备上，绝不会成为本仓库或 APK 的一部分。设备标签页：温度、点动/归零、风扇、灯光、AMS 状态和耗材同步、摄像头。
+- **Bambu Lab，包括关闭局域网模式和开发者模式的打印机：** 通过已编译进应用的 [open-bamboo-networking](https://github.com/ClusterM/open-bamboo-networking)（AGPL-3.0）进行签名打印。你需要导入自己的切片器凭据（`slicer_cert.pem`、`slicer_key.pem`、`slicer_crl.pem`）；它们只保存在设备上，绝不会成为本仓库或 APK 的一部分。登录前可在账号区域选择国际版或中国大陆版。Bambu 账号地区与界面语言相互独立；切换地区会退出账号并重启应用。设备标签页：温度、点动/归零、风扇、灯光、AMS 状态和耗材同步、摄像头。
 - **模型标签页：** 在应用内浏览 MakerWorld、Printables 和 Thingiverse 并从中导入模型；内置 3D 耗材配置页面，提供“记录打印”功能。
 - 提供 Orca Cloud 登录以及 OrcaSlicer 插件运行时（Python，登录后按需启动）。
 

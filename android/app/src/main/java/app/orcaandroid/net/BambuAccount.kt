@@ -48,8 +48,8 @@ object BambuAccount {
     /** Bambu's sign-in page, as Bambu Studio opens it (<host>/<language>/sign-in). */
     fun loginUrl(context: Context): String {
         start(context)
-        val host = ObnNative.loginHost().trimEnd('/').ifEmpty { "https://bambulab.com" }
-        return if (host.endsWith("/sign-in")) host else "$host/en/sign-in"
+        // OBN selects the host from the account region; the path follows only the UI language.
+        return BambuLoginPage.signInUrl(ObnNative.loginHost(), BambuLoginPage.languageTag(context))
     }
 
     /** Completes sign-in with the ticket from the sign-in page; returns the user name. */

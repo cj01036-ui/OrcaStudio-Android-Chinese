@@ -857,6 +857,12 @@
     <string name="bambu_account_sign_out">退出登录</string>
     <string name="bambu_account_use_printer">使用账号中的打印机</string>
     <string name="bambu_account_no_printers">此 Bambu 账号未绑定任何打印机。</string>
+    <string name="bambu_account_region">Bambu 账号地区</string>
+    <string name="bambu_account_region_global">国际版（非中国大陆）</string>
+    <string name="bambu_account_region_cn">中国大陆</string>
+    <string name="bambu_account_region_note">选择 Bambu 账号所属地区。它决定登录站点和云服务，不会改变应用界面语言。切换地区会退出 Bambu 账号并重启应用。</string>
+    <string name="bambu_account_region_busy">正在切片、发送或打印，请在完成后再切换 Bambu 账号地区。</string>
+    <string name="bambu_account_region_sign_out_failed">无法退出 Bambu 账号，账号地区未更改。</string>
     <string name="printer_message">打印机消息</string>
     <string name="printer_messages">打印机消息</string>
     <string name="printer_error_code">打印机错误 %1$s</string>

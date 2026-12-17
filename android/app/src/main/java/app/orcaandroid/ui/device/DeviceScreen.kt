@@ -1,6 +1,7 @@
 package app.orcaandroid.ui.device
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -470,7 +471,10 @@ private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> 
                     placeholder = { Text(url) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (type == HostType.BAMBU) Text(stringResource(R.string.bambu_lan_hint), style = MaterialTheme.typography.bodySmall)
                 if (type == HostType.BAMBU_SIGNED) { ObnCredentialsSection(); CloudSection() }
-                if (bambu) BambuAccountSection { p ->
+                if (bambu) BambuAccountSection(
+                    region = state.chrome.bambuAccountRegion,
+                    onRegion = { region -> (context as? Activity)?.let { vm.setBambuAccountRegion(region, it) } },
+                ) { p ->
                     // A cloud-bound printer prints only with signed commands; the IP comes from discovery when found.
                     type = HostType.BAMBU_SIGNED
                     serial = p.serial

@@ -37,8 +37,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.orcaandroid.R
+import app.orcaandroid.core.BambuAccountRegion
 import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.BambuAccount
+import app.orcaandroid.net.BambuLoginPage
+import app.orcaandroid.ui.components.PickerField
+import app.orcaandroid.ui.components.PickerItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -50,7 +54,11 @@ import org.json.JSONObject
  * fill in its serial number and LAN access code (no need to read the code off the printer).
  */
 @Composable
-internal fun BambuAccountSection(onPrinter: (BambuAccount.Printer) -> Unit) {
+internal fun BambuAccountSection(
+    region: BambuAccountRegion,
+    onRegion: (BambuAccountRegion) -> Unit,
+    onPrinter: (BambuAccount.Printer) -> Unit,
+) {
     val context = LocalContext.current
     val offlineSuffix = stringResource(R.string.bambu_account_offline_suffix)
     val scope = rememberCoroutineScope()
@@ -93,6 +101,27 @@ internal fun BambuAccountSection(onPrinter: (BambuAccount.Printer) -> Unit) {
         user?.let { stringResource(R.string.bambu_account_signed_in, it) } ?: stringResource(R.string.bambu_account_hint),
         style = MaterialTheme.typography.bodySmall,
     )
+    if (user == null) {
+        PickerField(
+            label = stringResource(R.string.bambu_account_region),
+            selected = region.name,
+            items = BambuAccountRegion.entries.map { option ->
+                PickerItem(option.name, stringResource(when (option) {
+                    BambuAccountRegion.GLOBAL -> R.string.bambu_account_region_global
+                    BambuAccountRegion.CN -> R.string.bambu_account_region_cn
+                }))
+            },
+            onSelect = { id ->
+                BambuAccountRegion.fromStored(id).takeIf { it != region }?.let(onRegion)
+            },
+            enabled = !busy,
+        )
+        Text(
+            stringResource(R.string.bambu_account_region_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     // Own rows: side by side in the narrow connection dialog, "Sign out" was squeezed into a one-letter column.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (user == null) {
@@ -220,9 +249,15 @@ private fun BambuLoginDialog(onClose: (error: String?) -> Unit, onLogin: (login:
     LaunchedEffect(web) {
         val w = web ?: return@LaunchedEffect
         // Off the main thread: the first call starts obn (CA export, agent start).
-        onIo { BambuAccount.clientVersion(context) to BambuAccount.loginUrl(context) }.fold({ (version, url) ->
+        onIo {
+            Triple(
+                BambuAccount.clientVersion(context),
+                BambuAccount.loginUrl(context),
+                BambuLoginPage.userAgentLanguage(BambuLoginPage.languageTag(context)),
+            )
+        }.fold({ (version, url, language) ->
             // The sign-in page offers the slicer hand-over only to Bambu's slicers.
-            w.settings.userAgentString = "${w.settings.userAgentString} BBL-Slicer/v$version (dark) BBL-Language/en"
+            w.settings.userAgentString = "${w.settings.userAgentString} BBL-Slicer/v$version (dark) BBL-Language/$language"
             w.loadUrl(url)
         }, { close(it.userMessage(context)) })
     }

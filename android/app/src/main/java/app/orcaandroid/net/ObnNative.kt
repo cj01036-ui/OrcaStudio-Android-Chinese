@@ -18,8 +18,12 @@ internal object ObnNative {
     const val STAGE_FINISHED = 6
     const val STAGE_ERROR = 7
 
-    /** Creates the agent (once) with [dir] as config/log directory; returns obn's version or "". */
-    external fun init(dir: String): String
+    /**
+     * Creates the agent (once) with [dir] as config/log directory; returns obn's version or "".
+     * [countryCode] must be set before start (it is read when a saved cloud session auto-connects),
+     * so changing the Bambu account region requires a process restart.
+     */
+    external fun init(dir: String, countryCode: String): String
     external fun connect(devId: String, ip: String, accessCode: String): Int
     external fun disconnect()
     /** To the printer over the LAN session, else through the cloud when obn.conf allows it. */

@@ -6,6 +6,7 @@ import android.net.Uri
 import android.system.Os
 import android.util.Base64
 import app.orcaandroid.R
+import app.orcaandroid.core.AppSettings
 import app.orcaandroid.core.LocalizedIOException
 import java.io.File
 import java.security.KeyStore
@@ -180,19 +181,20 @@ object ObnCredentials {
     }
 
     /**
-     * Starts obn (once per process) with its config, the CA bundle for cloud HTTPS and Bambu's
-     * printer CA. Returns obn's version.
+     * Starts obn (once per process) with its config, the CA bundle for cloud HTTPS, Bambu's
+     * printer CA and the separately persisted Bambu account country. Returns obn's version.
      */
     fun startAgent(context: Context): String {
         writeDefaultConf(context)
         prepareTls(context)
         installPrinterCa(context)
-    return ObnNative.init(dir(context).path).ifEmpty {
-        throw LocalizedIOException(
-            R.string.error_obn_credentials_native_start,
-            "open-bamboo-networking failed to start",
-        )
-    }
+        val countryCode = AppSettings(context).bambuAccountRegion.countryCode
+        return ObnNative.init(dir(context).path, countryCode).ifEmpty {
+            throw LocalizedIOException(
+                R.string.error_obn_credentials_native_start,
+                "open-bamboo-networking failed to start",
+            )
+        }
     }
 
     @Volatile private var printerCaReady = false

@@ -40,6 +40,14 @@ class AppSettings(context: Context) {
         // Written synchronously: a language change restarts the process immediately afterwards.
         set(value) { prefs.edit().putString(AppLanguage.PREF_KEY, value.stored).commit() }
 
+    /**
+     * Bambu account realm (global or mainland China), independent of the UI language. OBN reads it
+     * before starting, so a change is followed by a process restart; the synchronous write survives it.
+     */
+    var bambuAccountRegion: BambuAccountRegion
+        get() = BambuAccountRegion.fromStored(prefs.getString(BambuAccountRegion.PREF_KEY, null))
+        set(value) { prefs.edit().putString(BambuAccountRegion.PREF_KEY, value.name).commit() }
+
     var dynamicColor: Boolean
         get() = prefs.getBoolean("dynamic_color", false)
         set(value) = prefs.edit().putBoolean("dynamic_color", value).apply()

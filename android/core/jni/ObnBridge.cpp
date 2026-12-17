@@ -31,6 +31,7 @@ extern "C" {
 void *bambu_network_create_agent(std::string log_dir);
 int bambu_network_set_config_dir(void *agent, std::string config_dir);
 int bambu_network_set_cert_file(void *agent, std::string folder, std::string filename);
+int bambu_network_set_country_code(void *agent, std::string country_code);
 int bambu_network_start(void *agent);
 int bambu_network_connect_printer(void *agent, std::string dev_id, std::string dev_ip, std::string username,
                                   std::string password, bool use_ssl);
@@ -183,8 +184,11 @@ constexpr const char *kHttpError = "{\"rc\":-1,\"http\":0,\"body\":\"native erro
 extern "C" {
 
 // Creates the agent once. dir holds obn.conf, the user's slicer_*.pem files, the printer
-// certificates obn caches and obn.log. Returns the obn version, or "" on failure.
-JNIEXPORT jstring JNICALL Java_app_orcaandroid_net_ObnNative_init(JNIEnv *env, jobject, jstring dir)
+// certificates obn caches and obn.log. country_code is selected by the Bambu account region
+// preference (independent of the UI language) and must be applied before start, because start
+// auto-connects a saved cloud session. Changing the region therefore restarts the process.
+// Returns the obn version, or "" on failure.
+JNIEXPORT jstring JNICALL Java_app_orcaandroid_net_ObnNative_init(JNIEnv *env, jobject, jstring dir, jstring country_code)
 {
     return guard_str(env, "", [&]() -> jstring {
         std::lock_guard<std::mutex> init_lk(g_init_mu);
@@ -197,6 +201,7 @@ JNIEXPORT jstring JNICALL Java_app_orcaandroid_net_ObnNative_init(JNIEnv *env, j
             // it in d); without it LAN MQTT fails while TLS verification is on. No file name: with one,
             // obn would also use <folder>/<name> as the cloud MQTT CA, which stays as it was.
             bambu_network_set_cert_file(agent, d, "");
+            bambu_network_set_country_code(agent, jstr(env, country_code));
             bambu_network_set_on_local_connect_fn(agent, [](int status, std::string dev_id, std::string msg) {
                 push_event({"connect", std::move(dev_id), status, std::move(msg)});
             });
