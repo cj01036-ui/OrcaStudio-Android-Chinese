@@ -235,7 +235,7 @@ class UpdateManager private constructor(private val app: Context) {
                 connectTimeout = 10_000
                 readTimeout = 60_000
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "OrcaStudio-Android-updater")
+                setRequestProperty("User-Agent", "OrcaStudio-Android-Chinese-updater")
             }
             try {
                 when (val code = c.responseCode) {
@@ -263,7 +263,7 @@ class UpdateManager private constructor(private val app: Context) {
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
     companion object {
-        private const val RELEASES_URL = "https://api.github.com/repos/BaIanced/OrcaStudio-Android/releases?per_page=20"
+        private const val RELEASES_URL = "https://api.github.com/repos/cj01036-ui/OrcaStudio-Android-Chinese/releases?per_page=20"
 
         @Volatile private var instance: UpdateManager? = null
 

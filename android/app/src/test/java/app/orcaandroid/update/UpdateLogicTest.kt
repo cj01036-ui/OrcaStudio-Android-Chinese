@@ -6,9 +6,11 @@ import org.junit.Test
 class UpdateLogicTest {
     @Test fun tagParse() {
         assertEquals(594, UpdateLogic.runFromTag("android-v0.1.2-r594"))
+        assertEquals(12, UpdateLogic.runFromTag("android-v0.2.0-zh-r12"))
         assertNull(UpdateLogic.runFromTag("v1"))
         assertEquals(0, UpdateLogic.runFromVersionName("0.1.2"))
         assertEquals(7, UpdateLogic.runFromVersionName("0.1.2-r7"))
+        assertEquals(12, UpdateLogic.runFromVersionName("0.2.0-zh-r12"))
     }
     @Test fun pick() {
         val l = listOf(

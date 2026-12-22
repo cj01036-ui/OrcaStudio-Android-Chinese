@@ -8,10 +8,10 @@ object UpdateLogic {
     private val TAG = Regex("""^android-v(.+)-r(\d+)$""")
     private val VER_RUN = Regex("""-r(\d+)$""")
 
-    /** Run number from a release tag like "android-v0.1.2-r594", or null. */
+    /** Run number from a release tag like "android-v0.1.2-r594" or "android-v0.2.0-zh-r12", or null. */
     fun runFromTag(tag: String): Int? = TAG.find(tag)?.groupValues?.get(2)?.toIntOrNull()
 
-    /** Run number from a versionName like "0.1.2-r594"; 0 when absent (local build). */
+    /** Run number from a versionName like "0.2.0-zh-r12" (or upstream "0.1.2-r594"); 0 when absent (local build). */
     fun runFromVersionName(name: String): Int = VER_RUN.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: 0
 
     data class Candidate(val tag: String, val draft: Boolean, val prerelease: Boolean)
