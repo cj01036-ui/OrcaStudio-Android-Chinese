@@ -244,6 +244,45 @@ class SceneController(private val store: Store, private val presets: PresetContr
         return store.sceneOp { engine.deleteItems(all) }
     }
 
+    /** Deletes only the active plate's instances as one undo step; other plates keep their objects. */
+    internal suspend fun clearActivePlate(): ClearPlateResult {
+        if (!clearLock.tryLock()) return ClearPlateResult.Refused(ClearPlateRefusal.OPERATION_IN_PROGRESS)
+        try {
+            val ready = when (val plan = store.value.clearPlatePlan()) {
+                ClearPlatePlan.Empty -> return ClearPlateResult.Empty
+                is ClearPlatePlan.Refused -> return ClearPlateResult.Refused(plan.reason)
+                is ClearPlatePlan.Ready -> plan
+            }
+            val scene = try {
+                engine.deleteItems(ready.items)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return ClearPlateResult.Failed(e.message ?: e.toString())
+            }
+            store.update { it.withClearedPlate(ready.plate, scene) }
+            return ClearPlateResult.Cleared(ready.plate, ready.items.size)
+        } finally {
+            clearLock.unlock()
+        }
+    }
+
+    /** Serializes clearActivePlate with itself; native history and Store.update do the rest. */
+    private val clearLock = Mutex()
+
+    /** UI entry for the active plate only. Offers Undo in the same snackbar as the result. */
+    fun requestClearActivePlate() = store.launch {
+        when (val result = clearActivePlate()) {
+            is ClearPlateResult.Cleared -> store.toast(
+                store.str(R.string.plate_cleared, result.count),
+                MessageAction(store.str(R.string.undo)) { undo() },
+            )
+            is ClearPlateResult.Failed -> store.toast(store.str(R.string.clear_plate_failed, result.message))
+            is ClearPlateResult.Refused -> store.toast(store.str(R.string.clear_plate_unavailable))
+            ClearPlateResult.Empty -> Unit
+        }
+    }
+
     /** Opens the cut tool at the middle height of the selected copy. */
     fun startCut() {
         val sel = selection ?: return

@@ -143,6 +143,7 @@ import app.orcaandroid.core.VolumeType
 import app.orcaandroid.render.PlateView
 import app.orcaandroid.ui.AppViewModel
 import app.orcaandroid.ui.SliceStatus
+import app.orcaandroid.ui.Phase
 import app.orcaandroid.ui.SliceDelta
 import app.orcaandroid.ui.components.formatDuration
 import androidx.compose.material.icons.filled.Visibility
@@ -668,10 +669,19 @@ internal fun ViewButtons(state: UiState, vm: AppViewModel, view: PlateView?, rai
 internal fun PlateMenu(state: UiState, vm: AppViewModel, plate: Int, onDismiss: () -> Unit) {
     var bedPicker by remember { mutableStateOf(false) }
     var gcodes by remember { mutableStateOf(false) }
+    val hasObjectsOnActive = state.workspace.scene.objects.any { obj -> obj.instances.any { it.plate == plate } }
     // The menu hides while one of its dialogs is open.
     DropdownMenu(expanded = !bedPicker && !gcodes, onDismissRequest = onDismiss) {
         DropdownMenuItem(text = { Text(stringResource(R.string.slice_plate)) }, onClick = { onDismiss(); vm.slicing.slice(plate) })
         DropdownMenuItem(text = { Text(stringResource(R.string.arrange_plate)) }, onClick = { onDismiss(); vm.scene.arrange(false) })
+        if (plate == state.workspace.activePlate) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.clear_plate)) },
+                onClick = { onDismiss(); vm.scene.requestClearActivePlate() },
+                enabled = hasObjectsOnActive && state.slicing.slice == SliceStatus.Idle &&
+                    state.workspace.focus == null && state.chrome.phase == Phase.READY,
+            )
+        }
         if (state.device.supportsBedTypes) {
             DropdownMenuItem(text = { Text(stringResource(R.string.plate_type) + ": " + vm.translator.plate(state.bedTypeOf(plate).orEmpty())) },
                 onClick = { bedPicker = true })

@@ -1636,4 +1636,8 @@
     <string name="host_type_bambu_lan">Bambu Lab（局域网）</string>
     <string name="host_type_bambu_signed">Bambu Lab（签名模式，无需局域网模式）</string>
     <string name="host_type_web_ui_only">仅 Web UI</string>
+    <string name="clear_plate">清空当前盘</string>
+    <string name="plate_cleared">已清除当前盘的 %1$d 个副本</string>
+    <string name="clear_plate_failed">无法清空当前盘：%1$s</string>
+    <string name="clear_plate_unavailable">当前无法清空活动盘。</string>
 </resources>

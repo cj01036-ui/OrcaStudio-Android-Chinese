@@ -1668,4 +1668,8 @@
     <string name="host_type_bambu_lan">Bambu Lab (LAN)</string>
     <string name="host_type_bambu_signed">Bambu Lab (signed, no LAN mode)</string>
     <string name="host_type_web_ui_only">Web UI only</string>
+    <string name="clear_plate">Clear plate</string>
+    <string name="plate_cleared">Cleared %1$d copies from the active plate</string>
+    <string name="clear_plate_failed">Could not clear the plate: %1$s</string>
+    <string name="clear_plate_unavailable">The active plate cannot be cleared right now.</string>
 </resources>
