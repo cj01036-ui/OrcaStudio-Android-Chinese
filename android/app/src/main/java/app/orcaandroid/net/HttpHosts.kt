@@ -5,6 +5,7 @@ import app.orcaandroid.R
 import app.orcaandroid.core.LocalizedIOException
 import app.orcaandroid.core.UserMessage
 import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
