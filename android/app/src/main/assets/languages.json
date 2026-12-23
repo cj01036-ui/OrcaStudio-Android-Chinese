@@ -27,6 +27,42 @@
       "engine": null,
       "hms": "en",
       "plurals": ["one", "other"]
+    },
+    {
+      "id": "de",
+      "label": "Deutsch",
+      "tag": "de",
+      "android": "de",
+      "engine": "de",
+      "hms": "de",
+      "plurals": ["one", "other"]
+    },
+    {
+      "id": "es",
+      "label": "Español",
+      "tag": "es",
+      "android": "es",
+      "engine": "es",
+      "hms": "es",
+      "plurals": ["one", "other"]
+    },
+    {
+      "id": "fr",
+      "label": "Français",
+      "tag": "fr",
+      "android": "fr",
+      "engine": "fr",
+      "hms": "fr",
+      "plurals": ["one", "other"]
+    },
+    {
+      "id": "ru",
+      "label": "Русский",
+      "tag": "ru",
+      "android": "ru",
+      "engine": "ru",
+      "hms": "ru",
+      "plurals": ["one", "few", "many", "other"]
     }
   ]
 }
