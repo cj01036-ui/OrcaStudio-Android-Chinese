@@ -8,7 +8,9 @@ Tags: [Opus] = hard native/math/design; untagged = Sonnet is fine. User 2026-10-
 - Blitz 9 leftovers, code: AppBackup.kt:39 `secure_settings` (user decision).
 - Blitz 10 leftovers: not device-checked: MakerLab exports, recentring when the printer changes while another tab is open, long prepare (> 10 s) dialog.
 - Blitz 11 leftovers (2026-12-21, r618), not checked: 3DFP profile import (needs the user's OK to tick the site's printer-damage liability box); Bambu / Orca Cloud sign-in (user's accounts); MCP over TCP (only port 8765 = the user's); web links on WSA (open the PC's browser); timer-started blob; long slice with the screen off (wake lock 5094bfd7).
-- Blitz 11 leftovers, code: a remote iframe in a plugin page can reach `wx` / `orcaConfigHost`, also with a huge string; Undo after a 3MF import leaves an empty plate (second undo step?); Customizer tab underline stays after Restore; slicing notification says "Done" up to 20 s between plates; File > Recent tap on a 3MF did nothing visible (once); Group Scale % has no upper limit.
+- Blitz 12 not covered (2026-12-22, r620, all four fixes PASS on WSA): multi-file picker import, tab underline after restoring a code design.
+- ANR once on WSA after a very heavy Slice all (1.1 GB): GL thread in glGetShaderiv from onSurfaceCreated, main waiting on RenderThread; WSA GL stall inferred, not reproduced. Trace ~/orca-android-tools/plugintest/anr.txt (Claude, 2026-12-22, r620).
+- Blitz 12 leftovers: opening a project from Recent/Open asks "Open project?" at most, never mentions unsaved changes; a group Scale typo under 10000 % is still accepted (10150 -> 10000).
 - Blitz 9 leftovers, findings: G lead (draw 12 of 20 box triangles while moving) needs a look comparison on the phone. The N and Q fixes landed in blitz 11; device checks are in PLAN-BLITZ-11.
 - Blitz 9 user decisions: branches b9-p (slicing speed), b9-r (rebuild mesh), b9-y (WIP); should Stop calibration bring the old project back (the next auto-save overwrites the kept session)?
 - Models tab, Thangs + Cults3D (added in 5faa795f, blitz 10): real sign-in and download on each site not confirmed in the log.
@@ -24,7 +26,7 @@ Tags: [Opus] = hard native/math/design; untagged = Sonnet is fine. User 2026-10-
 - [Opus] Sculpt + symmetry: the gate feature (SIGNOFF S-05).
 - [Opus] Build workspace (SIGNOFF S-01).
 - [Opus] Snapseed interaction plan steps 1-9 (NOTES-interaction-plan.md; SIGNOFF S-07, S-10).
-- [Opus] OrcaMesh edit M1-M4 (NOTES-orcamesh-edit.md; SIGNOFF S-17).
+- OrcaMesh edit M1-M4: built; only SIGNOFF S-17 open.
 - [Opus] Assemble A3 cut suggestion (designed, uncoded) and A4 connectors: hold until the CAD scope audit.
 
 ## Needs the printer
@@ -70,3 +72,9 @@ Tags: [Opus] = hard native/math/design; untagged = Sonnet is fine. User 2026-10-
 - DONE 2026-12-13 f39e7825 (source-checked, JVM 544/0): sketch_set / setPath / same-mode setRevolve keep a resized sketch's scale; a real revolve switch or path change fits 1:1 (box meaning changes). Call-site conditions not unit-tested; not device-checked.
 - D8 not done: OpenSCAD code-field typing on the VD, Measure ring-to-ring (finger fix f5b98862 blitz 7 K, JVM-tested, device-untested; side effect: finger must tap a ring point before dragging it), bad-session bar (needs a corrupt file), close() flush dialog (needs a slow render).
 - Tools repo commits 1074a33..fb76c30 not pushed.
+
+## Blitz 16 (2026-12-22) leftovers
+- User call: on a TV a number field opens the on-screen keyboard as soon as it gets focus, and the D-pad needs one Back per field. Option: open the keyboard only on OK.
+- Not device-checked: D-pad on the object details page, the prime tower X / Y dialog, a number field next to a fully hidden row; whether `rowKeys` (ScrollFocus.kt) is needed with the keyboard closed.
+- `scrollingFocus` is only on the Prepare panel. Same scroll pattern, unchecked: PreviewPanel, DeviceScreen, ScadEditor, ShapeBuilder, ToolPanel, PaintShop, PrepareOverlay, MenuLevel, ToolCard.
+- Known limits: an AI client's disconnect during a confirmation is not detected; arrange ignores filament Z shrinkage; the McpTools / FileController wiring has no unit test. Round-bed tower checked on a substitute round bed only.
