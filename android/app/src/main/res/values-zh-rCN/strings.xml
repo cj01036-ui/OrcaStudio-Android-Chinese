@@ -1675,4 +1675,12 @@
     <string name="update_ready">r%1$d 已可安装</string>
     <string name="update_title">更新</string>
     <string name="update_up_to_date">已是最新版本</string>
+    <string name="import_maybe_inches">模型非常小。是否以英寸保存？</string>
+    <string name="import_maybe_metres">模型非常小。是否以米保存？</string>
+    <string name="mesh_data_too_large">此模型过大，无法打开。</string>
+    <string name="open_or_import_unsaved">当前项目有未保存的更改。</string>
+    <string name="project_opened">已打开 %1$s</string>
+    <string name="scale_to_mm">缩放到毫米</string>
+    <string name="slicing_interrupted">切片已中断。请再次点击“切片”重新开始。</string>
+    <string name="slicing_interrupted_memory">切片已中断：设备内存不足。请再次点击“切片”重新开始。</string>
 </resources>
