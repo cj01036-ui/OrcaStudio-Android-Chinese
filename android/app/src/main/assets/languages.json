@@ -11,6 +11,15 @@
       "plurals": ["other"]
     },
     {
+      "id": "zh_TW",
+      "label": "繁體中文",
+      "tag": "zh-TW",
+      "android": "zh-rTW",
+      "engine": "zh_TW",
+      "hms": "zh-tw",
+      "plurals": ["other"]
+    },
+    {
       "id": "en",
       "label": "English",
       "tag": "en",

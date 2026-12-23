@@ -19,6 +19,7 @@ class Translator private constructor(
     /** A plate type's name: OrcaSlicer's "High Temp Plate" is the smooth PEI plate (the Engineering Plate is another one). */
     fun plate(type: String): String {
         if (language == "zh_CN") zhPlates[type]?.let { return it }
+        if (language == "zh_TW") zhTwPlates[type]?.let { return it }
         return when {
             type == "High Temp Plate" && entries.isEmpty() -> "Smooth PEI Plate"
             // The desktop plate selector calls the SuperTack plate "Cool Plate (SuperTack)"; "Supertack Plate" next to a separate Cool Plate confused.
@@ -41,7 +42,12 @@ class Translator private constructor(
             val obj = JSONObject(json)
             val map = HashMap<String, String>(obj.length() * 2)
             obj.keys().forEach { map[it] = obj.getString(it) }
-            return Translator(if (lang == "zh_CN") map.mapValues { normalizeZh(it.value) } else map, lang)
+            val values = when (lang) {
+                "zh_CN" -> map.mapValues { normalizeZh(it.value) }
+                "zh_TW" -> map.mapValues { normalizeZhTw(it.value) }
+                else -> map
+            }
+            return Translator(values, lang)
         }
 
         /**
@@ -62,6 +68,26 @@ class Translator private constructor(
             "Bambu Cool Plate SuperTack" to "增稳低温打印板",
             "Supertack Plate" to "增稳低温打印板",
             "3D Effect Plate" to "转印板",
+        )
+
+        /**
+         * Bambu Studio's Traditional Chinese labels (with Taiwan's software terms) for physical
+         * plates. OrcaSlicer's zh_TW catalog already uses 列印板/線材; its few vendor names and
+         * terms that differ from Bambu's wiki are resolved through this table.
+         */
+        private val zhTwPlates = mapOf(
+            "Engineering Plate" to "工程材料列印板",
+            "High Temp Plate" to "高溫列印板",
+            "High temperature Plate" to "高溫列印板",
+            "Cool Plate" to "低溫列印板",
+            "Textured PEI Plate" to "紋理 PEI 列印板",
+            "Smooth PEI Plate" to "光面 PEI 列印板",
+            "Smooth PEI Plate / High Temp Plate" to "光面 PEI 列印板 / 高溫列印板",
+            "Cool Plate (SuperTack)" to "增穩低溫列印板",
+            "Cool Plate SuperTack" to "增穩低溫列印板",
+            "Bambu Cool Plate SuperTack" to "增穩低溫列印板",
+            "Supertack Plate" to "增穩低溫列印板",
+            "3D Effect Plate" to "轉印板",
         )
 
         /**
@@ -94,6 +120,23 @@ class Translator private constructor(
         private fun normalizeZh(text: String): String {
             var out = text
             for ((from, to) in zhTerms) out = out.replace(from, to)
+            return out
+        }
+
+        /**
+         * The Traditional catalog is OrcaSlicer's zh_TW wording. Align the few hardware terms
+         * with the Bambu Traditional labels used by the app's Chinese locale: 印表機 for the
+         * printer and 擦料塔 for the prime/wipe tower. General software wording stays Orca's
+         * Taiwan Traditional Chinese (復原, 套用, 品質, 設定檔).
+         */
+        private val zhTwTerms = listOf(
+            "列印裝置" to "印表機",
+            "換料塔" to "擦料塔",
+        )
+
+        private fun normalizeZhTw(text: String): String {
+            var out = text
+            for ((from, to) in zhTwTerms) out = out.replace(from, to)
             return out
         }
     }
