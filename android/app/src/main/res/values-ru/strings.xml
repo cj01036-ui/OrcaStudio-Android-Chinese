@@ -764,7 +764,8 @@
     <string name="slicing_stuck_text">Нарезка находится внутри одного длительного шага очень плотной модели и остановится в его конце — это может занять минуты. Можно подождать или перезапустить приложение: проект откроется из последнего сохранения (несколько правок, сделанных непосредственно перед началом нарезки, могут быть потеряны).</string>
     <string name="slicing_stuck_restart">Перезапустить приложение</string>
     <string name="slicing_interrupted">Нарезка прервана. Нажмите «Нарезать», чтобы начать снова.</string>
-    <string name="slicing_interrupted_memory">Нарезка прервана: на устройстве закончилась память. Нажмите «Нарезать», чтобы начать снова.</string>
+    <string name="slicing_interrupted_memory">Нарезка прервана: на устройстве закончилась память. Возможно, поможет увеличить высоту слоя, уменьшить число объектов на столе или закрыть другие приложения.</string>
+    <string name="closed_for_memory">Приложение было закрыто: на устройстве закончилась память. Возможно, поможет увеличить высоту слоя, уменьшить число объектов на столе или закрыть другие приложения.</string>
     <string name="slicing">Нарезка</string>
     <string name="smooth">Сгладить</string>
     <string name="source_code">Исходный код</string>
@@ -857,6 +858,8 @@
     <string name="vol_negative">Отрицательный объём</string>
     <string name="vol_part">Часть</string>
     <string name="web_ui_url">Адрес веб-интерфейса (необязательно)</string>
+    <string name="bambuddy_url">Адрес Bambuddy (необязательно)</string>
+    <string name="bambuddy_hint">Если у вас запущен сервер Bambuddy, его страница открывается на вкладке «Принтер».</string>
     <string name="width">Ширина</string>
     <string name="y_axis">Ось Y</string>
     <string name="web_ui_error">Не удалось загрузить %s</string>
@@ -949,7 +952,6 @@
     <string name="backup_import">Восстановить из резервной копии</string>
     <string name="backup_import_text">Заменяет текущие настройки, подключения и пользовательские профили; приложение перезапустится.</string>
     <string name="backup_import_warning">Введите парольную фразу резервной копии. Текущие настройки, подключения, пользовательские профили и данные для входа будут заменены, после чего приложение перезапустится. Открытый проект сохранит значения своих настроек; после этого они могут отображаться как несохранённые изменения.</string>
-    <string name="preview_not_loaded">Не удалось загрузить предпросмотр: возможно, на столе слишком много перемещений, чтобы их отобразить. Сам G-code полностью готов.</string>
     <string name="backup_working">Создание резервной копии…</string>
     <string name="backup_saved">Резервная копия сохранена</string>
     <string name="backup_passphrase_lost">Резервная копия не сохранена: приложение было закрыто, пока было открыто окно выбора файла. Запустите создание резервной копии ещё раз.</string>
@@ -1382,6 +1384,7 @@
     <string name="lab_scale_hint">Размеры применяются, когда вы отпускаете ползунок.</string>
     <string name="lab_show_plates">Показывать переключатель столов поверх 3D-вида</string>
     <string name="lab_plate_hd">Детализированные столы: тёмный стол с надписями типа покрытия, как в оригинале (просвечивает снизу)</string>
+    <string name="lab_plate_realistic">Реалистичные столы: каждый тип стола с его реальными цветом и текстурой (нужны детализированные столы)</string>
     <string name="scad_draft_preview">Черновик при перетаскивании</string>
     <string name="scad_on_plate">Показать модель на столе</string>
     <string name="scad_off_plate">Вернуться к модели</string>
@@ -1793,4 +1796,21 @@
     <string name="brim_ears_not_used">Эти ушки не будут напечатаны: тип каймы этого объекта — не «Вручную».</string>
     <string name="brim_ears_use">Печатать ушки</string>
     <string name="brim_ears_type_note">Ушки задают для этого объекта тип каймы «Вручную». Без ушек снова действует общая настройка печати.</string>
+
+    <string name="drop_files_hint">Перетащите файлы сюда, чтобы открыть их</string>
+
+    <string name="preview_not_shown">Предпросмотр не показан</string>
+    <string name="preview_too_large">На этом столе слишком много перемещений для 3D-предпросмотра (свыше 2 ГБ траекторий). G-code полностью готов: его можно сохранить и напечатать. Для предпросмотра увеличьте высоту слоя или уменьшите заполнение либо распределите объекты по большему числу столов.</string>
+    <string name="preview_missing">Файлы предпросмотра исчезли (например, Android очистил кэш приложения). Нарежьте стол заново.</string>
+    <string name="preview_no_memory">Для предпросмотра не хватает свободной памяти. Закройте другие приложения и нарежьте стол заново.</string>
+    <string name="preview_unreadable">Не удалось прочитать файлы предпросмотра. Нарежьте стол заново.</string>
+
+    <string name="skip_object">Пропустить объект</string>
+    <string name="skip_object_hint">Коснитесь объекта, который не напечатался. Принтер пропустит его и напечатает остальные.</string>
+    <string name="skip_object_last">Остался только один объект. Чтобы остановить его, отмените печать.</string>
+    <string name="skip_object_confirm">Действительно пропустить «%1$s» до конца этой печати? Это действие нельзя отменить.</string>
+    <string name="skip_object_center">Центр: X %1$s, Y %2$s</string>
+    <string name="skip_object_current">Печатается сейчас</string>
+    <string name="skip_object_skipped">Пропущен</string>
+    <string name="skip_object_bad_name">Нельзя пропустить отсюда: в имени объекта есть символ, который Klipper не может прочитать в команде.</string>
 </resources>

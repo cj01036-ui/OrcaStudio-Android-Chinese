@@ -1682,7 +1682,7 @@
     <string name="project_opened">已打开 %1$s</string>
     <string name="scale_to_mm">缩放到毫米</string>
     <string name="slicing_interrupted">切片已中断。请再次点击“切片”重新开始。</string>
-    <string name="slicing_interrupted_memory">切片已中断：设备内存不足。请再次点击“切片”重新开始。</string>
+    <string name="slicing_interrupted_memory">切片已中断：设备内存不足。增大层高、减少盘上的对象或关闭其他应用可能有所帮助。</string>
     <string name="backup_passphrase_lost">备份未保存：文件选择器打开期间应用被关闭。请重新开始备份。</string>
     <string name="bambu_account_no_loopback">无法在此设备上启动浏览器登录。请重试，或使用邮箱和密码登录。如果账号尚未设置密码，请先在 Bambu 网站设置密码。</string>
     <string name="bambu_account_no_browser">找不到可用于此次登录的网页浏览器。请安装一个，或使用邮箱和密码登录。</string>
@@ -1696,7 +1696,6 @@
     <string name="monitor_action_failed">%1$s 失败：%2$s</string>
     <string name="monitor_action_unsupported">此打印机不支持 %1$s</string>
     <string name="monitor_no_connection">未连接</string>
-    <string name="preview_not_loaded">无法加载预览；此盘的移动指令可能过多，无法显示。G-code 已完整生成。</string>
     <string name="print_printer_changed">打印机已更改，因此未开始打印。</string>
     <string name="printer_command_unconfirmed">打印机尚未确认此命令。请先在打印机上检查命令是否生效，然后再重试。</string>
     <string name="send_cancelled">已取消发送</string>
@@ -1725,4 +1724,22 @@
     <string name="brim_ears_not_used">这些耳状 Brim 不会被打印：此对象的 Brim 类型不是“绘制”。</string>
     <string name="brim_ears_use">打印这些耳状 Brim</string>
     <string name="brim_ears_type_note">添加耳状 Brim 会将此对象的 Brim 类型设为“绘制”。没有耳状 Brim 时，将重新遵循工艺设置。</string>
+    <string name="bambuddy_url">Bambuddy 地址（可选）</string>
+    <string name="bambuddy_hint">如果你运行 Bambuddy 服务器，其页面会显示在“设备”标签页中。</string>
+    <string name="closed_for_memory">由于设备内存不足，应用已关闭。增大层高、减少盘上的对象或关闭其他应用可能有所帮助。</string>
+    <string name="drop_files_hint">拖放文件即可打开</string>
+    <string name="lab_plate_realistic">真实感打印板：按真实颜色和纹理显示每种打印板类型（需要开启详细打印板）</string>
+    <string name="preview_not_shown">未显示预览</string>
+    <string name="preview_too_large">此盘的移动指令过多，无法显示 3D 预览（工具路径超过 2 GB）。G-code 已完整生成，可以保存并打印。如需预览，请增大层高、减少填充，或将对象拆分到更多盘上。</string>
+    <string name="preview_missing">预览文件已丢失，例如 Android 清理了应用缓存。请重新切片此盘。</string>
+    <string name="preview_no_memory">没有足够的可用内存来显示预览。请关闭其他应用，然后重新切片此盘。</string>
+    <string name="preview_unreadable">无法读取预览文件。请重新切片此盘。</string>
+    <string name="skip_object">跳过对象</string>
+    <string name="skip_object_hint">点按失败的对象。打印机将跳过它并继续打印其他对象。</string>
+    <string name="skip_object_last">只剩一个对象。要停止它，请取消打印。</string>
+    <string name="skip_object_confirm">确实要在本次打印的剩余时间内跳过“%1$s”吗？此操作无法撤销。</string>
+    <string name="skip_object_center">中心：X %1$s，Y %2$s</string>
+    <string name="skip_object_current">当前正在打印</string>
+    <string name="skip_object_skipped">已跳过</string>
+    <string name="skip_object_bad_name">无法从这里跳过：对象名称包含 Klipper 无法在命令中读取的字符。</string>
 </resources>

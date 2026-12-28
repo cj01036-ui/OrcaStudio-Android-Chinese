@@ -764,7 +764,8 @@
     <string name="slicing_stuck_text">Le calcul se trouve dans une longue étape d’un modèle très dense et ne s’arrêtera qu’à la fin de celle-ci, ce qui peut prendre plusieurs minutes. Vous pouvez attendre ou redémarrer l’application : votre projet sera rouvert à partir de son dernier enregistrement (quelques modifications effectuées juste avant le début de la découpe peuvent être perdues).</string>
     <string name="slicing_stuck_restart">Redémarrer l’application</string>
     <string name="slicing_interrupted">La découpe a été interrompue. Touchez Découper pour relancer.</string>
-    <string name="slicing_interrupted_memory">La découpe a été interrompue : l’appareil a manqué de mémoire. Touchez Découper pour relancer.</string>
+    <string name="slicing_interrupted_memory">La découpe a été interrompue : l’appareil a manqué de mémoire. Augmenter la hauteur de couche, réduire le nombre d’objets sur la plaque ou fermer d’autres applications peut aider.</string>
+    <string name="closed_for_memory">L’application a été fermée parce que l’appareil a manqué de mémoire. Augmenter la hauteur de couche, réduire le nombre d’objets sur la plaque ou fermer d’autres applications peut aider.</string>
     <string name="slicing">Découpe</string>
     <string name="smooth">Lisser</string>
     <string name="source_code">Code source</string>
@@ -857,6 +858,8 @@
     <string name="vol_negative">Volume négatif</string>
     <string name="vol_part">Pièce</string>
     <string name="web_ui_url">Adresse de l’interface Web (facultative)</string>
+    <string name="bambuddy_url">Adresse de Bambuddy (facultative)</string>
+    <string name="bambuddy_hint">Si vous utilisez un serveur Bambuddy, sa page s’ouvre dans l’onglet Appareil.</string>
     <string name="width">Largeur</string>
     <string name="y_axis">Axe Y</string>
     <string name="web_ui_error">Impossible de charger %s</string>
@@ -949,7 +952,6 @@
     <string name="backup_import">Restaurer la sauvegarde</string>
     <string name="backup_import_text">Remplace les réglages, connexions et préréglages utilisateur actuels ; l\'application redémarre</string>
     <string name="backup_import_warning">Saisissez la phrase secrète de la sauvegarde. Vos réglages, connexions, préréglages utilisateur et identifiants de connexion actuels sont remplacés et l\'application redémarre. Le projet ouvert conserve ses valeurs de réglage ; elles peuvent alors apparaître comme des modifications non enregistrées.</string>
-    <string name="preview_not_loaded">Impossible de charger l’aperçu ; la plaque contient peut-être trop de déplacements pour pouvoir l’afficher. Le G-code est complet.</string>
     <string name="backup_working">Sauvegarde…</string>
     <string name="backup_saved">Sauvegarde enregistrée</string>
     <string name="backup_passphrase_lost">La sauvegarde n’a pas été enregistrée : l’application a été fermée pendant que le sélecteur de fichiers était ouvert. Relancez la sauvegarde.</string>
@@ -1382,6 +1384,7 @@
     <string name="lab_scale_hint">Les tailles s\'appliquent lorsque vous relâchez le curseur.</string>
     <string name="lab_show_plates">Afficher le sélecteur de plaques sur la vue 3D</string>
     <string name="lab_plate_hd">Plaques détaillées : plaque sombre avec l\'inscription du type de plateau comme dans la version d\'origine (visible par transparence depuis le dessous)</string>
+    <string name="lab_plate_realistic">Plaques réalistes : chaque type de plateau avec sa couleur et sa texture réelles (nécessite les plaques détaillées)</string>
     <string name="scad_draft_preview">Aperçu provisoire pendant le glissement</string>
     <string name="scad_on_plate">Afficher le dessin sur la plaque</string>
     <string name="scad_off_plate">Retour à la vue du dessin</string>
@@ -1751,4 +1754,23 @@
     <string name="brim_ears_not_used">Ces oreilles ne sont pas imprimées : le type de bordure de cet objet n’est pas réglé sur « Peint ».</string>
     <string name="brim_ears_use">Imprimer les oreilles</string>
     <string name="brim_ears_type_note">Les oreilles définissent le type de bordure de cet objet sur « Peint ». Sans oreilles, il suit de nouveau le réglage du traitement.</string>
+
+    <string name="drop_files_hint">Déposez des fichiers pour les ouvrir</string>
+
+    <!-- Pourquoi l’aperçu G-code est vide -->
+    <string name="preview_not_shown">Aperçu non affiché</string>
+    <string name="preview_too_large">Cette plaque contient trop de déplacements pour l’aperçu 3D (plus de 2 Go de trajectoires d’outil). Le G-code est complet : vous pouvez l’enregistrer et l’imprimer. Pour obtenir un aperçu, utilisez une hauteur de couche plus grande ou moins de remplissage, ou répartissez les objets sur davantage de plaques.</string>
+    <string name="preview_missing">Les fichiers d’aperçu ont disparu, par exemple parce qu’Android a vidé le cache de l’application. Découpez la plaque de nouveau.</string>
+    <string name="preview_no_memory">Mémoire disponible insuffisante pour l’aperçu. Fermez d’autres applications, puis découpez la plaque de nouveau.</string>
+    <string name="preview_unreadable">Impossible de lire les fichiers d’aperçu. Découpez la plaque de nouveau.</string>
+
+    <!-- Ignorer un objet d’une impression Klipper en cours -->
+    <string name="skip_object">Ignorer l’objet</string>
+    <string name="skip_object_hint">Touchez l’objet qui a échoué. L’imprimante l’ignore et imprime les autres.</string>
+    <string name="skip_object_last">Il ne reste qu’un seul objet. Pour l’arrêter, annulez l’impression.</string>
+    <string name="skip_object_confirm">Voulez-vous vraiment ignorer « %1$s » pour le reste de cette impression ? Cette action est irréversible.</string>
+    <string name="skip_object_center">Centre : X %1$s, Y %2$s</string>
+    <string name="skip_object_current">En cours d’impression</string>
+    <string name="skip_object_skipped">Ignoré</string>
+    <string name="skip_object_bad_name">Impossible de l’ignorer d’ici : son nom contient un caractère que Klipper ne peut pas lire dans une commande.</string>
 </resources>

@@ -764,7 +764,8 @@
     <string name="slicing_stuck_text">Das Slicen steckt in einem langen Schritt eines sehr dichten Modells fest und stoppt erst an dessen Ende – das kann Minuten dauern. Du kannst warten oder die App neu starten: Dein Projekt wird vom letzten Speicherstand wieder geöffnet (einige Änderungen kurz vor Beginn des Slicens gehen möglicherweise verloren).</string>
     <string name="slicing_stuck_restart">App neu starten</string>
     <string name="slicing_interrupted">Das Slicen wurde unterbrochen. Tippe auf „Slicen“, um erneut zu starten.</string>
-    <string name="slicing_interrupted_memory">Das Slicen wurde unterbrochen: Dem Gerät ist der Speicher ausgegangen. Tippe auf „Slicen“, um erneut zu starten.</string>
+    <string name="slicing_interrupted_memory">Das Slicen wurde unterbrochen: Dem Gerät ist der Speicher ausgegangen. Eine größere Schichthöhe, weniger Objekte auf der Platte oder das Schließen anderer Apps können helfen.</string>
+    <string name="closed_for_memory">Die App wurde geschlossen, weil dem Gerät der Speicher ausgegangen ist. Eine größere Schichthöhe, weniger Objekte auf der Platte oder das Schließen anderer Apps können helfen.</string>
     <string name="slicing">Slicen</string>
     <string name="smooth">Glätten</string>
     <string name="source_code">Quellcode</string>
@@ -857,6 +858,8 @@
     <string name="vol_negative">Negatives Volumen</string>
     <string name="vol_part">Teil</string>
     <string name="web_ui_url">Web-UI-Adresse (optional)</string>
+    <string name="bambuddy_url">Bambuddy-Adresse (optional)</string>
+    <string name="bambuddy_hint">Wenn du einen Bambuddy-Server betreibst, öffnet sich seine Seite im Tab „Gerät“.</string>
     <string name="width">Breite</string>
     <string name="y_axis">Y-Achse</string>
     <string name="web_ui_error">%s kann nicht geladen werden</string>
@@ -949,7 +952,6 @@
     <string name="backup_import">Sicherung wiederherstellen</string>
     <string name="backup_import_text">Ersetzt die aktuellen Einstellungen, Verbindungen und Benutzer-Profile; die App startet neu</string>
     <string name="backup_import_warning">Gib die Passphrase der Sicherung ein. Die aktuellen Einstellungen, Verbindungen, Benutzer-Profile und die Anmeldung werden ersetzt, und die App startet neu. Das geöffnete Projekt behält seine Einstellungswerte; sie werden dann möglicherweise als ungespeicherte Änderungen angezeigt.</string>
-    <string name="preview_not_loaded">Die Vorschau konnte nicht geladen werden; die Platte enthält möglicherweise zu viele Bewegungen, um sie anzuzeigen. Der G-Code ist vollständig.</string>
     <string name="backup_working">Sicherung…</string>
     <string name="backup_saved">Sicherung gespeichert</string>
     <string name="backup_passphrase_lost">Die Sicherung wurde nicht gespeichert: Die App wurde geschlossen, während die Dateiauswahl geöffnet war. Starte die Sicherung erneut.</string>
@@ -1382,6 +1384,7 @@
     <string name="lab_scale_hint">Die Größen werden beim Loslassen des Schiebereglers angewendet.</string>
     <string name="lab_show_plates">Plattenumschalter über der 3D-Ansicht anzeigen</string>
     <string name="lab_plate_hd">Detaillierte Platten: dunkle Platte mit der Betttyp-Beschriftung wie im Original (von unten durchscheinend)</string>
+    <string name="lab_plate_realistic">Realistische Platten: jeder Betttyp in seiner echten Farbe und Textur (erfordert detaillierte Platten)</string>
     <string name="scad_draft_preview">Entwurf während des Ziehens</string>
     <string name="scad_on_plate">Entwurf auf der Platte zeigen</string>
     <string name="scad_off_plate">Zurück zur Entwurfsansicht</string>
@@ -1747,4 +1750,18 @@
     <string name="brim_ears_not_used">Diese Brim-Ohren werden nicht gedruckt: Der Randtyp dieses Objekts ist nicht auf „Bemalt“ eingestellt.</string>
     <string name="brim_ears_use">Brim-Ohren drucken</string>
     <string name="brim_ears_type_note">Brim-Ohren setzen den Randtyp dieses Objekts auf „Bemalt“. Ohne sie folgt er wieder der Prozesseinstellung.</string>
+    <string name="drop_files_hint">Dateien hier ablegen, um sie zu öffnen.</string>
+    <string name="preview_not_shown">Vorschau nicht angezeigt</string>
+    <string name="preview_too_large">Diese Platte hat zu viele Bewegungen für die 3D-Vorschau (über 2 GB Werkzeugwege). Der G-Code ist vollständig: Du kannst ihn speichern und drucken. Für eine Vorschau kannst du eine größere Schichthöhe oder weniger Füllung verwenden oder die Objekte auf mehr Platten verteilen.</string>
+    <string name="preview_missing">Die Vorschaudateien sind verschwunden, etwa weil Android den App-Cache geleert hat. Die Platte erneut slicen.</string>
+    <string name="preview_no_memory">Für die Vorschau ist nicht genügend freier Speicher verfügbar. Andere Apps schließen und die Platte erneut slicen.</string>
+    <string name="preview_unreadable">Die Vorschaudateien konnten nicht gelesen werden. Die Platte erneut slicen.</string>
+    <string name="skip_object">Objekt überspringen</string>
+    <string name="skip_object_hint">Tippe auf das Objekt, das fehlgeschlagen ist. Der Drucker lässt es weg und druckt die anderen.</string>
+    <string name="skip_object_last">Es ist nur noch ein Objekt übrig. Um es zu stoppen, brich den Druck ab.</string>
+    <string name="skip_object_confirm">„%1$s“ für den Rest dieses Drucks wirklich überspringen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="skip_object_center">Mitte: X %1$s, Y %2$s</string>
+    <string name="skip_object_current">Wird gerade gedruckt</string>
+    <string name="skip_object_skipped">Übersprungen</string>
+    <string name="skip_object_bad_name">Kann von hier aus nicht übersprungen werden: Der Name enthält ein Zeichen, das Klipper in einem Befehl nicht lesen kann.</string>
 </resources>

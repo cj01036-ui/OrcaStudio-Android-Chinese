@@ -845,6 +845,8 @@
     <string name="vol_negative">負體積</string>
     <string name="vol_part">零件</string>
     <string name="web_ui_url">Web UI 位址（可選）</string>
+    <string name="bambuddy_url">Bambuddy 位址（可選）</string>
+    <string name="bambuddy_hint">如果你有在執行 Bambuddy 伺服器，其頁面會在“裝置”標籤頁中開啟。</string>
     <string name="width">寬度</string>
     <string name="y_axis">Y 軸</string>
     <string name="web_ui_error">無法載入 %s</string>
@@ -937,7 +939,6 @@
     <string name="backup_import">還原備份</string>
     <string name="backup_import_text">將替換目前的設定、連線和使用者預設；應用程式會重啟</string>
     <string name="backup_import_warning">輸入備份口令。目前的設定、連線、使用者預設和登入資訊將被替換，應用程式會重啟。開啟的專案會保留其設定值；這些值之後可能顯示為未儲存的更改。</string>
-    <string name="preview_not_loaded">無法載入預覽；此盤的移動指令可能過多，無法顯示。G-code 已完整生成。</string>
     <string name="backup_working">備份中…</string>
     <string name="backup_saved">備份已儲存</string>
     <string name="backup_passphrase_lost">備份未儲存：檔案選擇器開啟時應用程式已關閉。請重新開始備份。</string>
@@ -1355,6 +1356,7 @@
     <string name="lab_scale_hint">鬆開滑塊後尺寸生效。</string>
     <string name="lab_show_plates">在 3D 檢視上顯示盤切換器</string>
     <string name="lab_plate_hd">詳細列印板：帶有與上游相同的列印板型別字樣的深色列印板（從下方可透視）</string>
+    <string name="lab_plate_realistic">逼真列印板：每種列印板型別呈現實際顏色和紋理（需要詳細列印板）</string>
     <string name="scad_draft_preview">拖動時使用草圖預覽</string>
     <string name="scad_on_plate">在盤上顯示設計</string>
     <string name="scad_off_plate">返回設計檢視</string>
@@ -1707,7 +1709,8 @@
     <string name="project_opened">已開啟 %1$s</string>
     <string name="scale_to_mm">縮放到毫米</string>
     <string name="slicing_interrupted">切片已中斷。請再次點選“切片”重新開始。</string>
-    <string name="slicing_interrupted_memory">切片已中斷：裝置記憶體不足。請再次點選“切片”重新開始。</string>
+    <string name="slicing_interrupted_memory">切片已中斷：裝置記憶體不足。提高層高、減少盤上的物件，或關閉其他應用程式，可能會有幫助。</string>
+    <string name="closed_for_memory">應用程式已關閉，因為裝置記憶體不足。提高層高、減少盤上的物件，或關閉其他應用程式，可能會有幫助。</string>
     <string name="gcode_3mf_resliced">製作檔案期間，此盤被重新切片。請重試。</string>
     <string name="brim_ears">耳狀 Brim</string>
     <string name="fl_brim_ears">耳狀 Brim</string>
@@ -1725,4 +1728,18 @@
     <string name="brim_ears_not_used">這些耳狀 Brim 不會被列印：此物件的 Brim 類型未設為“繪製”。</string>
     <string name="brim_ears_use">列印耳狀 Brim</string>
     <string name="brim_ears_type_note">耳狀 Brim 會將此物件的 Brim 類型設為“繪製”。沒有耳狀 Brim 時，則會再次依照列印參數的設定。</string>
+    <string name="drop_files_hint">將檔案拖放到此處即可開啟</string>
+    <string name="preview_not_shown">未顯示預覽</string>
+    <string name="preview_too_large">此盤的移動指令過多，無法顯示 3D 預覽（工具路徑超過 2 GB）。G-code 已完整，可以儲存並列印。若要顯示預覽，請提高層高或降低填充率，或將物件拆分到更多盤上。</string>
+    <string name="preview_missing">預覽檔案已不存在，例如 Android 清除了應用程式快取。請重新切片此盤。</string>
+    <string name="preview_no_memory">可用記憶體不足，無法顯示預覽。請關閉其他應用程式，然後重新切片此盤。</string>
+    <string name="preview_unreadable">無法讀取預覽檔案。請重新切片此盤。</string>
+    <string name="skip_object">略過物件</string>
+    <string name="skip_object_hint">點按失敗的物件。印表機會略過它，並列印其餘物件。</string>
+    <string name="skip_object_last">只剩一個物件。若要停止它，請取消列印。</string>
+    <string name="skip_object_confirm">確定要在本次列印結束前略過“%1$s”嗎？此操作無法復原。</string>
+    <string name="skip_object_center">中心：X %1$s，Y %2$s</string>
+    <string name="skip_object_current">列印中</string>
+    <string name="skip_object_skipped">已略過</string>
+    <string name="skip_object_bad_name">無法從此處略過：名稱中含有 Klipper 無法在命令中讀取的字元。</string>
 </resources>
