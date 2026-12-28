@@ -8,19 +8,15 @@ Tags: [Opus] = hard native/math/design; untagged = Sonnet is fine. User 2026-10-
 - Blitz 9 leftovers, code: AppBackup.kt:39 `secure_settings` (user decision).
 - Blitz 10 leftovers: not device-checked: MakerLab exports, recentring when the printer changes while another tab is open, long prepare (> 10 s) dialog.
 - Blitz 11 leftovers (2026-12-21, r618), not checked: 3DFP profile import (needs the user's OK to tick the site's printer-damage liability box); Bambu / Orca Cloud sign-in (user's accounts); MCP over TCP (only port 8765 = the user's); web links on WSA (open the PC's browser); timer-started blob; long slice with the screen off (wake lock 5094bfd7).
-- Blitz 12 not covered (2026-12-22, r620, all four fixes PASS on WSA): multi-file picker import, tab underline after restoring a code design.
+- Blitz 12 not covered (2026-12-22, r620, all four fixes PASS on WSA): tab underline after restoring a code design.
 - ANR once on WSA after a very heavy Slice all (1.1 GB): GL thread in glGetShaderiv from onSurfaceCreated, main waiting on RenderThread; WSA GL stall inferred, not reproduced. Trace ~/orca-android-tools/plugintest/anr.txt (Claude, 2026-12-22, r620).
-- Blitz 12 leftovers: opening a project from Recent/Open asks "Open project?" at most, never mentions unsaved changes; a group Scale typo under 10000 % is still accepted (10150 -> 10000).
 - Blitz 9 leftovers, findings: G lead (draw 12 of 20 box triangles while moving) needs a look comparison on the phone. The N and Q fixes landed in blitz 11; device checks are in PLAN-BLITZ-11.
 - Blitz 9 user decisions: branches b9-p (slicing speed), b9-r (rebuild mesh), b9-y (WIP); should Stop calibration bring the old project back (the next auto-save overwrites the kept session)?
 - Models tab, Thangs + Cults3D (added in 5faa795f, blitz 10): real sign-in and download on each site not confirmed in the log.
 - (user 2026-12-13: not urgent) Bed model look round 2: make it look like the real printer (per-vendor body/plate colours, Bambu bbl-3dp-logo.svg on the bed front, PEI-like plate texture by bed type). Vendors ship bed_texture files (bbl-3dp-logo.svg, Prusa mk4.svg/mk4s.svg/coreone.svg, ~40 others in src-orca/resources/profiles/<vendor>/). Debug knob committed: debug builds read filesDir/bedlook.txt "r g b contrast rim alpha" (Viewport.kt, PlateRenderer.bedLook, Shaders BEDMODEL_FS). Round 1 A-G flat colours all MEH (ANSWERS 62). r601 renders aligned but faint.
 - (user 2026-12-13) Every listed printer bed: blitz 7 B1 (draw exclude hatched + clip grid/plate to round beds, 638d8aeb) + B2 (arrange avoids exclude bbox, 99c09056) landed 2026-12-15, native parts compiled only by CI. OPEN: WSA VD shots DeltaMaker 2 / Kobra 3 / P1P (hatch 4 mm + grey are guesses); plateAt/plateInView/frame still use the bbox; per-extruder regions + per-rect split in arrange (R plausible over-block). "HD" plate scrape: not now (user 2026-12-13). History: archive "blitz 7".
 - (2026-12-08, B2) MultiSelect/MenuTree `object.details` route untested on a layout that shows it. (Menu beside the popup: done, PrepareOverlay.kt:535.)
-- Group Scale % field seen only in unit tests (bulk filament Shift/Ctrl+click device-checked blitz 6 D, 2026-12-14).
-- Muse readers (meshopt, 3DS, DAE, FBX) and quantized glTF: wire in only what Muse delivered.
 - Device run of the T-044 review fix (left over from batch 4).
-- Release smoke: `~/orca-android-tools/smoke-rel.sh` = smoke.sh for the release package (root prefs edit, import via the app's own file provider `content://<pkg>.files/out/`); fold it into smoke.sh as a PKG option.
 
 ## Core, waits on the UI direction
 - [Opus] Sculpt + symmetry: the gate feature (SIGNOFF S-05).
@@ -33,7 +29,6 @@ Tags: [Opus] = hard native/math/design; untagged = Sonnet is fine. User 2026-10-
 - One line: see SIGNOFF S-15 (Device tab controls, paint depth print, fan hold, Extrude F150, G6/G7 checks, Sync swatch, 3MF in desktop Orca).
 
 ## Needs a user decision
-- Rename + new repo (NOT locked, LOW): user leans OrcaMesh; Discussions #17269 0 replies (2026-11-04). Open: name, history vs snapshot, app ID, launcher icon colour. Detail: archive "2026-11-04 Rename backlog detail".
 - Mouse right-click fallback (r463+): which device showed the problem? Drop if no answer.
 - Paint guard plane misbehaves, no repro (user 2026-10-25): hide the tool if no repro by the next sign-off.
 - MCP token-efficiency build rule (NOTES-mcp-token-efficiency.md): proposed 2026-10-27, not adopted.
@@ -51,30 +46,44 @@ Tags: [Opus] = hard native/math/design; untagged = Sonnet is fine. User 2026-10-
 - Real keyboard Ctrl+1 = system hotkey; inactive-plate double tap re-frames (fine); badges ~23 dp at plate zoom; HMS texts fetched at runtime; Flatpak, upstream bump, obn follow-ups: archive.
 - Audit-phase items (no action here): Handy/MakerWorld study, Chromebook Play listing, colour icon set, mobilecad takeaways, Draco decoder (not started), VR/Quest input (VR agent backlog).
 - smoke.sh step 8 failed once of 3 on 5bcef51 (first run after a fresh debug install: no MCP reply after the restart, 193 s); watch for a repeat (Claude, 2026-11-12).
-- Move docs/handoff to a private repo before T-038 (user answer 4; push allowed before that, user 2026-11-12).
+- docs/handoff stays public (decided 2026-12-23, replaces the plan to move it to a private repo): useful to contributors and their agents. Write notes for strangers: decision + reason, no personal quotes, no unannounced plans.
 - History holds a LAN address in old commit cf75a81 (HANDOFF.md, now in main via PR #84); rewrite needs a force-push of main: user decides (told 2026-11-12). Also: check PR checks before `gh pr merge`.
 - smoke.sh `plate_undo` flaked once in 4 runs on 2026-11-12 (2 objects, want 1; Ctrl+Z loop with 1.5 s sleeps); not seen by the coordinator. Check the step timing if it recurs. Claude, T-022 build.
 
 ## Blitz 2026-12-03 leftovers
-- (FIXED blitz 2, source-checked) Push/pull: after an arrow drag the label stays at "+10.5 mm" instead of 0.0 (render/PlateView.kt ~740 `faceD = faceArrow?.d ?: 0f`); seen D2 WSA VD.
-- Unchecked on a device: A1 nearest-free-spot (centre taken), on-screen Duplicate button, A4b wrap of a mid-origin raw mesh (no "below the bed"), close() flush dialog, T-005 Cancel during a huge slice's preview, Assemble "Update on plate" button's own effect.
-- (L1: already enabled=false on every button; closed) Undo/Redo dimmed look is visual only: set enabled=false for accessibility.
-- `~/orca-android-tools/smoke.sh` (PKG option) + `smoke-rel.sh` (wrapper) are untracked in the tools repo; smoke-rel not run on r575.
+- Unchecked on a device: A4b wrap of a mid-origin raw mesh (no "below the bed"), T-005 Cancel during a huge slice's preview, Assemble "Update on plate" button's own effect.
 
 ## Blitz 2 (2026-12-04) leftovers
 - Feature levels: `setFeatureLevel` drop branch (AppViewModel.kt:597-606) is unreachable from the UI: the picker lives on More, and `setScreen` (AppViewModel.kt:126-129) already closes rooms and tools. Keep it as a guard; not JVM-reachable (AppViewModel needs Robolectric; blitz 5 K5), pure rule covered by FeatureLevelTest.
-- Feature levels, user call: View > Bounding box shows at Simple because it is on by default and on-toggles stay visible (D3 finding 11). Options: bounding box default off at Simple, or an exception for it.
 - Test gotcha: `pm clear` on the debug app revokes POST_NOTIFICATIONS; the permission dialog lands on the hidden VD and `orca-vd.sh start` fails "not resumed". `pm grant` first.
 
 ## Blitz 3/4 (2026-12-10) leftovers
 - Patch 0011 (C1 hardening, optional): extra Clipper2 polls per NOTES-c1-patch0011.md; C1 itself PASSES on r607 (Cancel <=6 s, Claude 2026-12-15). Only if a cancel tail shows again.
 - H2 face-pick outline not device-checked (Compose overlay invisible to shots/tree).
-- DONE 2026-12-13 f39e7825 (source-checked, JVM 544/0): sketch_set / setPath / same-mode setRevolve keep a resized sketch's scale; a real revolve switch or path change fits 1:1 (box meaning changes). Call-site conditions not unit-tested; not device-checked.
 - D8 not done: OpenSCAD code-field typing on the VD, Measure ring-to-ring (finger fix f5b98862 blitz 7 K, JVM-tested, device-untested; side effect: finger must tap a ring point before dragging it), bad-session bar (needs a corrupt file), close() flush dialog (needs a slow render).
 - Tools repo commits 1074a33..fb76c30 not pushed.
 
 ## Blitz 16 (2026-12-22) leftovers
-- User call: on a TV a number field opens the on-screen keyboard as soon as it gets focus, and the D-pad needs one Back per field. Option: open the keyboard only on OK.
-- Not device-checked: D-pad on the object details page, the prime tower X / Y dialog, a number field next to a fully hidden row; whether `rowKeys` (ScrollFocus.kt) is needed with the keyboard closed.
-- `scrollingFocus` is only on the Prepare panel. Same scroll pattern, unchecked: PreviewPanel, DeviceScreen, ScadEditor, ShapeBuilder, ToolPanel, PaintShop, PrepareOverlay, MenuLevel, ToolCard.
+- TV number fields open the on-screen keyboard only on OK (544ebbfc, checked on a TV r631, NOTES-b16-dev.md). Left: its Done key closing the keyboard needs the TV screen on (ask first). Other text fields still open it on focus.
+- Not device-checked: whether `rowKeys` (ScrollFocus.kt) is needed with the keyboard closed.
 - Known limits: an AI client's disconnect during a confirmation is not detected; arrange ignores filament Z shrinkage; the McpTools / FileController wiring has no unit test. Round-bed tower checked on a substitute round bed only.
+
+## Blitz 17/18 (2026-12-23) leftovers
+- Not run on a device: share a 3MF with "Don't keep activities" on; ACTION_SEND_MULTIPLE; rotate the device with a sweep path open; Align in a focus room is not reachable (one copy).
+- Not run from blitz 17: Home during the update install prompt, relaunch from Recents, crash record filter; touch checks for the render fixes; print notification; plugin page.
+- Net fixes never tried on real printers (port 322 camera, signed prints, Moonraker 7125 probe, Duet cancel). A not confirmed command makes polls wait up to 20 s, a slow Duet pause up to 3 min; a cancelled upload can leave a partial file on the printer.
+- The Device tab and the print monitor follow one printer at a time.
+- Backup restore merges presets but replaces the preferences completely. The open session keeps its own newer preset values as unsaved edits after a restore.
+- MCP: batch requests of 2025-03-26 clients are not supported.
+- A 180 mm cube at 0.1 mm with 40 % gyroid still needs too much memory. Patches 0011-0014 cut a move from 96 to 68 B (peak 6.6 GB on a 120 mm cube at 0.08 mm, about a third less); more needs streamed `moves`.
+- ObnBridge cancel flag: not reachable today.
+- Decision: a group's position axis that follows a slider, when one of its shapes grows by another slider: unlink the axis, change the slider, or leave as is (now: as is, GroupPickTest).
+- Fixed, unverified on a device: Orca Cloud sign-in policy links (1cc85c06), Bambu sign-in new-window links (c8256340). Both open the browser.
+- ShapeBuilder: the D-pad moves shapes, so it cannot reach the panel. Decide whether it should.
+- Multi-select Details opened by a touch long press: the 3D view keeps focus, so D-pad arrows still move the objects.
+## Blitz 19 (2026-12-23) leftovers
+- Fixed, needs a real send or print: G-code save during a send, a slice ending during a send, a window reopened during a print.
+- Fixed, needs a printer: two printers with a web page, camera and polling stopping in the background, the closed printer message after a Wi-Fi gap, the error of a refused command, status kept 15 s after a missed poll, address rules in the Connection dialog.
+- Fixed, not run on a device: Save and Share twice in a row (own files), the message for a preview over 2 GB.
+- Connection dialog: Save is disabled while the IP is empty. Left on purpose: enabling Save alone only leads to "not connected"; a cloud-only connection needs its own path and a printer with an account to test it.
+- `answerAlert` may act on a status up to 15 s old.

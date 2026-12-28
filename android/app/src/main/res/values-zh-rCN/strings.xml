@@ -919,7 +919,7 @@
     <string name="backup_export_warning">备份中包含打印机访问码、Bambu Cloud 和 Orca Cloud 登录信息以及切片器证书。备份使用此口令加密；没有口令将无法打开文件，忘记口令后也无法找回。请妥善保管文件，勿向他人泄露。</string>
     <string name="backup_import">恢复备份</string>
     <string name="backup_import_text">将替换当前的设置、连接和用户预设；应用会重启</string>
-    <string name="backup_import_warning">输入备份口令。当前的设置、连接、用户预设和登录信息将被替换，应用会重启。</string>
+    <string name="backup_import_warning">输入备份口令。当前的设置、连接、用户预设和登录信息将被替换，应用会重启。当前打开的项目会保留其设置值；之后这些值可能显示为未保存的更改。</string>
     <string name="backup_working">备份中…</string>
     <string name="backup_saved">备份已保存</string>
     <string name="passphrase">口令</string>
@@ -1608,7 +1608,7 @@
         <item quantity="other">发现 %1$d 个问题。</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="other">%1$d 条开放边（网格有孔洞，可尝试修复）</item>
+        <item quantity="other">%1$d 条开放边（存在孔洞；修复只对重复点造成的孔洞有效）</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="other">%1$d 个零面积面（修复功能会移除它们）</item>
@@ -1683,4 +1683,23 @@
     <string name="scale_to_mm">缩放到毫米</string>
     <string name="slicing_interrupted">切片已中断。请再次点击“切片”重新开始。</string>
     <string name="slicing_interrupted_memory">切片已中断：设备内存不足。请再次点击“切片”重新开始。</string>
+    <string name="backup_passphrase_lost">备份未保存：文件选择器打开期间应用被关闭。请重新开始备份。</string>
+    <string name="bambu_account_no_loopback">无法在此设备上启动浏览器登录。请重试，或使用邮箱和密码登录。如果账号尚未设置密码，请先在 Bambu 网站设置密码。</string>
+    <string name="bambu_account_no_browser">找不到可用于此次登录的网页浏览器。请安装一个，或使用邮箱和密码登录。</string>
+    <string name="bambu_account_browser_timeout">浏览器登录耗时过长，已停止。请再次按此按钮重试。</string>
+    <string name="bambu_browser_done">已收到登录信息</string>
+    <string name="bambu_browser_done_text">返回 OrcaStudio-Android 完成登录。</string>
+    <string name="bambu_browser_failed">登录未完成</string>
+    <string name="bambu_browser_failed_text">返回 OrcaStudio-Android 后重试。</string>
+    <string name="bambu_browser_return">返回 OrcaStudio-Android</string>
+    <string name="camera_liveview_off">打印机上的实时查看已关闭。请在打印机的网络设置中开启“LAN Only Liveview”，然后按“开始”。</string>
+    <string name="monitor_action_failed">%1$s 失败：%2$s</string>
+    <string name="monitor_action_unsupported">此打印机不支持 %1$s</string>
+    <string name="monitor_no_connection">未连接</string>
+    <string name="preview_not_loaded">无法加载预览；此盘的移动指令可能过多，无法显示。G-code 已完整生成。</string>
+    <string name="print_printer_changed">打印机已更改，因此未开始打印。</string>
+    <string name="printer_command_unconfirmed">打印机尚未确认此命令。请先在打印机上检查命令是否生效，然后再重试。</string>
+    <string name="send_cancelled">已取消发送</string>
+    <string name="shape_scale_limits">缩放未更改：有效范围为 1 至 10000（百分比）。</string>
+    <string name="update_no_checksum">发布版 r%1$d 的 APK 没有 SHA-256 校验值（SHA256SUMS.txt），因此无法验证，也未安装。之后有新的发布版时仍会照常提示。</string>
 </resources>

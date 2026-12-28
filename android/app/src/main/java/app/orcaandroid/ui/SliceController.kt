@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,6 +22,31 @@ import kotlinx.coroutines.withContext
  */
 internal fun sliceStep(percent: Int, text: String, platesLeft: Boolean, preparing: String): SliceProgress =
     if (platesLeft && percent >= 100) SliceProgress(0, preparing) else SliceProgress(percent, text)
+
+/** The presets and edits a slice depends on. An emptied edit list equals a missing one, and the AMS tray a slot came from does not matter. */
+internal fun DeviceState.sliceSettings(): List<Any?> =
+    listOf(printer, print, overrides.filterValues { it.isNotEmpty() }, filaments.map { Triple(it.preset, it.color, it.overrides) })
+
+internal enum class SliceEnd { SHOW, DROP, AGAIN, GIVE_UP }
+
+/**
+ * What to do with a finished slice. With a preset or setting [changed] meanwhile it has the old settings: one the user
+ * waits for runs again, up to [MAX_SLICE_RUNS] in all, then says so; a background one starts again by itself.
+ */
+internal fun sliceEnd(changed: Boolean, waited: Boolean, cancelled: Boolean, runs: Int): SliceEnd = when {
+    !changed -> SliceEnd.SHOW
+    !waited || cancelled -> SliceEnd.DROP
+    runs < MAX_SLICE_RUNS -> SliceEnd.AGAIN
+    else -> SliceEnd.GIVE_UP
+}
+
+internal const val MAX_SLICE_RUNS = 3
+
+/** A plate's last successful slice, for the delta badge; [objects]: the names of what was on it. */
+internal data class SliceSummary(val project: String?, val objects: Set<String>, val seconds: Double, val grams: Double) {
+    /** Whether [other] is a slice of the same work: plate numbers shift with a delete, and unsaved projects have no name. */
+    fun comparable(other: SliceSummary) = project == other.project && objects.any { it in other.objects }
+}
 
 /** Slicing with progress, the preview state and viewing external G-code files. */
 class SliceController(private val store: Store, private val presets: PresetController) {
@@ -48,6 +74,8 @@ class SliceController(private val store: Store, private val presets: PresetContr
         autoJob?.join()
         // Cancel tapped while Slice all waited here.
         if (batch && userCancelled) return@launch
+        // A second tap that waited here too: the first one's slice is running.
+        if (store.value.slicing.isSlicing) return@launch
         runSlice(plate, background = false)
     }
 
@@ -60,6 +88,8 @@ class SliceController(private val store: Store, private val presets: PresetContr
     /** Turns the running background slice into one the user waits for: progress panel, notification, Preview at the end. */
     private fun promote(): Boolean {
         engine.keepSlice()
+        // Before the slice counts as waited for: its next progress step would take an older slice's Cancel as its own.
+        if (!batch) userCancelled = false
         var promoted = false
         var current: SliceStatus.Running? = null
         store.update { s ->
@@ -67,7 +97,6 @@ class SliceController(private val store: Store, private val presets: PresetContr
             if (r == null || !r.background) s else { promoted = true; current = r; s.copy(slicing = s.slicing.copy(slice = r.copy(background = false), sliceError = null)) }
         }
         if (promoted) {
-            if (!batch) userCancelled = false
             // Before the service starts: it stops itself when the first value it sees is null.
             progress.value = step(current?.plate ?: 0, current?.percent ?: 0, current?.text ?: store.str(R.string.preparing))
             runCatching { SliceService.start(store.app) }
@@ -87,7 +116,8 @@ class SliceController(private val store: Store, private val presets: PresetContr
         parseJobs.remove(plate)?.cancel()
         if (!background && !batch) userCancelled = false
         val preparing = store.str(R.string.preparing)
-        store.update { it.copy(slicing = it.slicing.copy(slice = SliceStatus.Running(plate, 0, preparing, background), sliceError = if (background) it.slicing.sliceError else null,
+        // The plate's old result goes: this slice writes over its files, also when it fails or is cancelled.
+        store.update { it.copy(slicing = it.slicing.copy(results = it.slicing.results - plate, slice = SliceStatus.Running(plate, 0, preparing, background), sliceError = if (background) it.slicing.sliceError else null,
             fitIssue = if (background) it.slicing.fitIssue else null)) }
         if (!background) {
             progress.value = SliceProgress(0, preparing)
@@ -97,20 +127,43 @@ class SliceController(private val store: Store, private val presets: PresetContr
         val key = editKey(store.value, plate)
         try {
             beforeSlice?.invoke(background)
-            presets.syncSelection()
-            val result = engine.slice(plate, background) { percent, text ->
-                val (p, t) = step(plate, percent, text)
-                // Keeps the flag a promote() may have cleared meanwhile.
-                store.update { s -> s.copy(slicing = s.slicing.copy(slice = SliceStatus.Running(plate, p, t, (s.slicing.slice as? SliceStatus.Running)?.background ?: background))) }
-                if (store.value.slicing.isSlicing) progress.value = SliceProgress(p, t)
+            var runs = 0
+            var result: SliceResult
+            while (true) {
+                val sliced = store.value.device.sliceSettings()
+                presets.syncSelection()
+                // Cancel tapped while preparing: the native slice clears a cancel from before its start, so it must not start.
+                if (userCancelled && store.value.slicing.isSlicing) return
+                // A repeated run is always one the user waits for.
+                result = engine.slice(plate, background && runs == 0) { percent, text ->
+                    if (userCancelled && store.value.slicing.isSlicing) engine.cancel()
+                    val (p, t) = step(plate, percent, text)
+                    // Keeps the flag a promote() may have cleared meanwhile.
+                    store.update { s -> s.copy(slicing = s.slicing.copy(slice = SliceStatus.Running(plate, p, t, (s.slicing.slice as? SliceStatus.Running)?.background ?: background))) }
+                    if (store.value.slicing.isSlicing) progress.value = SliceProgress(p, t)
+                }
+                runs++
+                when (sliceEnd(store.value.device.sliceSettings() != sliced, store.value.slicing.isSlicing, userCancelled, runs)) {
+                    SliceEnd.SHOW -> break
+                    SliceEnd.DROP -> return
+                    SliceEnd.AGAIN -> {
+                        store.update { it.copy(slicing = it.slicing.copy(slice = SliceStatus.Running(plate, 0, preparing))) }
+                        progress.value = SliceProgress(0, preparing)
+                    }
+                    // As a slice error, so Slice all stops here too.
+                    SliceEnd.GIVE_UP -> {
+                        store.update { it.copy(slicing = it.slicing.copy(sliceError = plate to store.str(R.string.slicing_interrupted))) }
+                        return
+                    }
+                }
             }
             val waited = store.value.slicing.isSlicing
-            val before = lastSlices[plate]?.takeIf { it.project == key.project }
-            lastSlices[plate] = SliceSummary(key.project, result.printTimeSeconds, result.filamentGrams)
+            val summary = SliceSummary(key.project, key.scene.objectsOn(plate).map { it.name }.toSet(), result.printTimeSeconds, result.filamentGrams)
+            val before = lastSlices.put(plate, summary)?.takeIf(summary::comparable)
             val delta = before?.let { SliceDelta(plate, result.printTimeSeconds - it.seconds, result.filamentGrams - it.grams) }
             store.update {
                 val shown = if (waited) it.copy(
-                    slicing = it.slicing.copy(previewPlate = plate, external = null, preview = it.slicing.preview.showingAll(result.layers.lastIndex)), device = it.device.copy(upload = null),
+                    slicing = it.slicing.copy(previewPlate = plate, external = null, preview = it.slicing.preview.showingAll(result.layers.lastIndex)), device = it.device.copy(upload = it.device.upload as? UploadState.Running),
                     chrome = it.chrome.copy(screen = Screen.PREVIEW))
                 // In the background the preview only follows when nobody is looking at another plate's.
                 else if (it.chrome.screen != Screen.PREVIEW || it.slicing.previewPlate == plate) it.copy(slicing = it.slicing.copy(previewPlate = plate,
@@ -138,6 +191,9 @@ class SliceController(private val store: Store, private val presets: PresetContr
             if (!userCancelled) store.checkFit()
         } finally {
             store.sliceMarker.clear()
+            // A slice the user cancelled stays cancelled: without this the background slice starts it again at once.
+            // The background slice takes the active plate, which in Slice all can be another one than the cancelled.
+            if (userCancelled && store.value.slicing.isSlicing) failedKey = editKey(store.value, if (batch) store.value.workspace.activePlate else plate)
             // Slice all keeps it until its last plate: null stops the service, which may not start again from the background.
             if (!batch) progress.value = null
             store.update { it.copy(slicing = it.slicing.copy(slice = SliceStatus.Idle), chrome = it.chrome.copy(engineStuck = false)) }
@@ -159,12 +215,10 @@ class SliceController(private val store: Store, private val presets: PresetContr
 
     private fun editKey(s: UiState, plate: Int) = EditKey(plate, s.workspace.scene, s.device.printer, s.device.print, s.device.filaments, s.device.overrides, s.workspace.projectName)
 
-    private data class SliceSummary(val project: String?, val seconds: Double, val grams: Double)
-
     /** Each plate's last successful slice, for the delta badge. */
     private val lastSlices = mutableMapOf<Int, SliceSummary>()
 
-    /** The edit state a background slice failed on; not retried until it changes. */
+    /** The edit state a background slice failed on or the user cancelled; not sliced in the background until it changes. */
     @Volatile private var failedKey: EditKey? = null
 
     private var autoJob: Job? = null
@@ -186,7 +240,7 @@ class SliceController(private val store: Store, private val presets: PresetContr
             if (!onPreview) delay(IDLE_MS)
             if (power?.isPowerSaveMode == true) return@collectLatest
             val s = store.value
-            if (s.slicing.slice != SliceStatus.Idle || s.chrome.busy != null || editKey(s, s.workspace.activePlate) != key) return@collectLatest
+            if (s.slicing.slice != SliceStatus.Idle || s.chrome.busy != null || editKey(s, s.workspace.activePlate) != key || key == failedKey) return@collectLatest
             // Marked running at once, so a Slice tap from here on finds it; its own job, so a plate switch doesn't throw away
             // a slice that is still valid.
             store.update { it.copy(slicing = it.slicing.copy(slice = SliceStatus.Running(key.plate, 0, store.str(R.string.preparing), background = true))) }
@@ -205,20 +259,35 @@ class SliceController(private val store: Store, private val presets: PresetContr
         const val CANCELLED = "Slicing cancelled"
     }
 
-    /** Slices every non-empty plate one after the other, stopping at the first error. */
+    /** Slices every non-empty plate that has no current result, one after the other, stopping at the first error. With nothing left to slice it shows the Preview. */
     fun sliceAll() = store.launch {
         if (batch) return@launch
         batch = true
-        userCancelled = false
         try {
+            // A slice the user already waits for ends first: while it runs, slice() refuses every plate.
+            if (store.value.slicing.isSlicing) {
+                store.state.first { !it.slicing.isSlicing }
+                if (userCancelled) return@launch
+            }
+            userCancelled = false
+            var sliced = false
             for (p in store.value.workspace.scene.plates.indices) {
                 if (store.value.workspace.scene.objectsOn(p).isEmpty()) continue
+                // Asked per plate: an edit made meanwhile drops the results it touches. The system may have cleared the cache.
+                if (store.value.slicing.results[p]?.let { File(it.gcodeFile).exists() } == true) continue
+                sliced = true
                 slice(p).join()
                 if (store.value.chrome.error != null || store.value.slicing.sliceError != null || userCancelled) break
             }
+            if (!sliced) {
+                val s = store.value
+                val plate = if (s.chrome.screen == Screen.PREVIEW) s.slicing.previewPlate else s.workspace.activePlate
+                (if (plate in s.slicing.results) plate else s.slicing.results.keys.minOrNull())?.let(::showPreview)
+            }
         } finally {
+            // Cancelled between two plates: the background slice stays off too, as after a cancel during one.
+            if (userCancelled) failedKey = editKey(store.value, store.value.workspace.activePlate)
             batch = false
-            // A slice that was already running when Slice all was tapped clears it itself.
             if (!store.value.slicing.isSlicing) progress.value = null
         }
     }
@@ -237,10 +306,18 @@ class SliceController(private val store: Store, private val presets: PresetContr
 
     /** Shows an existing G-code file in the preview. */
     suspend fun viewGcodeFile(file: File) {
+        // A background slice ends first: marked as running below, its pre-emption would show as a failed slice.
+        // Repeated: a cancel that comes before the native slice has started does nothing (Engine.slice).
+        while ((store.value.slicing.slice as? SliceStatus.Running)?.background == true) {
+            engine.cancel()
+            delay(100)
+        }
         store.update { it.copy(slicing = it.slicing.copy(slice = SliceStatus.Running(-1, 0, store.str(R.string.reading_gcode)))) }
         try {
             val result = engine.viewGcode(file.path) { p, t -> store.update { it.copy(slicing = it.slicing.copy(slice = SliceStatus.Running(-1, p, t))) } }
             store.update { it.copy(slicing = it.slicing.copy(external = result, preview = it.slicing.preview.showingAll(result.layers.lastIndex)), chrome = it.chrome.copy(screen = Screen.PREVIEW)) }
+        } catch (e: Exception) {
+            if (e.message != CANCELLED) throw e
         } finally {
             store.update { it.copy(slicing = it.slicing.copy(slice = SliceStatus.Idle)) }
         }

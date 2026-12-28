@@ -39,6 +39,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.orcaandroid.core.SliceResult
 import app.orcaandroid.core.ViewDefaults
 import app.orcaandroid.core.Vec3
+import app.orcaandroid.core.plateBox
 import app.orcaandroid.render.CutPlane
 import app.orcaandroid.render.DragSnap
 import app.orcaandroid.render.FilamentMaterial
@@ -349,6 +350,8 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
                         if (done && d != null && d != vm.shapes.facePick.value?.op?.d?.toFloat()) vm.shapes.pushPicked(d.toDouble())
                     }
                     override fun onTowerMoved(plate: Int, dx: Float, dy: Float) {
+                        // Back where it was (or along a locked axis): no undo step, and an automatic place stays automatic.
+                        if (dx == 0f && dy == 0f) { v.onGl { dragOffset = floatArrayOf(0f, 0f, 0f) }; return }
                         val t = vm.state.value.workspace.scene.plates.getOrNull(plate)?.tower ?: return
                         val gen = holdPreview(v, BUILD_RENDER_WAIT)
                         // The engine keeps the position on the bed, so a drop past the edge stops at it.
@@ -899,6 +902,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
     LaunchedEffect(v, result?.previewDir, result?.gcodeFile) {
         val data = result?.let { withContext(Dispatchers.IO) { PreviewData.load(it.previewDir) } }
         preview = data
+        if (result != null && data == null) vm.toast(v.context.getString(app.orcaandroid.R.string.preview_not_loaded))
         v.onGl { setPreview(data) }
     }
     // The other sliced plates stay on screen next to the selected one (whole; the layer sliders drive the selected plate).
@@ -908,7 +912,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
         val list = extraKey.mapNotNull { (plate, dir, gcode) ->
             val r = state.slicing.results[plate] ?: return@mapNotNull null
             val data = extraCache["$dir|$gcode"]
-                ?: withContext(Dispatchers.IO) { runCatching { PreviewData.load(dir) }.getOrNull() }?.also { extraCache["$dir|$gcode"] = it }
+                ?: withContext(Dispatchers.IO) { PreviewData.load(dir) }?.also { extraCache["$dir|$gcode"] = it }
                 ?: return@mapNotNull null
             PreviewExtra(data, floatArrayOf(r.originX, r.originY), r.ranges[schemeKey(state.slicing.preview.scheme)] ?: (0f to 1f))
         }
@@ -996,7 +1000,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
         // A body drag sticks the selection's edges and middle to the other shapes' edges and middles.
         v.dragSnap = vm.shapes.buildSnapBoxes()
     }
-    LaunchedEffect(v, state.workspace.selection, state.workspace.multiSelection, scene, build != null) {
+    LaunchedEffect(v, state.workspace.selection, state.workspace.multiSelection, scene, build != null, setup?.bed) {
         if (build != null) return@LaunchedEffect
         val items = state.workspace.selectedItems
         val ids = FloatArray(items.size) { (items[it].obj * INSTANCE_ID_STRIDE + items[it].instance).toFloat() }
@@ -1015,7 +1019,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
             if (plate == null) null else {
                 val lo = Vec3(insts.minOf { it.min.x }, insts.minOf { it.min.y }, insts.minOf { it.min.z })
                 val hi = Vec3(insts.maxOf { it.min.x + it.size.x }, insts.maxOf { it.min.y + it.size.y }, insts.maxOf { it.min.z + it.size.z })
-                val bed = Vec3(plate.originX, plate.originY, 0f) to Vec3(plate.originX + scene.plateWidth, plate.originY + scene.plateDepth, 0f)
+                val bed = scene.plateBox(plate, setup?.bed)
                 val sel = items.map { it.obj to it.instance }.toSet()
                 val others = arrayListOf(bed)
                 scene.objects.forEachIndexed { o, obj -> obj.instances.forEachIndexed { i, inst ->

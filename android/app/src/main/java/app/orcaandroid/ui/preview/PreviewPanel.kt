@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import app.orcaandroid.ui.components.verticalFocusScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Code
@@ -84,6 +84,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.orcaandroid.ui.prepare.SliceRunning
 import app.orcaandroid.ui.prepare.Tip
 
 /** Extrusion role names as the desktop shows them, by ExtrusionRole value. */
@@ -103,20 +104,25 @@ private fun roleColor(role: Int): Color {
 @Composable
 fun PreviewPanel(state: UiState, vm: AppViewModel, wide: Boolean) {
     val result = state.slicing.shownResult
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize().verticalFocusScroll().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (result == null) {
-            Text(stringResource(if (state.workspace.scene.isEmpty) R.string.no_objects_hint else R.string.not_sliced), style = MaterialTheme.typography.bodyMedium)
+            val running = state.slicing.slice as? SliceStatus.Running
+            // Slicing (also a repeat after a setting changed meanwhile): the 3D view's Slice button shows this only on Prepare.
+            if (running?.background == false) SliceRunning(running, vm)
+            else Text(stringResource(if (state.workspace.scene.isEmpty) R.string.no_objects_hint else R.string.not_sliced), style = MaterialTheme.typography.bodyMedium)
             // G4: the background slice of this plate shows up here by itself; Slice makes it a normal one.
-            (state.slicing.slice as? SliceStatus.Running)?.takeIf { it.background && it.plate == state.slicing.previewPlate }?.let {
+            running?.takeIf { it.background && it.plate == state.slicing.previewPlate }?.let {
                 Text("${stringResource(R.string.auto_slicing)} ${it.percent} %", style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(progress = { it.percent / 100f }, modifier = Modifier.fillMaxWidth())
             }
-            if (!state.workspace.scene.isEmpty) Button(onClick = { vm.slicing.slice(state.slicing.previewPlate) }, enabled = !state.slicing.isSlicing) {
+            if (!state.workspace.scene.isEmpty && !state.slicing.isSlicing) Button(onClick = { vm.slicing.slice(state.slicing.previewPlate) }) {
                 Text(stringResource(R.string.slice_plate_n, state.slicing.previewPlate + 1))
             }
             OutlinedButton(onClick = { vm.setScreen(Screen.PREPARE) }) { Text(stringResource(R.string.tab_prepare)) }
             return@Column
         }
+        // Another plate is slicing (Slice all) while this one is open: its progress and Cancel.
+        (state.slicing.slice as? SliceStatus.Running)?.takeIf { !it.background }?.let { SliceRunning(it, vm) }
         Summary(state, vm, result)
         Actions(state, vm, result)
         if (state.slicing.preview.showGcode) GcodeView(state, result)
@@ -157,6 +163,7 @@ private fun Summary(state: UiState, vm: AppViewModel, r: SliceResult) {
 private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
+    var sharing by remember { mutableStateOf(false) }
     val saveGcode = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x.gcode")) { it?.let(vm.files::saveGcode) }
     val save3mf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("model/3mf")) { it?.let(vm.files::saveGcode3mf) }
     var menu by remember { mutableStateOf(false) }
@@ -181,7 +188,10 @@ private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
     state.device.amsPrompt?.let { AmsMappingDialog(it, vm) }
     state.device.mismatchPrompt?.let { MismatchDialog(it, vm) }
     when (upload) {
-        is UploadState.Running -> LinearProgressIndicator(progress = { upload.progress }, modifier = Modifier.fillMaxWidth())
+        is UploadState.Running -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LinearProgressIndicator(progress = { upload.progress }, modifier = Modifier.weight(1f))
+            TextButton(onClick = { vm.device.cancelUpload() }) { Text(stringResource(R.string.cancel)) }
+        }
         is UploadState.Done -> {
             Text(upload.message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
             // Like the site's slicer logger, which asks after each slice: log what was just sent.
@@ -191,17 +201,27 @@ private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { saveGcode.launch(vm.files.gcodeFileName()) }) { Icon(Icons.Default.Save, null); Text(" G-code") }
-        Tip(stringResource(R.string.share)) { IconButton(onClick = {
+        Tip(stringResource(R.string.share)) { IconButton(enabled = !sharing, onClick = {
             val name = vm.files.gcodeFileName()
+            // One at a time: each share empties the folder first.
+            sharing = true
             shareScope.launch {
                 // Receivers show the file's own name, so share a copy named like "Save G-code" would.
-                val exported = runCatching { vm.files.exportedGcode("File", name) }
-                    .onFailure { vm.showError(it.userMessage(context)) }.getOrNull() ?: return@launch
-                val file = withContext(Dispatchers.IO) {
-                    File(context.cacheDir, "out/share").let { dir ->
-                        dir.deleteRecursively(); dir.mkdirs()
-                        exported.copyTo(File(dir, name), overwrite = true)
+                val file = try {
+                    val exported = vm.files.exportedGcode("File", name) ?: return@launch
+                    withContext(Dispatchers.IO) {
+                        File(context.cacheDir, "out/share").let { dir ->
+                            dir.deleteRecursively(); dir.mkdirs()
+                            exported.copyTo(File(dir, name), overwrite = true)
+                        }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    vm.showError(e.userMessage(context))
+                    return@launch
+                } finally {
+                    sharing = false
                 }
                 val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)

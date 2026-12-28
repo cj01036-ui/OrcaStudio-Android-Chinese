@@ -88,8 +88,8 @@ object MeshReport {
         override fun partSummary(name: String, faces: String, shells: String, volume: String) =
             "$name: $faces, $shells, volume $volume mm3"
         override fun openEdges(n: Int) =
-            if (n == 1) "1 open edge (the mesh has holes; Repair may help)"
-            else "$n open edges (the mesh has holes; Repair may help)"
+            if (n == 1) "1 open edge (holes; Repair helps only where duplicate points cause them)"
+            else "$n open edges (holes; Repair helps only where duplicate points cause them)"
         override fun degenerateFaces(n: Int) =
             if (n == 1) "1 zero-area face (Repair removes it)"
             else "$n zero-area faces (Repair removes them)"

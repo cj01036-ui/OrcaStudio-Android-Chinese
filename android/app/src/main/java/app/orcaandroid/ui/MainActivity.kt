@@ -37,6 +37,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
 import app.orcaandroid.R
 import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.net.OrcaCloud
@@ -66,7 +67,12 @@ class MainActivity : ComponentActivity() {
         // OrcaSlicer catalog for the new configuration too.
         vm.refreshTranslator(resources.configuration.locales)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleIntent(intent)
+        // Reopened from Recents, Android hands over the old intent again: its file was imported (or its plate sliced) back then.
+        val fromRecents = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) handleIntent(intent)
+        // Shared files the last activity had not opened yet when Android ended it (the intent is not handled again).
+        savedInstanceState?.let { s -> vm.pendingFiles.lost(s.getString(PENDING_OWNER), s.getStringArrayList(PENDING_FILES)) }
+            ?.forEach { vm.openShared(it) }
         publishShortcuts()
         requestNotificationPermission()
         PlateView.onKey = ::viewKey
@@ -129,11 +135,24 @@ class MainActivity : ComponentActivity() {
         return super.dispatchGenericMotionEvent(ev)
     }
 
+    override fun onResume() {
+        super.onResume()
+        app.orcaandroid.update.UpdateManager.get(this).onAppResumed()
+    }
+
     /** Android may end the process any time after this; keep the state for the next start. */
     override fun onStop() {
         super.onStop()
         vm.scad.flushDraft()
         if (!isChangingConfigurations) vm.saveSession()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val pending = vm.pendingFiles.save()
+        if (pending.isEmpty()) return
+        outState.putString(PENDING_OWNER, vm.pendingFiles.owner)
+        outState.putStringArrayList(PENDING_FILES, ArrayList(pending))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -168,17 +187,19 @@ class MainActivity : ComponentActivity() {
         // Only content:// URIs are opened: a file:// or other scheme from another app could point at private files.
         val allowed = uris.filter { it.scheme == "content" }
         if (allowed.size < uris.size) android.widget.Toast.makeText(this, R.string.import_cannot_open, android.widget.Toast.LENGTH_LONG).show()
-        if (allowed.isNotEmpty()) lifecycleScope.launch {
-            vm.awaitReady()
-            vm.files.openModels(allowed)
-        }
+        if (allowed.isNotEmpty()) vm.openShared(PendingFiles.Batch(allowed.map { it.toString() }))
         when (intent.action) {
-            ACTION_IMPORT_DOWNLOADS -> importFromDownloads.launch(arrayOf("*/*"))
-            ACTION_SLICE -> lifecycleScope.launch {
+            // Some devices have no document picker.
+            ACTION_IMPORT_DOWNLOADS -> try {
+                importFromDownloads.launch(arrayOf("*/*"))
+            } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(this, R.string.import_cannot_open, android.widget.Toast.LENGTH_LONG).show()
+            }
+            ACTION_SLICE -> vm.viewModelScope.launch {
                 vm.awaitReady()
                 vm.slicing.slice()
             }
-            ACTION_OPEN_LAST -> lifecycleScope.launch {
+            ACTION_OPEN_LAST -> vm.viewModelScope.launch {
                 vm.awaitReady()
                 vm.state.value.chrome.recents.firstOrNull { it.isProject }?.let(vm.files::openRecent)
             }
@@ -217,6 +238,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SLICE = "app.orcaandroid.action.SLICE"
         const val ACTION_IMPORT_DOWNLOADS = "app.orcaandroid.action.IMPORT_DOWNLOADS"
         const val ACTION_OPEN_LAST = "app.orcaandroid.action.OPEN_LAST_PROJECT"
+        const val PENDING_FILES = "pendingFiles"
+        const val PENDING_OWNER = "pendingOwner"
         const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
     }
 
@@ -325,6 +348,8 @@ class MainActivity : ComponentActivity() {
         val any = s.workspace.selectedItems.isNotEmpty()
         val single = s.workspace.selection != null
         val step = if (event.isShiftPressed) 1f else 10f
+        // An arrow a focused panel or bar had no use for (its last row, its edge) must not move the objects unseen.
+        val nudges = any && (viewFocused || window.decorView.findFocus() == null)
         fun paint(kind: String, state: Int) = if (single) vm.scene.openPaint(kind, state) else null
         when (keyCode) {
             KeyEvent.KEYCODE_FORWARD_DEL, KeyEvent.KEYCODE_DEL -> if (any) vm.scene.deleteSelected() else return false
@@ -345,10 +370,10 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_S -> if (single) vm.scene.toggleResize() else return false
             KeyEvent.KEYCODE_R -> if (single) vm.scene.toggleRotate() else return false
             KeyEvent.KEYCODE_T -> vm.scene.openAddDialog("text")
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (any) vm.scene.nudge(-step, 0f) else return false
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (any) vm.scene.nudge(step, 0f) else return false
-            KeyEvent.KEYCODE_DPAD_UP -> if (any) vm.scene.nudge(0f, step) else return false
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (any) vm.scene.nudge(0f, -step) else return false
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (nudges) vm.scene.nudge(-step, 0f) else return false
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (nudges) vm.scene.nudge(step, 0f) else return false
+            KeyEvent.KEYCODE_DPAD_UP -> if (nudges) vm.scene.nudge(0f, step) else return false
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (nudges) vm.scene.nudge(0f, -step) else return false
             KeyEvent.KEYCODE_PAGE_UP -> if (single) vm.scene.rotateSelected(45f) else return false
             KeyEvent.KEYCODE_PAGE_DOWN -> if (single) vm.scene.rotateSelected(-45f) else return false
             KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_NUMPAD_ADD -> if (any) vm.scene.duplicate(1) else return false

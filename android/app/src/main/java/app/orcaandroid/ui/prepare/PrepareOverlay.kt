@@ -27,6 +27,7 @@ import app.orcaandroid.ui.components.ToolCardDefaults
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import app.orcaandroid.ui.components.verticalFocusScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Gesture
@@ -218,7 +219,7 @@ fun PrepareOverlay(state: UiState, vm: AppViewModel, view: PlateView?, wide: Boo
             val top = maxOf(bars + 12.dp, 60.dp + (if (state.workspace.calibration != null) 50.dp else 0.dp) + (if (state.showSelectionBanner) 50.dp else 0.dp))
             val scroll = rememberScrollState()
             Box(Modifier.align(Alignment.TopStart).padding(top = top, bottom = if (filmstrip) 64.dp else 0.dp)) {
-                Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.verticalFocusScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ViewButtons(state, vm, view, rail = true, undoRedo = state.room == null)
                     HorizontalDivider(Modifier.width(48.dp).padding(horizontal = 8.dp))
                     // The focus room has its own toolbar (RoomToolbar) in place of these.
@@ -947,15 +948,21 @@ private fun BoxScope.FloatingSlice(state: UiState, vm: AppViewModel, area: IntSi
     }
 }
 
+/** Progress and Cancel of a slice the user waits for. */
+@Composable
+internal fun SliceRunning(running: SliceStatus.Running, vm: AppViewModel) {
+    Text("${running.text} · ${running.percent} %", style = MaterialTheme.typography.bodySmall, maxLines = 2)
+    LinearProgressIndicator(progress = { running.percent / 100f }, modifier = Modifier.fillMaxWidth())
+    OutlinedButton(onClick = vm.slicing::cancelSlice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+}
+
 @Composable
 private fun SliceButton(state: UiState, vm: AppViewModel, modifier: Modifier) {
     val running = state.slicing.slice as? SliceStatus.Running
     if (running != null && !running.background) {
         Surface(modifier.width(260.dp), shape = RoundedCornerShape(16.dp), tonalElevation = 6.dp) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${running.text} · ${running.percent} %", style = MaterialTheme.typography.bodySmall, maxLines = 2)
-                LinearProgressIndicator(progress = { running.percent / 100f }, modifier = Modifier.fillMaxWidth())
-                OutlinedButton(onClick = vm.slicing::cancelSlice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+                SliceRunning(running, vm)
             }
         }
     } else {

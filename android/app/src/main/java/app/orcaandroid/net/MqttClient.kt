@@ -18,6 +18,8 @@ internal class MqttClient(
     private val clientId: String,
     private val username: String,
     private val password: String,
+    /** The printer answers a ping every 30 s; without any packet for this long the connection is dead. */
+    private val idleTimeoutMs: Int = 90_000,
     private val onMessage: (topic: String, payload: ByteArray) -> Unit,
 ) {
     private var socket: SSLSocket? = null
@@ -28,6 +30,15 @@ internal class MqttClient(
 
     fun connect(timeoutMs: Int = 8_000) {
         val s = LanTls.socketFactory().createSocket() as SSLSocket
+        try {
+            open(s, timeoutMs)
+        } catch (e: Exception) {
+            runCatching { s.close() }
+            throw e
+        }
+    }
+
+    private fun open(s: SSLSocket, timeoutMs: Int) {
         s.connect(InetSocketAddress(host, port), timeoutMs)
         s.soTimeout = timeoutMs
         s.startHandshake()
@@ -40,7 +51,7 @@ internal class MqttClient(
         val (type, body) = readPacket(input)
         if (type != 0x20 || body.size < 2 || body[1].toInt() != 0)
             throw LocalizedIOException(R.string.error_mqtt_refused, "MQTT connection refused (access code?)")
-        s.soTimeout = 0
+        s.soTimeout = idleTimeoutMs
         socket = s
         out = o
         running = true
@@ -83,6 +94,7 @@ internal class MqttClient(
         } catch (_: Exception) {
         } finally {
             running = false
+            runCatching { socket?.close() }
         }
     }
 
