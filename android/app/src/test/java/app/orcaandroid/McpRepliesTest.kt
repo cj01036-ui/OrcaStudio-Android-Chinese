@@ -73,7 +73,11 @@ class McpRepliesTest {
     }
 
     @Test fun knobsThatMovedOrWereClamped() {
-        val knobs = listOf(Tuning.Knob("a", "A", 3f, 1f, 8f, "x"), Tuning.Knob("b", "B", 5f, 0f, 10f), Tuning.Knob("c", "C", 2f, 0f, 2f, " mm"))
+        val knobs = listOf(
+            Tuning.Knob("a", R.string.tuning_loupe_zoom, 3f, 1f, 8f, "x"),
+            Tuning.Knob("b", R.string.tuning_loupe_size, 5f, 0f, 10f),
+            Tuning.Knob("c", R.string.tuning_loupe_gap, 2f, 0f, 2f, " mm"),
+        )
         val before = mapOf("a" to 3f, "b" to 5f, "c" to 2f)
         assertEquals(listOf("a = 4x (was 3)", "c = 2 mm (clamped to 0..2)"),
             knobChanges(knobs, before, before + ("a" to 4f), mapOf("a" to 4f, "b" to 5f, "c" to 9f)))
