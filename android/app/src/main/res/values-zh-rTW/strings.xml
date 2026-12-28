@@ -38,6 +38,7 @@
     <string name="redone">已重做</string>
     <string name="printer_no_answer">印表機未回應。</string>
     <string name="printer_no_answer_hint">請檢查它是否已開機並連線到此 Wi-Fi。</string>
+    <string name="printer_command_unconfirmed">印表機尚未確認此命令。請先在印表機上檢查命令是否生效，然後再重試。</string>
     <string name="printer_send_failed">傳送到印表機失敗。</string>
     <string name="error_details">詳情</string>
     <string name="error_bambu_sign_in_token">Bambu 登入失敗（權杖：obn %1$d，HTTP %2$d）%3$s</string>
@@ -532,6 +533,9 @@
     <string name="no_web_ui">此印表機型別沒有網頁介面。</string>
     <string name="not_sliced">此盤尚未切片。</string>
     <string name="notify_progress">在通知中顯示</string>
+    <string name="monitor_no_connection">未連線</string>
+    <string name="monitor_action_failed">%1$s 失敗：%2$s</string>
+    <string name="monitor_action_unsupported">此印表機不支援 %1$s</string>
     <string name="object_info">%1$d× · 盤 %2$s · %3$d 個三角面</string>
     <string name="object_settings">物件設定（%d）</string>
     <string name="object_settings_title">物件設定</string>
@@ -662,6 +666,7 @@
     <string name="selecting_printer">選擇印表機中…</string>
     <string name="send">傳送</string>
     <string name="sent_to_printer">已傳送到印表機</string>
+    <string name="send_cancelled">已取消傳送</string>
     <string name="serial_number">序號</string>
     <string name="set_position">設定位置</string>
     <string name="set_up_connection">設定連線</string>
@@ -790,6 +795,7 @@
     <string name="printer_mismatch_title">印表機型號不同</string>
     <string name="printer_mismatch_text">此檔案是為 %1$s 切片的，但連線的印表機是 %2$s。用於錯誤型號的 G-code 可能導致列印失敗或損壞印表機。</string>
     <string name="print_anyway">仍然列印</string>
+    <string name="print_printer_changed">印表機已更改，因此未開始列印。</string>
     <string name="send_anyway">仍然傳送</string>
     <string name="device_status">印表機狀態</string>
     <string name="status_unknown">正在等待狀態…</string>
@@ -863,6 +869,14 @@
     <string name="bambu_account_region_note">選擇 Bambu 帳號所屬地區。它決定登入站點和雲服務，不會改變應用程式介面語言。切換地區會退出 Bambu 帳號並重啟應用程式。</string>
     <string name="bambu_account_region_busy">正在切片、傳送或列印，請在完成後再切換 Bambu 帳號地區。</string>
     <string name="bambu_account_region_sign_out_failed">無法退出 Bambu 帳號，帳號地區未更改。</string>
+    <string name="bambu_account_no_loopback">瀏覽器登入無法在此裝置上啟動。請重試，或使用電子郵件和密碼登入。如果帳號尚未設定密碼，請先在 Bambu 網站上設定密碼。</string>
+    <string name="bambu_account_no_browser">找不到可用於此登入的網頁瀏覽器。請安裝瀏覽器，或使用電子郵件和密碼登入。</string>
+    <string name="bambu_account_browser_timeout">瀏覽器登入耗時過久，已停止。請再次按下按鈕重試。</string>
+    <string name="bambu_browser_done">已收到登入資訊</string>
+    <string name="bambu_browser_done_text">請返回 OrcaStudio-Android 完成登入。</string>
+    <string name="bambu_browser_failed">登入未完成</string>
+    <string name="bambu_browser_failed_text">請返回 OrcaStudio-Android 後重試。</string>
+    <string name="bambu_browser_return">返回 OrcaStudio-Android</string>
     <string name="printer_message">印表機訊息</string>
     <string name="printer_messages">印表機訊息</string>
     <string name="printer_error_code">印表機錯誤 %1$s</string>
@@ -919,9 +933,11 @@
     <string name="backup_export_warning">備份中包含印表機存取碼、Bambu Cloud 和 Orca Cloud 登入資訊以及切片器證書。備份使用此口令加密；沒有口令將無法開啟檔案，忘記口令後也無法找回。請妥善保管檔案，勿向他人洩露。</string>
     <string name="backup_import">還原備份</string>
     <string name="backup_import_text">將替換目前的設定、連線和使用者預設；應用程式會重啟</string>
-    <string name="backup_import_warning">輸入備份口令。目前的設定、連線、使用者預設和登入資訊將被替換，應用程式會重啟。</string>
+    <string name="backup_import_warning">輸入備份口令。目前的設定、連線、使用者預設和登入資訊將被替換，應用程式會重啟。開啟的專案會保留其設定值；這些值之後可能顯示為未儲存的更改。</string>
+    <string name="preview_not_loaded">無法載入預覽；此盤的移動指令可能過多，無法顯示。G-code 已完整生成。</string>
     <string name="backup_working">備份中…</string>
     <string name="backup_saved">備份已儲存</string>
+    <string name="backup_passphrase_lost">備份未儲存：檔案選擇器開啟時應用程式已關閉。請重新開始備份。</string>
     <string name="passphrase">口令</string>
     <string name="passphrase_repeat">重複口令</string>
     <string name="passphrase_min">至少 %1$d 個字元</string>
@@ -1256,6 +1272,7 @@
     <string name="shape_blend_hint">圓化分組內形狀相交處的邊緣以及孔邊緣（在“製作”中）。支援方盒、圓角方盒、圓柱和圓錐以及球體。</string>
     <string name="shape_blend_unsupported">融合接合暫不支援 \"%1$s\"：僅支援方盒、圓角方盒、圓柱和圓錐以及球體，且不支援空心；孔只能直接位於融合的分組中。</string>
     <string name="shape_scale">縮放 %（整個分組）</string>
+    <string name="shape_scale_limits">縮放未更改：有效範圍為 1 到 10000（百分比）。</string>
     <string name="shape_blending">正在融合接合…</string>
     <string name="shape_shell_wall">壁厚（mm，0 = 實心）</string>
     <string name="shape_open_top">頂部開口</string>
@@ -1435,6 +1452,7 @@
     <string name="camera_save_failed">無法儲存快照</string>
     <string name="camera_unreachable">無法連線印表機的攝像頭。此裝置是否與印表機在同一網路，且印表機已開啟？</string>
     <string name="camera_rejected">印表機拒絕了連線。請檢查存取碼。</string>
+    <string name="camera_liveview_off">印表機上的實時檢視已關閉。請在印表機的網路設定中開啟“LAN Only Liveview”，然後按“開始”。</string>
     <string name="camera_broken">攝像頭連線已斷開。按“開始”重試。</string>
     <string name="control_title">控制</string>
     <string name="control_tab_main">控制</string>
@@ -1608,7 +1626,7 @@
         <item quantity="other">發現 %1$d 個問題。</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="other">%1$d 條開放邊（網格有孔洞，可嘗試修復）</item>
+        <item quantity="other">%1$d 條開放邊（有孔洞；修復只對重複點造成的孔洞有效）</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="other">%1$d 個零面積面（修復功能會移除它們）</item>
@@ -1671,6 +1689,7 @@
     <string name="update_failed">更新失敗：%1$s</string>
     <string name="update_install">安裝</string>
     <string name="update_installing">正在安裝…</string>
+    <string name="update_no_checksum">發行版 r%1$d 的 APK 沒有 SHA-256 校驗碼（SHA256SUMS.txt），因此無法驗證，也未安裝。之後仍會照常提供新的發行版。</string>
     <string name="update_prereleases">包括預釋出版</string>
     <string name="update_ready">r%1$d 已可安裝</string>
     <string name="update_title">更新</string>

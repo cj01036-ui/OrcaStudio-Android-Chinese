@@ -39,6 +39,7 @@
     <string name="redone">Rétabli</string>
     <string name="printer_no_answer">L’imprimante ne répond pas.</string>
     <string name="printer_no_answer_hint">Vérifiez qu’elle est allumée et connectée à ce Wi-Fi.</string>
+    <string name="printer_command_unconfirmed">L’imprimante n’a pas confirmé la commande. Vérifiez sur l’imprimante si elle a fonctionné avant de réessayer.</string>
     <string name="printer_send_failed">Échec de l’envoi vers l’imprimante.</string>
     <string name="error_details">Détails</string>
     <string name="error_bambu_sign_in_token">Échec de la connexion au compte Bambu (jeton : obn %1$d, HTTP %2$d)%3$s</string>
@@ -538,6 +539,9 @@
     <string name="no_web_ui">Ce type d\'imprimante n\'a pas d\'interface web.</string>
     <string name="not_sliced">Cette plaque n\'a pas encore été découpée.</string>
     <string name="notify_progress">Afficher dans les notifications</string>
+    <string name="monitor_no_connection">Aucune connexion</string>
+    <string name="monitor_action_failed">Échec de %1$s : %2$s</string>
+    <string name="monitor_action_unsupported">%1$s n’est pas pris en charge par cette imprimante</string>
     <string name="object_info">%1$d× · plaque %2$s · %3$d triangles</string>
     <string name="object_settings">Réglages de l\'objet (%d)</string>
     <string name="object_settings_title">Réglages de l\'objet</string>
@@ -672,6 +676,7 @@
     <string name="selecting_printer">Sélection de l’imprimante…</string>
     <string name="send">Envoyer</string>
     <string name="sent_to_printer">Envoyé à l’imprimante</string>
+    <string name="send_cancelled">Envoi annulé</string>
     <string name="serial_number">Numéro de série</string>
     <string name="set_position">Définir la position</string>
     <string name="set_up_connection">Configurer la connexion</string>
@@ -802,6 +807,7 @@
     <string name="printer_mismatch_title">Modèle d’imprimante différent</string>
     <string name="printer_mismatch_text">Ce fichier a été découpé pour une %1$s, mais l’imprimante connectée est une %2$s. Un G-code destiné au mauvais modèle peut échouer ou endommager l’imprimante.</string>
     <string name="print_anyway">Imprimer quand même</string>
+    <string name="print_printer_changed">L’imprimante a été changée ; l’impression n’a donc pas été démarrée.</string>
     <string name="send_anyway">Envoyer quand même</string>
     <string name="device_status">État de l\'imprimante</string>
     <string name="status_unknown">En attente de l’état…</string>
@@ -875,6 +881,14 @@
     <string name="bambu_account_region_note">Choisissez où le compte Bambu est enregistré. Cela détermine le site de connexion et les services cloud, indépendamment de la langue de l\'application. Toute modification déconnecte le compte Bambu et redémarre l\'application.</string>
     <string name="bambu_account_region_busy">Une découpe, un envoi ou une impression est en cours. Changez la région du compte Bambu une fois l\'opération terminée.</string>
     <string name="bambu_account_region_sign_out_failed">Impossible de déconnecter le compte Bambu. La région du compte n\'a pas été modifiée.</string>
+    <string name="bambu_account_no_loopback">La connexion via le navigateur n’a pas pu démarrer sur cet appareil. Réessayez, ou connectez-vous avec votre adresse e-mail et un mot de passe. Si votre compte n’en a pas, définissez-en d’abord un sur le site Web de Bambu.</string>
+    <string name="bambu_account_no_browser">Aucun navigateur web n’a été trouvé pour cette connexion. Installez-en un, ou connectez-vous avec votre adresse e-mail et un mot de passe.</string>
+    <string name="bambu_account_browser_timeout">La connexion via le navigateur a pris trop de temps et a été arrêtée. Appuyez de nouveau sur le bouton pour réessayer.</string>
+    <string name="bambu_browser_done">Connexion reçue</string>
+    <string name="bambu_browser_done_text">Revenez à OrcaStudio-Android pour terminer.</string>
+    <string name="bambu_browser_failed">Connexion non terminée</string>
+    <string name="bambu_browser_failed_text">Revenez à OrcaStudio-Android et réessayez.</string>
+    <string name="bambu_browser_return">Revenir à OrcaStudio-Android</string>
     <string name="printer_message">Message de l’imprimante</string>
     <string name="printer_messages">Messages de l’imprimante</string>
     <string name="printer_error_code">Erreur de l’imprimante %1$s</string>
@@ -931,9 +945,11 @@
     <string name="backup_export_warning">La sauvegarde contient les codes d\'accès de vos imprimantes, les identifiants de connexion Bambu et Orca Cloud et le certificat du trancheur. Elle est chiffrée avec cette phrase secrète ; sans elle, le fichier ne peut pas être ouvert et il est impossible de le récupérer si vous l\'oubliez. Gardez le fichier confidentiel.</string>
     <string name="backup_import">Restaurer la sauvegarde</string>
     <string name="backup_import_text">Remplace les réglages, connexions et préréglages utilisateur actuels ; l\'application redémarre</string>
-    <string name="backup_import_warning">Saisissez la phrase secrète de la sauvegarde. Vos réglages, connexions, préréglages utilisateur et identifiants de connexion actuels sont remplacés et l\'application redémarre.</string>
+    <string name="backup_import_warning">Saisissez la phrase secrète de la sauvegarde. Vos réglages, connexions, préréglages utilisateur et identifiants de connexion actuels sont remplacés et l\'application redémarre. Le projet ouvert conserve ses valeurs de réglage ; elles peuvent alors apparaître comme des modifications non enregistrées.</string>
+    <string name="preview_not_loaded">Impossible de charger l’aperçu ; la plaque contient peut-être trop de déplacements pour pouvoir l’afficher. Le G-code est complet.</string>
     <string name="backup_working">Sauvegarde…</string>
     <string name="backup_saved">Sauvegarde enregistrée</string>
+    <string name="backup_passphrase_lost">La sauvegarde n’a pas été enregistrée : l’application a été fermée pendant que le sélecteur de fichiers était ouvert. Relancez la sauvegarde.</string>
     <string name="passphrase">Phrase secrète</string>
     <string name="passphrase_repeat">Répéter la phrase secrète</string>
     <string name="passphrase_min">Au moins %1$d caractères</string>
@@ -1283,6 +1299,7 @@
     <string name="shape_blend_hint">Arrondit les arêtes là où les formes du groupe se rejoignent, ainsi que les bords des trous (dans Créer). Fonctionne avec les boîtes, les boîtes arrondies, les cylindres ronds et les cônes, et les sphères.</string>
     <string name="shape_blend_unsupported">Le fondu des jonctions ne prend pas encore en charge « %1$s » : uniquement les boîtes, boîtes arrondies, cylindres ronds et cônes, et sphères, pas les formes creuses ; les trous uniquement directement dans le groupe avec fondu.</string>
     <string name="shape_scale">Échelle en pourcentage (groupe entier)</string>
+    <string name="shape_scale_limits">Échelle non modifiée : elle peut être comprise entre 1 et 10 000 %.</string>
     <string name="shape_blending">Fondu des jonctions…</string>
     <string name="shape_shell_wall">Paroi (mm, 0 = solide)</string>
     <string name="shape_open_top">Haut ouvert</string>
@@ -1463,6 +1480,7 @@
     <string name="camera_unreachable">Impossible de joindre la caméra de l\'imprimante. Cet appareil est-il sur le même réseau et l\'imprimante est-elle allumée ?</string>
     <string name="camera_rejected">L\'imprimante a refusé la connexion. Vérifiez le code d\'accès.</string>
     <string name="camera_broken">La connexion à la caméra a été interrompue. Appuyez sur Démarrer pour réessayer.</string>
+    <string name="camera_liveview_off">La vue en direct est désactivée sur l’imprimante. Activez « Liveview LAN uniquement » dans les réglages réseau de l’imprimante, puis appuyez sur Démarrer.</string>
     <string name="control_title">Contrôles</string>
     <string name="control_tab_main">Contrôle</string>
     <string name="control_tab_xyz">XYZ</string>
@@ -1619,6 +1637,7 @@
     <string name="update_allow_installs">Autoriser les installations</string>
     <string name="update_installing">Installation…</string>
     <string name="update_failed">Échec de la mise à jour : %1$s</string>
+    <string name="update_no_checksum">La version r%1$d n’a pas de somme de contrôle SHA-256 pour son APK (SHA256SUMS.txt) ; elle ne peut donc pas être vérifiée et n’a pas été installée. Une version ultérieure est proposée comme d’habitude.</string>
     <string name="update_dismiss">Sauter</string>
     <plurals name="delete_plates">
         <item quantity="one">Supprimer %d plaque</item>
@@ -1685,8 +1704,8 @@
         <item quantity="other">%1$d problèmes détectés.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d arête ouverte (le maillage comporte des trous ; Réparer peut aider)</item>
-        <item quantity="other">%1$d arêtes ouvertes (le maillage comporte des trous ; Réparer peut aider)</item>
+        <item quantity="one">%1$d arête ouverte (trous ; Réparer n’aide que lorsque des points en double en sont la cause)</item>
+        <item quantity="other">%1$d arêtes ouvertes (trous ; Réparer n’aide que lorsque des points en double en sont la cause)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d face d\'aire nulle (la réparation la supprime)</item>

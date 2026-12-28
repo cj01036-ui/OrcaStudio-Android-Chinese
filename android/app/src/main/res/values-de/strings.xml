@@ -39,6 +39,7 @@
     <string name="redone">Wiederholt</string>
     <string name="printer_no_answer">Der Drucker hat nicht geantwortet.</string>
     <string name="printer_no_answer_hint">Prüfe, ob er eingeschaltet und mit diesem Wi-Fi verbunden ist.</string>
+    <string name="printer_command_unconfirmed">Der Drucker hat den Befehl nicht bestätigt. Prüfe am Drucker, ob er funktioniert hat, bevor du es erneut versuchst.</string>
     <string name="printer_send_failed">Senden an den Drucker fehlgeschlagen.</string>
     <string name="error_details">Details</string>
     <string name="error_bambu_sign_in_token">Bambu-Anmeldung fehlgeschlagen (Token: obn %1$d, HTTP %2$d)%3$s</string>
@@ -538,6 +539,9 @@
     <string name="no_web_ui">Dieser Druckertyp hat keine Weboberfläche.</string>
     <string name="not_sliced">Diese Platte wurde noch nicht gesliced.</string>
     <string name="notify_progress">In Benachrichtigungen zeigen</string>
+    <string name="monitor_no_connection">Keine Verbindung</string>
+    <string name="monitor_action_failed">%1$s fehlgeschlagen: %2$s</string>
+    <string name="monitor_action_unsupported">%1$s wird von diesem Drucker nicht unterstützt</string>
     <string name="object_info">%1$d× · Platte %2$s · %3$d Dreiecke</string>
     <string name="object_settings">Objekteinstellungen (%d)</string>
     <string name="object_settings_title">Objekteinstellungen</string>
@@ -672,6 +676,7 @@
     <string name="selecting_printer">Wähle Drucker…</string>
     <string name="send">Senden</string>
     <string name="sent_to_printer">An den Drucker gesendet</string>
+    <string name="send_cancelled">Senden abgebrochen</string>
     <string name="serial_number">Seriennummer</string>
     <string name="set_position">Position setzen</string>
     <string name="set_up_connection">Verbindung einrichten</string>
@@ -802,6 +807,7 @@
     <string name="printer_mismatch_title">Anderes Druckermodell</string>
     <string name="printer_mismatch_text">Diese Datei wurde für %1$s geslict, aber der verbundene Drucker ist %2$s. G-Code für das falsche Modell kann fehlschlagen oder den Drucker beschädigen.</string>
     <string name="print_anyway">Trotzdem drucken</string>
+    <string name="print_printer_changed">Der Drucker wurde gewechselt, daher wurde der Druck nicht gestartet.</string>
     <string name="send_anyway">Trotzdem senden</string>
     <string name="device_status">Druckerstatus</string>
     <string name="status_unknown">Warte auf Status…</string>
@@ -875,6 +881,14 @@
     <string name="bambu_account_region_note">Wähle, wo das Bambu-Konto registriert ist. Das bestimmt die Anmeldeseite und die Cloud-Dienste, unabhängig von der App-Sprache. Bei einer Änderung wird das Bambu-Konto abgemeldet und die App neu gestartet.</string>
     <string name="bambu_account_region_busy">Gerade wird geslict, gesendet oder gedruckt. Ändere die Region des Bambu-Kontos, sobald der Vorgang abgeschlossen ist.</string>
     <string name="bambu_account_region_sign_out_failed">Das Bambu-Konto konnte nicht abgemeldet werden. Die Kontoregion wurde nicht geändert.</string>
+    <string name="bambu_account_no_loopback">Die Browser-Anmeldung konnte auf diesem Gerät nicht gestartet werden. Versuche es erneut oder melde dich mit deiner E-Mail-Adresse und einem Passwort an. Wenn dein Konto keines hat, lege zuerst auf der Bambu-Website ein Passwort fest.</string>
+    <string name="bambu_account_no_browser">Für diese Anmeldung wurde kein Webbrowser gefunden. Installiere einen oder melde dich mit deiner E-Mail-Adresse und einem Passwort an.</string>
+    <string name="bambu_account_browser_timeout">Die Browser-Anmeldung hat zu lange gedauert und wurde beendet. Tippe erneut auf die Schaltfläche, um es noch einmal zu versuchen.</string>
+    <string name="bambu_browser_done">Anmeldung erhalten</string>
+    <string name="bambu_browser_done_text">Kehre zu OrcaStudio-Android zurück, um abzuschließen.</string>
+    <string name="bambu_browser_failed">Anmeldung nicht abgeschlossen</string>
+    <string name="bambu_browser_failed_text">Kehre zu OrcaStudio-Android zurück und versuche es erneut.</string>
+    <string name="bambu_browser_return">Zurück zu OrcaStudio-Android</string>
     <string name="printer_message">Druckermeldung</string>
     <string name="printer_messages">Druckermeldungen</string>
     <string name="printer_error_code">Druckerfehler %1$s</string>
@@ -931,9 +945,11 @@
     <string name="backup_export_warning">Die Sicherung enthält die Zugangscodes deiner Drucker, die Bambu- und Orca-Cloud-Anmeldung und das Slicer-Zertifikat. Sie wird mit dieser Passphrase verschlüsselt; ohne sie lässt sich die Datei nicht öffnen, und eine vergessene Passphrase kann nicht wiederhergestellt werden. Bewahre die Datei privat auf.</string>
     <string name="backup_import">Sicherung wiederherstellen</string>
     <string name="backup_import_text">Ersetzt die aktuellen Einstellungen, Verbindungen und Benutzer-Profile; die App startet neu</string>
-    <string name="backup_import_warning">Gib die Passphrase der Sicherung ein. Die aktuellen Einstellungen, Verbindungen, Benutzer-Profile und die Anmeldung werden ersetzt, und die App startet neu.</string>
+    <string name="backup_import_warning">Gib die Passphrase der Sicherung ein. Die aktuellen Einstellungen, Verbindungen, Benutzer-Profile und die Anmeldung werden ersetzt, und die App startet neu. Das geöffnete Projekt behält seine Einstellungswerte; sie werden dann möglicherweise als ungespeicherte Änderungen angezeigt.</string>
+    <string name="preview_not_loaded">Die Vorschau konnte nicht geladen werden; die Platte enthält möglicherweise zu viele Bewegungen, um sie anzuzeigen. Der G-Code ist vollständig.</string>
     <string name="backup_working">Sicherung…</string>
     <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="backup_passphrase_lost">Die Sicherung wurde nicht gespeichert: Die App wurde geschlossen, während die Dateiauswahl geöffnet war. Starte die Sicherung erneut.</string>
     <string name="passphrase">Passphrase</string>
     <string name="passphrase_repeat">Passphrase wiederholen</string>
     <string name="passphrase_min">Mindestens %1$d Zeichen</string>
@@ -1283,6 +1299,7 @@
     <string name="shape_blend_hint">Rundet die Kanten, an denen sich die Formen der Gruppe treffen, und die Ränder von Löchern (in „Bauen“). Funktioniert mit Quadern, abgerundeten Quadern, runden Zylindern und Kegeln sowie Kugeln.</string>
     <string name="shape_blend_unsupported">„Übergänge verschmelzen“ kann noch nicht mit „%1$s“ umgehen: nur Quader, abgerundete Quader, runde Zylinder und Kegel sowie Kugeln, nicht hohl; Löcher nur direkt in der Gruppe mit verschmolzenen Übergängen.</string>
     <string name="shape_scale">Skalierung in Prozent (ganze Gruppe)</string>
+    <string name="shape_scale_limits">Skalierung nicht geändert: Sie muss zwischen 1 und 10000 Prozent liegen.</string>
     <string name="shape_blending">Verschmelze Übergänge…</string>
     <string name="shape_shell_wall">Wand (mm, 0 = massiv)</string>
     <string name="shape_open_top">Oben offen</string>
@@ -1462,6 +1479,7 @@
     <string name="camera_save_failed">Schnappschuss konnte nicht gespeichert werden</string>
     <string name="camera_unreachable">Die Kamera des Druckers ist nicht erreichbar. Ist dieses Gerät im selben Netzwerk und der Drucker an?</string>
     <string name="camera_rejected">Der Drucker hat die Verbindung abgelehnt. Prüfe den Zugangscode.</string>
+    <string name="camera_liveview_off">Das Live-Bild ist am Drucker ausgeschaltet. Schalte LAN Only Liveview in den Netzwerkeinstellungen des Druckers ein und drücke dann auf Start.</string>
     <string name="camera_broken">Die Kameraverbindung wurde getrennt. Mit Start erneut versuchen.</string>
     <string name="control_title">Steuerung</string>
     <string name="control_tab_main">Steuerung</string>
@@ -1619,6 +1637,7 @@
     <string name="update_allow_installs">Installationen erlauben</string>
     <string name="update_installing">Installiere…</string>
     <string name="update_failed">Update fehlgeschlagen: %1$s</string>
+    <string name="update_no_checksum">Update r%1$d hat keine SHA-256-Prüfsumme für seine APK (SHA256SUMS.txt), daher kann sie nicht überprüft werden und wurde nicht installiert. Ein späteres Update wird wie gewohnt angeboten.</string>
     <string name="update_dismiss">Überspringen</string>
     <plurals name="delete_plates">
         <item quantity="one">%d Platte löschen</item>
@@ -1685,8 +1704,8 @@
         <item quantity="other">%1$d Probleme gefunden.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d offene Kante (das Netz hat Löcher; „Netz reparieren“ kann helfen)</item>
-        <item quantity="other">%1$d offene Kanten (das Netz hat Löcher; „Netz reparieren“ kann helfen)</item>
+        <item quantity="one">%1$d offene Kante (Löcher; „Netz reparieren“ hilft nur dort, wo doppelte Punkte sie verursachen)</item>
+        <item quantity="other">%1$d offene Kanten (Löcher; „Netz reparieren“ hilft nur dort, wo doppelte Punkte sie verursachen)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d Fläche mit Flächeninhalt null („Netz reparieren“ entfernt sie)</item>

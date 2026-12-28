@@ -39,6 +39,7 @@
     <string name="redone">Повторено</string>
     <string name="printer_no_answer">Принтер не ответил.</string>
     <string name="printer_no_answer_hint">Проверьте, что он включён и подключён к этой сети Wi-Fi.</string>
+    <string name="printer_command_unconfirmed">Принтер не подтвердил команду. Прежде чем повторить попытку, проверьте на принтере, сработала ли она.</string>
     <string name="printer_send_failed">Не удалось отправить на принтер.</string>
     <string name="error_details">Подробности</string>
     <string name="error_bambu_sign_in_token">Не удалось войти в Bambu (токен: obn %1$d, HTTP %2$d)%3$s</string>
@@ -538,6 +539,9 @@
     <string name="no_web_ui">У этого типа принтера нет веб-интерфейса.</string>
     <string name="not_sliced">Этот стол ещё не нарезан.</string>
     <string name="notify_progress">Показывать в уведомлениях</string>
+    <string name="monitor_no_connection">Нет подключения</string>
+    <string name="monitor_action_failed">Не удалось выполнить действие «%1$s»: %2$s</string>
+    <string name="monitor_action_unsupported">Этот принтер не поддерживает действие «%1$s»</string>
     <string name="object_info">%1$d× · стол %2$s · треугольников: %3$d</string>
     <string name="object_settings">Настройки объекта (%d)</string>
     <string name="object_settings_title">Настройки объекта</string>
@@ -672,6 +676,7 @@
     <string name="selecting_printer">Выбор принтера…</string>
     <string name="send">Отправить</string>
     <string name="sent_to_printer">Отправлено на принтер</string>
+    <string name="send_cancelled">Отправка отменена</string>
     <string name="serial_number">Серийный номер</string>
     <string name="set_position">Задать положение</string>
     <string name="set_up_connection">Настроить подключение</string>
@@ -802,6 +807,7 @@
     <string name="printer_mismatch_title">Другая модель принтера</string>
     <string name="printer_mismatch_text">Этот файл нарезан для %1$s, а подключённый принтер — %2$s. G-code для другой модели может не сработать или повредить принтер.</string>
     <string name="print_anyway">Всё равно печатать</string>
+    <string name="print_printer_changed">Принтер сменился, поэтому печать не начата.</string>
     <string name="send_anyway">Всё равно отправить</string>
     <string name="device_status">Состояние принтера</string>
     <string name="status_unknown">Ожидание статуса…</string>
@@ -875,6 +881,14 @@
     <string name="bambu_account_region_note">Выберите регион регистрации аккаунта Bambu. Он определяет сайт для входа и облачные сервисы независимо от языка приложения. После изменения будет выполнен выход из аккаунта Bambu, а приложение перезапустится.</string>
     <string name="bambu_account_region_busy">Идёт нарезка, отправка задания или печать. Измените регион аккаунта Bambu после завершения текущей операции.</string>
     <string name="bambu_account_region_sign_out_failed">Не удалось выйти из аккаунта Bambu. Регион аккаунта не изменён.</string>
+    <string name="bambu_account_no_browser">Для входа не найден веб-браузер. Установите браузер или войдите, указав адрес электронной почты и пароль.</string>
+    <string name="bambu_account_browser_timeout">Вход через браузер занял слишком много времени и был остановлен. Нажмите кнопку ещё раз, чтобы повторить попытку.</string>
+    <string name="bambu_account_no_loopback">Не удалось запустить вход через браузер на этом устройстве. Повторите попытку или войдите, указав адрес электронной почты и пароль. Если у вашего аккаунта нет пароля, сначала задайте его на сайте Bambu.</string>
+    <string name="bambu_browser_done">Данные для входа получены</string>
+    <string name="bambu_browser_done_text">Вернитесь в OrcaStudio-Android, чтобы завершить вход.</string>
+    <string name="bambu_browser_failed">Вход не завершён</string>
+    <string name="bambu_browser_failed_text">Вернитесь в OrcaStudio-Android и повторите попытку.</string>
+    <string name="bambu_browser_return">Вернуться в OrcaStudio-Android</string>
     <string name="printer_message">Сообщение принтера</string>
     <string name="printer_messages">Сообщения принтера</string>
     <string name="printer_error_code">Ошибка принтера %1$s</string>
@@ -931,9 +945,11 @@
     <string name="backup_export_warning">Резервная копия содержит коды доступа к принтерам, данные для входа в Bambu и Orca Cloud, а также сертификат слайсера. Она зашифрована этой парольной фразой: без неё файл не открыть, а если вы её забудете, восстановить данные не получится. Храните файл в секрете.</string>
     <string name="backup_import">Восстановить из резервной копии</string>
     <string name="backup_import_text">Заменяет текущие настройки, подключения и пользовательские профили; приложение перезапустится.</string>
-    <string name="backup_import_warning">Введите парольную фразу резервной копии. Текущие настройки, подключения, пользовательские профили и данные для входа будут заменены, после чего приложение перезапустится.</string>
+    <string name="backup_import_warning">Введите парольную фразу резервной копии. Текущие настройки, подключения, пользовательские профили и данные для входа будут заменены, после чего приложение перезапустится. Открытый проект сохранит значения своих настроек; после этого они могут отображаться как несохранённые изменения.</string>
+    <string name="preview_not_loaded">Не удалось загрузить предпросмотр: возможно, на столе слишком много перемещений, чтобы их отобразить. Сам G-code полностью готов.</string>
     <string name="backup_working">Создание резервной копии…</string>
     <string name="backup_saved">Резервная копия сохранена</string>
+    <string name="backup_passphrase_lost">Резервная копия не сохранена: приложение было закрыто, пока было открыто окно выбора файла. Запустите создание резервной копии ещё раз.</string>
     <string name="passphrase">Кодовая фраза</string>
     <string name="passphrase_repeat">Повторите кодовую фразу</string>
     <string name="passphrase_min">Не менее %1$d символов</string>
@@ -1283,6 +1299,7 @@
     <string name="shape_blend_hint">Скругляет рёбра в местах соединения фигур группы и кромки отверстий (в режиме «Создание»). Работает с кубами, скруглёнными кубами, круглыми цилиндрами и конусами, а также шарами.</string>
     <string name="shape_blend_unsupported">Сглаживание стыков пока не поддерживает «%1$s»: только кубы, скруглённые кубы, круглые цилиндры и конусы, а также шары, без полостей; отверстия — только непосредственно в группе со сглаживанием.</string>
     <string name="shape_scale">Масштаб % (вся группа)</string>
+    <string name="shape_scale_limits">Масштаб не изменён: допустимый диапазон — от 1 до 10000 %.</string>
     <string name="shape_blending">Сглаживание стыков…</string>
     <string name="shape_shell_wall">Стенка (мм, 0 = сплошная)</string>
     <string name="shape_open_top">Открытый верх</string>
@@ -1462,6 +1479,7 @@
     <string name="camera_save_failed">Не удалось сохранить снимок</string>
     <string name="camera_unreachable">Не удаётся подключиться к камере принтера. Устройство находится в той же сети, а принтер включён?</string>
     <string name="camera_rejected">Принтер отклонил подключение. Проверьте код доступа.</string>
+    <string name="camera_liveview_off">Просмотр в реальном времени на принтере выключен. Включите «LAN Only Liveview» в настройках сети принтера, затем нажмите «Запуск».</string>
     <string name="camera_broken">Соединение с камерой прервалось. Нажмите «Запуск», чтобы повторить попытку.</string>
     <string name="control_title">Управление</string>
     <string name="control_tab_main">Управление</string>
@@ -1619,6 +1637,7 @@
     <string name="update_allow_installs">Разрешить установку</string>
     <string name="update_installing">Установка…</string>
     <string name="update_failed">Ошибка обновления: %1$s</string>
+    <string name="update_no_checksum">Выпуск r%1$d не содержит контрольной суммы SHA-256 для APK (SHA256SUMS.txt), поэтому этот APK невозможно проверить, и он не был установлен. Более новый выпуск будет предложен как обычно.</string>
     <string name="update_dismiss">Пропустить</string>
     <plurals name="delete_plates">
         <item quantity="one">Удалить %d стол</item>
@@ -1717,10 +1736,10 @@
         <item quantity="other">Найдено %1$d проблемы.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d открытое ребро (в сетке есть разрывы; может помочь восстановление сетки)</item>
-        <item quantity="few">%1$d открытых ребра (в сетке есть разрывы; может помочь восстановление сетки)</item>
-        <item quantity="many">%1$d открытых рёбер (в сетке есть разрывы; может помочь восстановление сетки)</item>
-        <item quantity="other">%1$d открытого ребра (в сетке есть разрывы; может помочь восстановление сетки)</item>
+        <item quantity="one">%1$d открытое ребро (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
+        <item quantity="few">%1$d открытых ребра (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
+        <item quantity="many">%1$d открытых рёбер (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
+        <item quantity="other">%1$d открытого ребра (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d грань нулевой площади (восстановление сетки удалит её)</item>

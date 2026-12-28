@@ -931,7 +931,7 @@
     <string name="backup_export_warning">La copia de seguridad contiene los códigos de acceso a tus impresoras, los inicios de sesión de Bambu y Orca Cloud y el certificado del laminador. Se cifra con esta frase de contraseña: sin ella no se puede abrir el archivo y no se puede recuperar si la olvidas. Mantén el archivo en privado.</string>
     <string name="backup_import">Restaurar copia de seguridad</string>
     <string name="backup_import_text">Reemplaza los ajustes, las conexiones y los perfiles de usuario actuales; la aplicación se reinicia</string>
-    <string name="backup_import_warning">Introduce la frase de contraseña de la copia de seguridad. Se reemplazarán tus ajustes, conexiones, perfiles de usuario e inicio de sesión actuales, y la aplicación se reiniciará.</string>
+    <string name="backup_import_warning">Introduce la frase de contraseña de la copia de seguridad. Se reemplazarán tus ajustes, conexiones, perfiles de usuario e inicio de sesión actuales, y la aplicación se reiniciará. El proyecto abierto conserva los valores de sus ajustes; es posible que después aparezcan como cambios sin guardar.</string>
     <string name="backup_working">Copia de seguridad…</string>
     <string name="backup_saved">Copia de seguridad guardada</string>
     <string name="passphrase">Frase de contraseña</string>
@@ -1620,6 +1620,25 @@
     <string name="update_installing">Instalando…</string>
     <string name="update_failed">Error al actualizar: %1$s</string>
     <string name="update_dismiss">Saltar</string>
+    <string name="update_no_checksum">La versión r%1$d no tiene una suma de comprobación SHA-256 para su APK (SHA256SUMS.txt), por lo que no se puede verificar y no se instaló. Se ofrece una versión posterior como de costumbre.</string>
+    <string name="backup_passphrase_lost">No se guardó la copia de seguridad: la aplicación se cerró mientras el selector de archivos estaba abierto. Vuelve a iniciar la copia de seguridad.</string>
+    <string name="bambu_account_browser_timeout">El inicio de sesión en el navegador tardó demasiado y se detuvo. Pulsa el botón de nuevo para reintentar.</string>
+    <string name="bambu_account_no_browser">No se encontró ningún navegador web para este inicio de sesión. Instala uno o inicia sesión con tu correo electrónico y una contraseña.</string>
+    <string name="bambu_account_no_loopback">El inicio de sesión en el navegador no se pudo iniciar en este dispositivo. Inténtalo de nuevo o inicia sesión con tu correo electrónico y una contraseña. Si tu cuenta no tiene contraseña, configúrala primero en el sitio web de Bambu.</string>
+    <string name="bambu_browser_done">Inicio de sesión recibido</string>
+    <string name="bambu_browser_done_text">Vuelve a OrcaStudio-Android para terminar.</string>
+    <string name="bambu_browser_failed">No se completó el inicio de sesión</string>
+    <string name="bambu_browser_failed_text">Vuelve a OrcaStudio-Android e inténtalo de nuevo.</string>
+    <string name="bambu_browser_return">Volver a OrcaStudio-Android</string>
+    <string name="camera_liveview_off">La vista en directo está desactivada en la impresora. Activa LAN Only Liveview en los ajustes de red de la impresora y pulsa Iniciar.</string>
+    <string name="monitor_action_failed">%1$s falló: %2$s</string>
+    <string name="monitor_action_unsupported">%1$s no es compatible con esta impresora</string>
+    <string name="monitor_no_connection">Sin conexión</string>
+    <string name="preview_not_loaded">No se pudo cargar la previsualización; puede que la cama tenga demasiados movimientos que mostrar. El G-code está completo.</string>
+    <string name="print_printer_changed">Se cambió la impresora, por lo que no se inició la impresión.</string>
+    <string name="printer_command_unconfirmed">La impresora no ha confirmado el comando. Comprueba en la impresora si funcionó antes de intentarlo de nuevo.</string>
+    <string name="send_cancelled">Envío cancelado</string>
+    <string name="shape_scale_limits">No se cambió la escala: puede estar entre 1 y 10000 %.</string>
     <plurals name="delete_plates">
         <item quantity="one">Eliminar %d cama</item>
         <item quantity="other">Eliminar %d camas</item>
@@ -1685,8 +1704,8 @@
         <item quantity="other">%1$d problemas encontrados.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d arista abierta (la malla tiene orificios; Reparar puede ayudar)</item>
-        <item quantity="other">%1$d aristas abiertas (la malla tiene orificios; Reparar puede ayudar)</item>
+        <item quantity="one">%1$d arista abierta (orificios; Reparar solo ayuda cuando los puntos duplicados los causan)</item>
+        <item quantity="other">%1$d aristas abiertas (orificios; Reparar solo ayuda cuando los puntos duplicados los causan)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d cara de área cero (Reparar la elimina)</item>
