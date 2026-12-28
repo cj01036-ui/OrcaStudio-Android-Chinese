@@ -593,6 +593,7 @@
     <string name="slice_large_model">Большая модель: нажмите «Нарезать», чтобы начать</string>
     <string name="preparing">Подготовка…</string>
     <string name="preparing_calibration">Подготовка калибровки…</string>
+    <string name="writing_preview">Запись предпросмотра…</string>
     <string name="preset_exported">Профиль экспортирован</string>
     <string name="print">Печать</string>
     <string name="ams_mapping_title">Материал → слот AMS</string>
@@ -831,6 +832,7 @@
     <string name="undo">Отменить</string>
     <string name="updating_vendor">Обновление %1$s (%2$d/%3$d)…</string>
     <string name="use_preset_host">Использовать %s из профиля принтера</string>
+    <string name="print_queued">Добавлено в очередь принтера; печать ещё не началась</string>
     <string name="variable_layer_height">Переменная высота слоёв</string>
     <string name="view">Вид</string>
     <string name="view_fit">Показать стол целиком</string>
@@ -934,7 +936,8 @@
     <string name="sync_cloud_presets_text">Ваши профили настроек, материалов и принтеров, сохранённые в облаке Bambu</string>
     <string name="syncing_cloud_presets">Загрузка профилей из аккаунта Bambu…</string>
     <string name="crash_title">Приложение неожиданно закрылось</string>
-    <string name="crash_text">Это отчёт о последнем сбое. Скопируйте его и отправьте вместе с сообщением; предварительно проверьте, нет ли в нём серийного номера или IP-адреса принтера, и замените их.</string>
+    <string name="crash_text">Это отчёт о последнем сбое. Кнопка «Сообщить на GitHub» копирует его и открывает в браузере форму отчёта об ошибке, где уже заполнены поля: сборка приложения, устройство и версия Android; вставьте отчёт в поле для текста о сбое. Ничего не отправляется, пока вы не отправите форму. Сначала проверьте отчёт на наличие конфиденциальных данных.</string>
+    <string name="crash_report_github">Сообщить на GitHub</string>
     <string name="copy">Копировать</string>
     <string name="bambu_cloud_hint">Необязательно, по умолчанию отключено. Через аккаунт Bambu состояние, сообщения принтера и синхронизация материалов работают даже тогда, когда принтер не находится в этой сети. При облачной печати файл отправляется в Bambu. Отключение облака полностью вступит в силу после перезапуска приложения.</string>
     <string name="bambu_cloud">Использовать облако Bambu, если принтер не в этой сети</string>
@@ -1170,6 +1173,7 @@
     <string name="shape_add">Добавить форму</string>
     <string name="shape_start">Добавьте форму из списка, чтобы начать создавать её на столе.</string>
     <string name="shape_empty">Добавьте форму из списка выше, чтобы начать.</string>
+    <string name="shape_remote_hint">Стрелки перемещают фигуру. Нажатие OK переводит фокус на кнопки, «Назад» возвращает к фигуре.</string>
     <string name="shape_preview_help">Коснитесь фигуры, чтобы выбрать её · перетащите, чтобы переместить · проведите по пустому месту, чтобы повернуть</string>
     <string name="shape_multi">Выбрано фигур: %1$d — перемещайте их стрелками, группируйте или выравнивайте.</string>
     <string name="shape_box">Куб</string>
@@ -1617,6 +1621,8 @@
     <string name="host_type_mks">MKS WiFi</string>
     <string name="host_type_bambu_lan">Bambu Lab (LAN)</string>
     <string name="host_type_bambu_signed">Bambu Lab (с подписью, без режима LAN)</string>
+    <string name="host_type_crealityprint">Creality K1 / K2 (бета-версия, не проверено на реальном принтере)</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune (бета-версия, не проверено на реальном принтере)</string>
     <string name="host_type_web_ui_only">Только веб-интерфейс</string>
     <string name="clear_plate">Очистить стол</string>
     <string name="plate_cleared">С активного стола убрано копий: %1$d</string>
@@ -1765,4 +1771,26 @@
         <item quantity="many">%1$d граней со стенкой тоньше %2$s мм</item>
         <item quantity="other">%1$d грани со стенкой тоньше %2$s мм</item>
     </plurals>
+
+    <string name="gcode_3mf_resliced">Пока создавался файл, стол был нарезан заново. Повторите попытку.</string>
+
+    <string name="brim_ears">Ушки каймы</string>
+    <string name="fl_brim_ears">ушки каймы</string>
+    <string name="brim_ears_pick">Коснитесь объекта, чтобы разместить на нём ушки.</string>
+    <string name="brim_ears_hint">Коснитесь объекта рядом со столом, чтобы добавить ушко. Коснитесь ушка, чтобы удалить его.</string>
+    <string name="brim_ears_radius">Радиус новых ушек: %1$s мм</string>
+    <string name="brim_ears_auto_hint">Или разместите ушки на всех острых углах. Углы шире максимального угла и детали меньше радиуса обнаружения останутся без ушек.</string>
+    <string name="brim_ears_angle">Макс. угол</string>
+    <string name="brim_ears_detection">Радиус обнаружения</string>
+    <string name="brim_ears_auto">Расставить по углам</string>
+    <string name="brim_ears_clear">Удалить все</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="one">%1$d ушко (красное) не касается объекта на столе и ничего не удерживает.</item>
+        <item quantity="few">%1$d ушка (красных) не касаются объекта на столе и ничего не удерживают.</item>
+        <item quantity="many">%1$d ушек (красных) не касаются объекта на столе и ничего не удерживают.</item>
+        <item quantity="other">%1$d ушка (красного) не касается объекта на столе и ничего не удерживает.</item>
+    </plurals>
+    <string name="brim_ears_not_used">Эти ушки не будут напечатаны: тип каймы этого объекта — не «Вручную».</string>
+    <string name="brim_ears_use">Печатать ушки</string>
+    <string name="brim_ears_type_note">Ушки задают для этого объекта тип каймы «Вручную». Без ушек снова действует общая настройка печати.</string>
 </resources>

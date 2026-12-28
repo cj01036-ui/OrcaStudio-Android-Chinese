@@ -593,6 +593,7 @@
     <string name="slice_large_model">Modèle volumineux : touchez Découper pour démarrer</string>
     <string name="preparing">Préparation…</string>
     <string name="preparing_calibration">Préparation de la calibration…</string>
+    <string name="writing_preview">Écriture de l’aperçu…</string>
     <string name="preset_exported">Préréglage exporté</string>
     <string name="print">Imprimer</string>
     <string name="ams_mapping_title">Filament → emplacement AMS</string>
@@ -831,6 +832,7 @@
     <string name="undo">Annuler</string>
     <string name="updating_vendor">Mise à jour de %1$s (%2$d/%3$d)…</string>
     <string name="use_preset_host">Utiliser %s du préréglage de l’imprimante</string>
+    <string name="print_queued">Ajouté à la file d’attente de l’imprimante ; l’impression n’a pas encore démarré.</string>
     <string name="variable_layer_height">Hauteur de couche variable</string>
     <string name="view">Affichage</string>
     <string name="view_fit">Cadrer la plaque</string>
@@ -934,7 +936,8 @@
     <string name="sync_cloud_presets_text">Vos préréglages de traitement, de filament et d’imprimante enregistrés dans le cloud Bambu</string>
     <string name="syncing_cloud_presets">Chargement des préréglages depuis le compte Bambu…</string>
     <string name="crash_title">L\'application s\'est fermée de manière inattendue</string>
-    <string name="crash_text">Voici le rapport du dernier plantage. Copiez-le et joignez-le à votre message ; vérifiez d\'abord s\'il contient le numéro de série ou l\'adresse IP de votre imprimante, et remplacez-les.</string>
+    <string name="crash_text">Voici le rapport du dernier plantage. Le bouton « Signaler sur GitHub » le copie et ouvre dans votre navigateur le formulaire de signalement de bogue, avec la version de l’application, l’appareil et la version d’Android déjà renseignés ; collez le rapport dans le champ de texte du plantage. Rien n’est envoyé tant que vous ne le soumettez pas depuis ce formulaire. Vérifiez d’abord qu’il ne contient pas de données privées.</string>
+    <string name="crash_report_github">Signaler sur GitHub</string>
     <string name="copy">Copier</string>
     <string name="bambu_cloud_hint">Facultatif, désactivé par défaut. Via votre compte Bambu, l\'état, les messages de l\'imprimante et la synchronisation des filaments fonctionnent aussi lorsque l\'imprimante n\'est pas sur ce réseau. L\'impression via le cloud envoie le fichier d\'impression à Bambu. La désactivation complète du cloud s\'applique après le redémarrage de l\'application.</string>
     <string name="bambu_cloud">Utiliser le cloud Bambu lorsque l\'imprimante n\'est pas sur ce réseau</string>
@@ -1170,6 +1173,7 @@
     <string name="shape_add">Ajouter une forme</string>
     <string name="shape_start">Ajoutez une forme depuis la liste des formes pour commencer à construire sur la plaque.</string>
     <string name="shape_empty">Ajoutez une forme depuis la liste ci-dessus pour commencer.</string>
+    <string name="shape_remote_hint">Les flèches déplacent la forme. OK passe aux boutons, Retour revient à la forme.</string>
     <string name="shape_preview_help">Touchez une forme pour la sélectionner · faites-la glisser pour la déplacer · faites glisser une zone vide pour tourner</string>
     <string name="shape_multi">%1$d formes sélectionnées : déplacez-les avec les flèches, regroupez-les ou alignez-les.</string>
     <string name="shape_box">Boîte</string>
@@ -1617,6 +1621,8 @@
     <string name="host_type_mks">MKS WiFi</string>
     <string name="host_type_bambu_lan">Bambu Lab (LAN)</string>
     <string name="host_type_bambu_signed">Bambu Lab (signé, sans mode LAN)</string>
+    <string name="host_type_crealityprint">Creality K1 / K2 (bêta, non testé sur une vraie imprimante)</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune (bêta, non testé sur une vraie imprimante)</string>
     <string name="host_type_web_ui_only">Interface web uniquement</string>
     <string name="clear_plate">Vider la plaque</string>
     <string name="plate_cleared">%1$d copies effacées de la plaque active</string>
@@ -1723,4 +1729,26 @@
         <item quantity="one">%1$d face dont la paroi est plus fine que %2$s mm</item>
         <item quantity="other">%1$d faces dont la paroi est plus fine que %2$s mm</item>
     </plurals>
+
+    <!-- Export d’une plaque découpée -->
+    <string name="gcode_3mf_resliced">La plaque a été découpée de nouveau pendant la création du fichier. Réessayez.</string>
+
+    <!-- Bordures à oreilles -->
+    <string name="brim_ears">Bordure à oreilles</string>
+    <string name="fl_brim_ears">bordure à oreilles</string>
+    <string name="brim_ears_pick">Touchez un objet pour placer ses oreilles.</string>
+    <string name="brim_ears_hint">Touchez l’objet près du plateau pour ajouter une oreille. Touchez une oreille pour la retirer.</string>
+    <string name="brim_ears_radius">Rayon des nouvelles oreilles : %1$s mm</string>
+    <string name="brim_ears_auto_hint">Ou placez des oreilles sur tous les angles vifs. Les angles plus ouverts que l’angle maximal et les détails plus petits que le rayon de détection n’en reçoivent aucune.</string>
+    <string name="brim_ears_angle">Angle maximal</string>
+    <string name="brim_ears_detection">Rayon de détection</string>
+    <string name="brim_ears_auto">Placer sur les angles</string>
+    <string name="brim_ears_clear">Tout retirer</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="one">%1$d oreille (en rouge) ne touche pas l’objet sur le plateau et ne retient rien.</item>
+        <item quantity="other">%1$d oreilles (en rouge) ne touchent pas l’objet sur le plateau et ne retiennent rien.</item>
+    </plurals>
+    <string name="brim_ears_not_used">Ces oreilles ne sont pas imprimées : le type de bordure de cet objet n’est pas réglé sur « Peint ».</string>
+    <string name="brim_ears_use">Imprimer les oreilles</string>
+    <string name="brim_ears_type_note">Les oreilles définissent le type de bordure de cet objet sur « Peint ». Sans oreilles, il suit de nouveau le réglage du traitement.</string>
 </resources>

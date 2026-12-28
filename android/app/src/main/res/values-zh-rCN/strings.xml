@@ -908,7 +908,7 @@
     <string name="sync_cloud_presets_text">保存在 Bambu Cloud 的工艺、耗材和打印机预设</string>
     <string name="syncing_cloud_presets">正在从 Bambu 账号加载预设…</string>
     <string name="crash_title">应用意外关闭</string>
-    <string name="crash_text">这是上次崩溃的报告。请复制并一并发送；发送前请检查其中是否包含打印机的序列号或 IP 地址，并将其替换。</string>
+    <string name="crash_text">这是上次崩溃的报告。“在 GitHub 上报告”会复制报告，并在浏览器中打开已填好应用构建、设备和 Android 版本的错误报告表单；请将报告粘贴到崩溃文本字段中。只有你在那里提交后才会发送任何内容。提交前请先检查其中是否包含隐私数据。</string>
     <string name="copy">复制</string>
     <string name="bambu_cloud_hint">可选，默认关闭。通过 Bambu 账号，即使打印机不在当前网络，状态、打印机消息和耗材同步也可使用。云端打印会将打印文件上传到 Bambu。关闭云端后需重启应用才能完全生效。</string>
     <string name="bambu_cloud">打印机不在当前网络时使用 Bambu Cloud</string>
@@ -1702,4 +1702,27 @@
     <string name="send_cancelled">已取消发送</string>
     <string name="shape_scale_limits">缩放未更改：有效范围为 1 至 10000（百分比）。</string>
     <string name="update_no_checksum">发布版 r%1$d 的 APK 没有 SHA-256 校验值（SHA256SUMS.txt），因此无法验证，也未安装。之后有新的发布版时仍会照常提示。</string>
+    <string name="writing_preview">正在写入预览…</string>
+    <string name="print_queued">已加入打印机的队列；尚未开始打印</string>
+    <string name="crash_report_github">在 GitHub 上报告</string>
+    <string name="shape_remote_hint">方向键移动形状。OK 键切换到按钮，返回键回到形状。</string>
+    <string name="host_type_crealityprint">Creality K1 / K2（测试版，尚未在真实打印机上测试）</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune（测试版，尚未在真实打印机上测试）</string>
+    <string name="gcode_3mf_resliced">制作文件期间该盘又被切片。请重试。</string>
+    <string name="brim_ears">耳状 Brim</string>
+    <string name="fl_brim_ears">耳状 Brim</string>
+    <string name="brim_ears_pick">点按对象以放置其耳状 Brim。</string>
+    <string name="brim_ears_hint">在靠近热床的位置点按对象可添加耳状 Brim。点按一个耳状 Brim 可将其移除。</string>
+    <string name="brim_ears_radius">新耳状 Brim 的半径：%1$s mm</string>
+    <string name="brim_ears_auto_hint">或为所有尖角放置耳状 Brim。夹角超过最大角度的拐角，以及小于检测半径的细节不会添加。</string>
+    <string name="brim_ears_angle">最大角度</string>
+    <string name="brim_ears_detection">检测半径</string>
+    <string name="brim_ears_auto">在拐角处放置</string>
+    <string name="brim_ears_clear">全部移除</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="other">%1$d 个耳状 Brim（红色）未接触床上的对象，无法起到固定作用。</item>
+    </plurals>
+    <string name="brim_ears_not_used">这些耳状 Brim 不会被打印：此对象的 Brim 类型不是“绘制”。</string>
+    <string name="brim_ears_use">打印这些耳状 Brim</string>
+    <string name="brim_ears_type_note">添加耳状 Brim 会将此对象的 Brim 类型设为“绘制”。没有耳状 Brim 时，将重新遵循工艺设置。</string>
 </resources>

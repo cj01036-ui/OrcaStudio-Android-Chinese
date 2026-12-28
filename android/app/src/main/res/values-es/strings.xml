@@ -920,7 +920,8 @@
     <string name="sync_cloud_presets_text">Tus perfiles de proceso, filamento e impresora guardados en la nube de Bambu</string>
     <string name="syncing_cloud_presets">Cargando perfiles de la cuenta de Bambu…</string>
     <string name="crash_title">La aplicación se cerró inesperadamente</string>
-    <string name="crash_text">Este es el informe del último cierre inesperado. Cópialo y envíalo junto con tu consulta; antes revisa si contiene el número de serie o la dirección IP de tu impresora y sustitúyelos.</string>
+    <string name="crash_text">Este es el informe del último cierre inesperado. «Informar en GitHub» copia el informe y abre en tu navegador el formulario de errores con la compilación de la aplicación, el dispositivo y la versión de Android ya rellenados; pega el informe en el campo de texto del error. No se envía nada hasta que lo envíes allí. Comprueba primero que no contenga datos privados.</string>
+    <string name="crash_report_github">Informar en GitHub</string>
     <string name="copy">Copiar</string>
     <string name="bambu_cloud_hint">Opcional, desactivada de forma predeterminada. A través de tu cuenta de Bambu, el estado, los mensajes de la impresora y la sincronización de filamentos también funcionan cuando la impresora no está en esta red. La impresión en la nube sube el archivo de impresión a Bambu. Desactivar la nube surte efecto por completo tras reiniciar la aplicación.</string>
     <string name="bambu_cloud">Usar la nube de Bambu cuando la impresora no esté en esta red</string>
@@ -1639,6 +1640,25 @@
     <string name="printer_command_unconfirmed">La impresora no ha confirmado el comando. Comprueba en la impresora si funcionó antes de intentarlo de nuevo.</string>
     <string name="send_cancelled">Envío cancelado</string>
     <string name="shape_scale_limits">No se cambió la escala: puede estar entre 1 y 10000 %.</string>
+    <string name="writing_preview">Escribiendo la previsualización…</string>
+    <string name="print_queued">Se añadió a la cola de la impresora; la impresión aún no ha comenzado.</string>
+    <string name="gcode_3mf_resliced">Se volvió a laminar la cama mientras se creaba el archivo. Inténtalo de nuevo.</string>
+    <string name="shape_remote_hint">Las flechas mueven la forma. OK pasa a los botones; Atrás vuelve a la forma.</string>
+    <string name="host_type_crealityprint">Creality K1 / K2 (beta, sin probar en una impresora real)</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune (beta, sin probar en una impresora real)</string>
+    <string name="fl_brim_ears">orejas de adherencia</string>
+    <string name="brim_ears">Orejas de adherencia</string>
+    <string name="brim_ears_pick">Toca un objeto para colocarle orejas.</string>
+    <string name="brim_ears_hint">Toca el objeto cerca de la cama para añadir una oreja. Toca una oreja para quitarla.</string>
+    <string name="brim_ears_radius">Radio de las orejas nuevas: %1$s mm</string>
+    <string name="brim_ears_auto_hint">O coloca orejas en todas las esquinas afiladas. Las esquinas con un ángulo mayor que el máximo y los detalles más pequeños que el radio de detección no reciben ninguna.</string>
+    <string name="brim_ears_angle">Ángulo máximo</string>
+    <string name="brim_ears_detection">Radio de detección</string>
+    <string name="brim_ears_auto">Colocar en las esquinas</string>
+    <string name="brim_ears_clear">Quitar todas</string>
+    <string name="brim_ears_not_used">Estas orejas no se imprimen: el tipo de borde de adherencia de este objeto no es Pintado.</string>
+    <string name="brim_ears_use">Imprimir las orejas</string>
+    <string name="brim_ears_type_note">Las orejas establecen el tipo de borde de adherencia de este objeto en Pintado. Sin orejas, vuelve a aplicarse el ajuste del proceso.</string>
     <plurals name="delete_plates">
         <item quantity="one">Eliminar %d cama</item>
         <item quantity="other">Eliminar %d camas</item>
@@ -1722,5 +1742,9 @@
     <plurals name="mesh_report_thin_faces">
         <item quantity="one">%1$d cara con una pared de menos de %2$s mm</item>
         <item quantity="other">%1$d caras con una pared de menos de %2$s mm</item>
+    </plurals>
+    <plurals name="brim_ears_loose">
+        <item quantity="one">%1$d oreja (en rojo) no toca el objeto en la cama y no sujeta nada.</item>
+        <item quantity="other">%1$d orejas (en rojo) no tocan el objeto en la cama y no sujetan nada.</item>
     </plurals>
 </resources>

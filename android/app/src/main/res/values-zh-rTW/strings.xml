@@ -586,6 +586,7 @@
     <string name="slice_large_model">大型模型：點按“切片”開始</string>
     <string name="preparing">準備中…</string>
     <string name="preparing_calibration">準備校準中…</string>
+    <string name="writing_preview">正在寫入預覽…</string>
     <string name="preset_exported">預設已匯出</string>
     <string name="print">列印</string>
     <string name="ams_mapping_title">線材 → AMS 槽位</string>
@@ -819,6 +820,7 @@
     <string name="undo">復原</string>
     <string name="updating_vendor">正在更新 %1$s（%2$d/%3$d）…</string>
     <string name="use_preset_host">使用印表機預設中的 %s</string>
+    <string name="print_queued">已加入印表機的佇列；尚未開始列印</string>
     <string name="variable_layer_height">可變層高</string>
     <string name="view">檢視</string>
     <string name="view_fit">適應盤</string>
@@ -922,7 +924,8 @@
     <string name="sync_cloud_presets_text">儲存在 Bambu Cloud 的列印參數、線材和印表機預設</string>
     <string name="syncing_cloud_presets">正在從 Bambu 帳號載入預設…</string>
     <string name="crash_title">應用程式意外關閉</string>
-    <string name="crash_text">這是上次崩潰的報告。請複製並一併傳送；傳送前請檢查其中是否包含印表機的序號或 IP 位址，並將其替換。</string>
+    <string name="crash_text">這是上次崩潰的報告。按“在 GitHub 上回報”會複製這份報告，並在瀏覽器中開啟錯誤回報表單，其中已填入應用程式構建版本、裝置和 Android 版本；請將報告貼到“崩潰文字”欄位。在你於該處送出前，不會傳送任何內容。送出前請先檢查是否含有私人資料。</string>
+    <string name="crash_report_github">在 GitHub 上回報</string>
     <string name="copy">複製</string>
     <string name="bambu_cloud_hint">可選，預設關閉。透過 Bambu 帳號，即使印表機不在目前網路，狀態、印表機訊息和線材同步也可使用。雲端列印會將列印檔案上傳到 Bambu。關閉雲端後需重啟應用程式才能完全生效。</string>
     <string name="bambu_cloud">印表機不在目前網路時使用 Bambu Cloud</string>
@@ -1143,6 +1146,7 @@
     <string name="shape_add">新增形狀</string>
     <string name="shape_start">從形狀清單中新增一個形狀，開始在盤上構建。</string>
     <string name="shape_empty">從上方清單中新增一個形狀以開始。</string>
+    <string name="shape_remote_hint">方向鍵可移動形狀。按“確定”會將焦點移到按鈕，按“返回”則回到形狀。</string>
     <string name="shape_preview_help">點按形狀以選中 · 拖動以移動 · 拖動空白處以旋轉</string>
     <string name="shape_multi">已選擇 %1$d 個形狀：可用方向鍵移動、分組或對齊。</string>
     <string name="shape_box">方盒</string>
@@ -1653,6 +1657,8 @@
     <string name="host_type_mks">MKS WiFi</string>
     <string name="host_type_bambu_lan">Bambu Lab（區域網路）</string>
     <string name="host_type_bambu_signed">Bambu Lab（簽名模式，無需區域網路模式）</string>
+    <string name="host_type_crealityprint">Creality K1 / K2（Beta 版，尚未在實際印表機上測試）</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune（Beta 版，尚未在實際印表機上測試）</string>
     <string name="host_type_web_ui_only">僅 Web UI</string>
     <string name="clear_plate">清空目前盤</string>
     <string name="plate_cleared">已清除目前盤的 %1$d 個副本</string>
@@ -1702,4 +1708,21 @@
     <string name="scale_to_mm">縮放到毫米</string>
     <string name="slicing_interrupted">切片已中斷。請再次點選“切片”重新開始。</string>
     <string name="slicing_interrupted_memory">切片已中斷：裝置記憶體不足。請再次點選“切片”重新開始。</string>
+    <string name="gcode_3mf_resliced">製作檔案期間，此盤被重新切片。請重試。</string>
+    <string name="brim_ears">耳狀 Brim</string>
+    <string name="fl_brim_ears">耳狀 Brim</string>
+    <string name="brim_ears_pick">點按物件以放置其耳狀 Brim。</string>
+    <string name="brim_ears_hint">點按物件靠近熱床的部分以新增耳狀 Brim。點按耳狀 Brim 即可將其移除。</string>
+    <string name="brim_ears_radius">新耳狀 Brim 的半徑：%1$s mm</string>
+    <string name="brim_ears_auto_hint">或在所有尖角上放置耳狀 Brim。轉角大於最大角度或細節小於偵測半徑時，不會放置耳狀 Brim。</string>
+    <string name="brim_ears_angle">最大角度</string>
+    <string name="brim_ears_detection">偵測半徑</string>
+    <string name="brim_ears_auto">放置到轉角</string>
+    <string name="brim_ears_clear">全部移除</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="other">%1$d 個耳狀 Brim（紅色）未接觸熱床上的物件，無法固定任何東西。</item>
+    </plurals>
+    <string name="brim_ears_not_used">這些耳狀 Brim 不會被列印：此物件的 Brim 類型未設為“繪製”。</string>
+    <string name="brim_ears_use">列印耳狀 Brim</string>
+    <string name="brim_ears_type_note">耳狀 Brim 會將此物件的 Brim 類型設為“繪製”。沒有耳狀 Brim 時，則會再次依照列印參數的設定。</string>
 </resources>

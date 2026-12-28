@@ -18,6 +18,8 @@ enum class HostType(val id: String, @StringRes val label: Int, val canUpload: Bo
     MKS("mks", R.string.host_type_mks, true, false),
     BAMBU("bambu", R.string.host_type_bambu_lan, true, false),
     BAMBU_SIGNED("bambu_signed", R.string.host_type_bambu_signed, true, false),
+    CREALITY("crealityprint", R.string.host_type_crealityprint, true, true),
+    ELEGOO("elegoolink", R.string.host_type_elegoolink, true, true),
     OTHER("other", R.string.host_type_web_ui_only, false, true);
 
     companion object {
@@ -175,6 +177,8 @@ interface PrintHost {
             HostType.MKS -> MksHost(c)
             HostType.BAMBU -> BambuHost(c)
             HostType.BAMBU_SIGNED -> ObnHost(c)
+            HostType.CREALITY -> CrealityHost(c)
+            HostType.ELEGOO -> ElegooHost(c)
             HostType.OTHER -> WebOnlyHost(c)
         }
     }

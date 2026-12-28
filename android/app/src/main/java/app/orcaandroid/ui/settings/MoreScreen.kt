@@ -67,6 +67,7 @@ import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.core.PresetType
 import app.orcaandroid.core.ThemeMode
 import app.orcaandroid.ui.AppViewModel
+import app.orcaandroid.ui.CreateNamedDocument
 import app.orcaandroid.ui.EditorTarget
 import app.orcaandroid.ui.Feature
 import app.orcaandroid.ui.UiState
@@ -89,7 +90,7 @@ fun MoreScreen(state: UiState, vm: AppViewModel) {
     // The passphrase is asked first for a backup (then the file is created), after picking the file for a restore.
     var backupPassphrase by remember { mutableStateOf<CharArray?>(null) }
     var restoreFrom by remember { mutableStateOf<Uri?>(null) }
-    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+    val saveBackup = rememberLauncherForActivityResult(CreateNamedDocument()) { uri ->
         val pass = backupPassphrase
         backupPassphrase = null
         when {
