@@ -89,7 +89,6 @@ fun MoreScreen(state: UiState, vm: AppViewModel) {
     // The passphrase is asked first for a backup (then the file is created), after picking the file for a restore.
     var backupPassphrase by remember { mutableStateOf<CharArray?>(null) }
     var restoreFrom by remember { mutableStateOf<Uri?>(null) }
-    val context = androidx.compose.ui.platform.LocalContext.current
     val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val pass = backupPassphrase
         backupPassphrase = null
