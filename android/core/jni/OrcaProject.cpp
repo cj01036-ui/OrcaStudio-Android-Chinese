@@ -110,8 +110,8 @@ json diff_options(const DynamicPrintConfig &project, const DynamicPrintConfig &b
 {
     json out = json::object();
     for (const std::string &key : keys) {
-        // "plugins" is derived from the plugin pickers (OrcaEngine::selection_config), never an edit.
-        if (key == "plugins" || !project.has(key) || !base.has(key))
+        // "plugins" and "printer_plugins" are derived from the plugin pickers (OrcaEngine::selection_config), never edits.
+        if (key == "plugins" || key == "printer_plugins" || !project.has(key) || !base.has(key))
             continue;
         const std::string a = value_at(project, key, index), b = value_at(base, key, 0);
         if (a != b)
@@ -151,6 +151,32 @@ void match_filament_indices(DynamicPrintConfig &config)
         variants.resize(n, variants.empty() ? std::string("Direct Drive Standard") : variants.front());
 }
 
+// The prime tower's place on [plate] in a config with one value per plate (or one for all, like the presets).
+std::array<double, 2> tower_pos_of(const DynamicPrintConfig &config, size_t plate)
+{
+    auto at = [&](const char *key, double fallback) {
+        const auto *o = config.option<ConfigOptionFloats>(key);
+        return o && !o->values.empty() ? o->values[std::min(plate, o->values.size() - 1)] : fallback;
+    };
+    return {at("wipe_tower_x", 15.), at("wipe_tower_y", 220.)}; // PrintConfig's defaults
+}
+
+// Model::mesh() with every triangle wound outward: that one leaves mirrored copies and parts inside-out.
+TriangleMesh outward_mesh(const Model &model)
+{
+    TriangleMesh mesh;
+    for (const ModelObject *obj : model.objects)
+        for (const ModelInstance *inst : obj->instances)
+            for (const ModelVolume *vol : obj->volumes) {
+                if (!vol->is_model_part())
+                    continue;
+                TriangleMesh part = vol->mesh();
+                part.transform(inst->get_matrix() * vol->get_matrix(), true);
+                mesh.merge(part);
+            }
+    return mesh;
+}
+
 } // namespace
 
 json OrcaEngine::save_project(const std::string &path)
@@ -162,6 +188,18 @@ json OrcaEngine::save_project(const std::string &path)
     // The project's own bed type (the printer's plate selector on desktop) is the default; it showed as unknown without one.
     if (const std::string def = default_bed_type(); !def.empty())
         config.set_deserialize_strict("curr_bed_type", def);
+    // A dragged prime tower's place, one value per plate like the desktop's; the other plates keep the default.
+    // Saved where it is shown and sliced (tower_box moves it onto the bed and off the objects), not as asked: the
+    // desktop would open the asked place outside the bed. A plate that prints no tower yet has only the asked one.
+    std::vector<double> tower_x, tower_y;
+    for (size_t p = 0; p < m_plates.size(); ++p) {
+        const std::array<double, 2> pos = tower_pos_of(config, p);
+        const std::optional<TowerBox> box = m_plates[p].has_wipe_tower_pos ? tower_box(config, int(p)) : std::nullopt;
+        tower_x.push_back(box ? box->x : m_plates[p].has_wipe_tower_pos ? m_plates[p].wipe_tower_x : pos[0]);
+        tower_y.push_back(box ? box->y : m_plates[p].has_wipe_tower_pos ? m_plates[p].wipe_tower_y : pos[1]);
+    }
+    config.option<ConfigOptionFloats>("wipe_tower_x", true)->values = tower_x;
+    config.option<ConfigOptionFloats>("wipe_tower_y", true)->values = tower_y;
 
     std::vector<std::array<float, 3>> colors;
     if (const auto *opt = config.option<ConfigOptionStrings>("filament_colour"))
@@ -169,10 +207,12 @@ json OrcaEngine::save_project(const std::string &path)
             colors.push_back(parse_color(c));
 
     PlateDataPtrs plates;
+    const OnExit  free_plates{[&plates] { release_PlateData_list(plates); }}; // also when a thumbnail or the writer throws
     std::vector<ThumbnailData> thumbs(m_plates.size());
     std::vector<ThumbnailData *> thumb_ptrs;
     for (size_t p = 0; p < m_plates.size(); ++p) {
         auto *pd = new PlateData();
+        plates.push_back(pd);
         pd->plate_index = int(p);
         for (size_t oi = 0; oi < m_model->objects.size(); ++oi)
             for (size_t ii = 0; ii < m_model->objects[oi]->instances.size(); ++ii)
@@ -182,7 +222,6 @@ json OrcaEngine::save_project(const std::string &path)
         // fell back to its own default: plate 4 came out as High Temp, user r409).
         if (const std::string bt = m_plates[p].bed_type.empty() ? default_bed_type() : m_plates[p].bed_type; !bt.empty())
             pd->config.set_deserialize_strict("curr_bed_type", bt);
-        plates.push_back(pd);
         thumbs[p] = render_thumbnail(*plate_model(int(p)), 512, 512, colors);
         thumb_ptrs.push_back(&thumbs[p]);
     }
@@ -192,10 +231,10 @@ json OrcaEngine::save_project(const std::string &path)
     params.model          = m_model.get();
     params.plate_data_list = plates;
     params.config         = &config;
+    params.machine        = Machine::from_bambu_flag(m_bundle->is_bbl_vendor());
     params.thumbnail_data = thumb_ptrs;
     params.strategy       = SaveStrategy::Silence | SaveStrategy::SplitModel | SaveStrategy::ShareMesh | SaveStrategy::Zip64;
     const bool ok = store_bbs_3mf(params);
-    release_PlateData_list(plates);
     if (!ok)
         throw std::runtime_error("Saving the project failed");
     return {{"path", path}};
@@ -210,16 +249,18 @@ json OrcaEngine::load_project(const std::string &path, bool restore)
     ConfigSubstitutionContext substitutions(ForwardCompatibilitySubstitutionRule::EnableSilent);
     PlateDataPtrs             plate_data;
     std::vector<Preset *>     project_presets;
+    // read_from_file() throws on a damaged file or one without objects and leaves what it had read in the two lists.
+    const OnExit free_lists{[&plate_data, &project_presets] {
+        release_PlateData_list(plate_data);
+        for (Preset *p : project_presets)
+            delete p;
+    }};
     bool                      is_bbl = false;
     Semver                    version;
     Model loaded = Model::read_from_file(path, &config, &substitutions, LoadStrategy::LoadModel | LoadStrategy::LoadConfig,
                                          &plate_data, &project_presets, &is_bbl, &version);
-    for (Preset *p : project_presets)
-        delete p;
-    if (loaded.objects.empty()) {
-        release_PlateData_list(plate_data);
+    if (loaded.objects.empty())
         throw std::runtime_error("The project does not contain any object");
-    }
 
     // The session restored at the app's start: the empty plate before it is no step to go back to. With earlier steps (the
     // user worked before trying a failed restore again) the history stays.
@@ -233,11 +274,21 @@ json OrcaEngine::load_project(const std::string &path, bool restore)
     for (size_t p = 0; p < plate_data.size() && p < m_plates.size(); ++p)
         if (plate_data[p]->config.has("curr_bed_type"))
             m_plates[p].bed_type = plate_data[p]->config.opt_serialize("curr_bed_type");
-    release_PlateData_list(plate_data);
 
     // Positions are laid out for the project's printer bed; move them onto ours.
     const std::array<double, 4> file_rect = rect_of(config, bed_rect());
     relayout(m_plates.size(), file_rect);
+    // The prime towers too, relative to the bed centre like the objects. The default place stays automatic.
+    const std::array<double, 4> own_rect = bed_rect();
+    const std::array<double, 2> tower_default = tower_pos_of(DynamicPrintConfig(), 0);
+    for (size_t p = 0; p < m_plates.size(); ++p) {
+        const std::array<double, 2> pos = tower_pos_of(config, p);
+        if (std::abs(pos[0] - tower_default[0]) < 0.001 && std::abs(pos[1] - tower_default[1]) < 0.001)
+            continue;
+        m_plates[p].has_wipe_tower_pos = true;
+        m_plates[p].wipe_tower_x = pos[0] + (own_rect[0] + own_rect[2] - file_rect[0] - file_rect[2]) / 2;
+        m_plates[p].wipe_tower_y = pos[1] + (own_rect[1] + own_rect[3] - file_rect[1] - file_rect[3]) / 2;
+    }
     for (ModelObject *obj : m_model->objects) {
         if (obj->instances.empty()) {
             obj->center_around_origin();
@@ -273,51 +324,19 @@ json OrcaEngine::load_project(const std::string &path, bool restore)
     return out;
 }
 
-json OrcaEngine::export_gcode_3mf(int plate, const std::string &gcode, const std::string &path, const std::string &sliced)
+void OrcaEngine::describe_slice(PlateData &info, const Model &model, DynamicPrintConfig config, const std::vector<std::array<float, 3>> &colors)
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    require_printer();
-    if (plate < 0 || plate >= int(m_plates.size()))
-        throw std::runtime_error("Invalid plate");
-    DynamicPrintConfig config = selection_config();
     match_filament_indices(config);
-    std::unique_ptr<Model> model = plate_model(plate);
-
-    std::vector<std::array<float, 3>> colors;
-    if (const auto *opt = config.option<ConfigOptionStrings>("filament_colour"))
-        for (const std::string &c : opt->values)
-            colors.push_back(parse_color(c));
-    ThumbnailData thumb = render_thumbnail(*model, 512, 512, colors);
-
-    PlateDataPtrs plates;
-    auto *pd = new PlateData();
-    pd->plate_index    = 0;
-    pd->gcode_file     = gcode;
-    pd->is_sliced_valid = true;
-    for (size_t oi = 0; oi < model->objects.size(); ++oi)
-        for (size_t ii = 0; ii < model->objects[oi]->instances.size(); ++ii)
-            pd->objects_and_instances.emplace_back(int(oi), int(ii));
-    if (const std::string bt = m_plates[plate].bed_type.empty() ? default_bed_type() : m_plates[plate].bed_type; !bt.empty())
-        pd->config.set_deserialize_strict("curr_bed_type", bt);
-    if (auto it = m_slice_info.find(sliced.empty() ? gcode : sliced); it != m_slice_info.end()) {
-        const PlateData &s = *it->second;
-        pd->gcode_prediction        = s.gcode_prediction;
-        pd->gcode_weight            = s.gcode_weight;
-        pd->first_layer_time        = s.first_layer_time;
-        pd->toolpath_outside        = s.toolpath_outside;
-        pd->is_label_object_enabled = s.is_label_object_enabled;
-        pd->is_support_used         = s.is_support_used;
-        pd->slice_filaments_info    = s.slice_filaments_info;
-    }
+    info.plate_thumbnail = render_thumbnail(model, 512, 512, colors);
     // As Plater::export_3mf: the printer model's id and each used filament's type, colour and id.
     const std::string &printer_model = config.opt_string("printer_model");
     for (const auto &[name, vendor] : m_bundle->vendors)
         for (const auto &m : vendor.models)
             if (m.name == printer_model)
-                pd->printer_model_id = m.model_id;
+                info.printer_model_id = m.model_id;
     const auto *ids     = config.option<ConfigOptionStrings>("filament_ids");
     const auto *colours = config.option<ConfigOptionStrings>("filament_colour");
-    for (FilamentInfo &f : pd->slice_filaments_info) {
+    for (FilamentInfo &f : info.slice_filaments_info) {
         std::string displayed;
         f.type        = config.get_filament_type(displayed, f.id);
         f.filament_id = ids && !ids->values.empty() ? ids->get_at(f.id) : "";
@@ -325,19 +344,54 @@ json OrcaEngine::export_gcode_3mf(int plate, const std::string &gcode, const std
             f.filament_id = bambu_filament_id(f.filament_id);
         f.color = colours && !colours->values.empty() ? colours->get_at(f.id) : "#FFFFFF";
     }
+}
+
+json OrcaEngine::export_gcode_3mf(int plate, const std::string &gcode, const std::string &path, const std::string &sliced)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    require_printer();
+    if (plate < 0 || plate >= int(m_plates.size()))
+        throw std::runtime_error("Invalid plate");
+    const auto it = m_slice_info.find(sliced.empty() ? gcode : sliced);
+    if (it == m_slice_info.end())
+        throw std::runtime_error("This G-code was not sliced here; slice the plate again");
+    const auto &[info, sliced_config] = it->second;
+    DynamicPrintConfig config = *sliced_config;
+    match_filament_indices(config);
+    std::unique_ptr<Model> model = plate_model(plate);
+
+    PlateDataPtrs plates;
+    const OnExit  free_plates{[&plates] { release_PlateData_list(plates); }};
+    auto *pd = new PlateData();
     plates.push_back(pd);
+    pd->plate_index    = 0;
+    pd->gcode_file     = gcode;
+    pd->is_sliced_valid = true;
+    for (size_t oi = 0; oi < model->objects.size(); ++oi)
+        for (size_t ii = 0; ii < model->objects[oi]->instances.size(); ++ii)
+            pd->objects_and_instances.emplace_back(int(oi), int(ii));
+    pd->config                  = info->config;
+    pd->printer_model_id        = info->printer_model_id;
+    pd->gcode_prediction        = info->gcode_prediction;
+    pd->gcode_weight            = info->gcode_weight;
+    pd->first_layer_time        = info->first_layer_time;
+    pd->toolpath_outside        = info->toolpath_outside;
+    pd->is_label_object_enabled = info->is_label_object_enabled;
+    pd->is_support_used         = info->is_support_used;
+    pd->slice_filaments_info    = info->slice_filaments_info;
+    pd->pause_count             = info->pause_count;
 
     StoreParams params;
     params.path            = path;
     params.model           = model.get();
     params.plate_data_list = plates;
     params.config          = &config;
-    params.thumbnail_data  = {&thumb};
+    params.machine         = Machine::from_bambu_flag(m_bundle->is_bbl_vendor());
+    params.thumbnail_data  = {&info->plate_thumbnail};
     params.export_plate_idx = 0;
     params.strategy = SaveStrategy::Silence | SaveStrategy::WithGcode | SaveStrategy::SkipModel | SaveStrategy::WithSliceInfo |
                       SaveStrategy::SplitModel | SaveStrategy::ShareMesh | SaveStrategy::Zip64;
     const bool ok = store_bbs_3mf(params);
-    release_PlateData_list(plates);
     if (!ok)
         throw std::runtime_error("Writing the .gcode.3mf failed");
     return {{"path", path}};
@@ -350,9 +404,9 @@ json OrcaEngine::export_stl(const std::string &path, int plate)
     if (plate >= 0) {
         if (plate >= int(m_plates.size()))
             throw std::runtime_error("Invalid plate");
-        mesh = plate_model(plate)->mesh();
+        mesh = outward_mesh(*plate_model(plate));
     } else {
-        mesh = m_model->mesh();
+        mesh = outward_mesh(*m_model);
     }
     if (mesh.empty())
         throw std::runtime_error("Nothing to export");

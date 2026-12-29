@@ -5,7 +5,13 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.orcaandroid.net.ObnCredentials
+import android.net.Uri
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.clickable
@@ -21,11 +27,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import app.orcaandroid.ui.components.KeyboardOnOk
+import app.orcaandroid.ui.components.rowKeys
+import app.orcaandroid.ui.components.verticalFocusScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistRemove
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -40,16 +50,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,8 +76,10 @@ import app.orcaandroid.R
 import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.core.userMessage
 import app.orcaandroid.net.BambuReport
+import app.orcaandroid.net.DiscoveredPrinter
 import app.orcaandroid.net.HostType
 import app.orcaandroid.net.PrintHost
+import app.orcaandroid.net.PrintObject
 import app.orcaandroid.net.PrinterAlert
 import app.orcaandroid.net.PrinterConnection
 import app.orcaandroid.net.PrinterStatus
@@ -77,33 +93,54 @@ import app.orcaandroid.ui.components.formatDuration
 import app.orcaandroid.ui.prepare.ColorDot
 import app.orcaandroid.ui.prepare.SwitchRow
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.orcaandroid.ui.prepare.Tip
+import app.orcaandroid.ui.preview.AmsMappingDialog
+import app.orcaandroid.ui.preview.MismatchDialog
 
 /** Device tab: printer status and job control, plus the printer's own web UI (Mainsail, Fluidd, ...). */
 @Composable
 fun DeviceScreen(state: UiState, vm: AppViewModel) {
     var editing by remember { mutableStateOf(false) }
+    LaunchedEffect(vm.device.connectionDialogRequested) {
+        if (vm.device.connectionDialogRequested) {
+            vm.device.connectionDialogRequested = false
+            editing = true
+        }
+    }
     val connection = state.device.connection
+    val owner = LocalLifecycleOwner.current
     if (connection == null || !connection.isConfigured) {
         NotConnected(state, vm) { editing = true }
     } else {
-        LaunchedEffect(connection) {
-            vm.device.pollStatus()
+        LaunchedEffect(connection, owner) {
+            // The print monitor service follows a running print in the background.
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.device.pollStatus() }
         }
         // A slim bar above the web UI, so Mainsail/Fluidd keep the full width.
         Column(Modifier.fillMaxSize()) {
             StatusBar(state, vm, connection) { editing = true }
             // These hosts show their web UI, so their camera sits above it.
             if (connection.type == HostType.MOONRAKER || connection.type == HostType.PRUSALINK) CameraCard(connection)
-            if (connection.type.hasWebUi) WebUi(connection, Modifier.weight(1f).fillMaxWidth())
+            // A page (and its load error) per address: another printer must not keep the page of the one before.
+            val bambuddyTab = vm.device.bambuddyTab
+            if (connection.hasBambuddy) TabRow(selectedTabIndex = if (bambuddyTab) 1 else 0) {
+                Tab(!bambuddyTab, { vm.device.bambuddyTab = false }, text = { Text(stringResource(R.string.printer)) })
+                Tab(bambuddyTab, { vm.device.bambuddyTab = true }, text = { Text(stringResource(R.string.bambuddy)) })
+            }
+            if (connection.type.hasWebUi || connection.hasBambuddy && bambuddyTab)
+                key(connection.webUiUrl()) { WebUi(connection, Modifier.weight(1f).fillMaxWidth()) }
             else PrinterPanel(state, vm, Modifier.weight(1f).fillMaxWidth())
         }
     }
     if (editing) ConnectionDialog(state, vm) { editing = false }
+    // A reprint asks for its trays and warns about another printer model here; the Preview tab shows the same questions for the sliced plate.
+    state.device.amsPrompt?.let { AmsMappingDialog(it, vm) }
+    state.device.mismatchPrompt?.let { MismatchDialog(it, vm) }
 }
 
 @Composable
@@ -112,21 +149,32 @@ private fun NotConnected(state: UiState, vm: AppViewModel, onSetup: () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(R.string.no_connection_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.no_connection_text, state.device.printer.orEmpty()), style = MaterialTheme.typography.bodyMedium)
-        state.device.suggestedConnection?.let { s ->
+        // Without a host the suggestion only carries the preset's host type, for the dialog.
+        state.device.suggestedConnection?.takeIf { it.isConfigured }?.let { s ->
             Button(onClick = { vm.device.setConnection(s) }) { Text(stringResource(R.string.use_preset_host, s.url)) }
         }
         OutlinedButton(onClick = onSetup) { Text(stringResource(R.string.set_up_connection)) }
     }
 }
 
+/** The closed prompt's code while the printer still shows it. A missed poll (no [status]) says nothing about it, so the prompt must not pop up again. */
+internal fun keptDismissal(dismissed: String?, status: PrinterStatus?): String? =
+    if (status == null || status.alerts.firstOrNull { it.isPrintError }?.code == dismissed) dismissed else null
+
+/** Whether [PrintHost.status] can tell anything about this host type: without it there is nothing to refresh. */
+internal val HostType.reportsStatus get() = this != HostType.ESP3D && this != HostType.MKS && this != HostType.CREALITY && this != HostType.OTHER
+
 /** Printer, state, temperatures and progress in one line; job controls and settings on the right. */
 @Composable
 private fun StatusBar(state: UiState, vm: AppViewModel, connection: PrinterConnection, onEdit: () -> Unit) {
     val status = state.device.printerStatus
     val error = state.device.printerStatusError
-    var confirmCancel by remember { mutableStateOf(false) }
-    var showAlerts by remember { mutableStateOf(false) }
-    var dismissedPrompt by rememberSaveable { mutableStateOf<String?>(null) }
+    // Per connection: a "Cancel print?" asked about one printer must not cancel the next one's job.
+    var confirmCancel by remember(connection) { mutableStateOf(false) }
+    var showObjects by remember(connection) { mutableStateOf(false) }
+    var skipName by remember(connection) { mutableStateOf<String?>(null) }
+    var showAlerts by remember(connection) { mutableStateOf(false) }
+    var dismissedPrompt by rememberSaveable(connection) { mutableStateOf<String?>(null) }
     val line = when {
         !connection.type.canUpload -> stringResource(R.string.web_ui_only_short)
         status != null -> listOfNotNull(
@@ -155,10 +203,13 @@ private fun StatusBar(state: UiState, vm: AppViewModel, connection: PrinterConne
                         Tip(stringResource(R.string.resume)) { IconButton(onClick = { vm.device.controlJob(PrintHost.JobAction.RESUME) }) { Icon(Icons.Default.PlayArrow, stringResource(R.string.resume)) } }
                     else
                         Tip(stringResource(R.string.pause)) { IconButton(onClick = { vm.device.controlJob(PrintHost.JobAction.PAUSE) }) { Icon(Icons.Default.Pause, stringResource(R.string.pause)) } }
+                    if (status.offersSkip)
+                        Tip(stringResource(R.string.skip_object)) { IconButton(onClick = { showObjects = true }) { Icon(Icons.Default.PlaylistRemove, stringResource(R.string.skip_object)) } }
                     Tip(stringResource(R.string.cancel_print)) { IconButton(onClick = { confirmCancel = true }) { Icon(Icons.Default.Cancel, stringResource(R.string.cancel_print)) } }
                     Tip(stringResource(R.string.notify_progress)) { IconButton(onClick = vm.device::monitorPrinter) { Icon(Icons.Default.Notifications, stringResource(R.string.notify_progress)) } }
                 }
-                Tip(stringResource(R.string.refresh)) { IconButton(onClick = vm.device::refreshStatus) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) } }
+                if (connection.type.reportsStatus)
+                    Tip(stringResource(R.string.refresh)) { IconButton(onClick = vm.device::refreshStatus) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) } }
                 Tip(stringResource(R.string.connection)) { IconButton(onClick = onEdit) { Icon(Icons.Default.Settings, stringResource(R.string.connection)) } }
             }
             status?.progress?.takeIf { status.isActive }?.let { p -> LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth()) }
@@ -175,11 +226,54 @@ private fun StatusBar(state: UiState, vm: AppViewModel, connection: PrinterConne
     }
     // The printer's prompt pops up like the desktop's error dialog, once per error until it changes.
     val prompt = status?.alerts?.firstOrNull { it.isPrintError }
-    LaunchedEffect(prompt?.code) { if (prompt?.code != dismissedPrompt) dismissedPrompt = null }
+    LaunchedEffect(status == null, prompt?.code, status?.alerts?.isEmpty()) {
+        dismissedPrompt = keptDismissal(dismissedPrompt, status)
+        if (status?.alerts?.isEmpty() == true) showAlerts = false
+    }
     if (prompt != null && prompt.code != dismissedPrompt) AlertPrompt(prompt, vm) { dismissedPrompt = prompt.code }
     if (showAlerts && status != null) AlertList(status.alerts, { showAlerts = false }) { dismissedPrompt = null; showAlerts = false }
     if (confirmCancel) ConfirmDialog(stringResource(R.string.cancel_print), stringResource(R.string.cancel_print_text), stringResource(R.string.cancel_print),
         { vm.device.controlJob(PrintHost.JobAction.CANCEL) }) { confirmCancel = false }
+    // The list must not come back by itself with the next job's objects; a missed poll (no status) only hides it for a moment.
+    LaunchedEffect(status?.offersSkip) { if (status?.offersSkip == false) { showObjects = false; skipName = null } }
+    if (status?.offersSkip == true) {
+        if (showObjects) ObjectList(status, { showObjects = false }) { skipName = it.name }
+        // Looked up in the latest status: the object may be skipped, or be the last one, by now.
+        status.objects.firstOrNull { it.name == skipName }?.takeIf(status::canSkip)?.let { o ->
+            ConfirmDialog(stringResource(R.string.skip_object), stringResource(R.string.skip_object_confirm, o.name), stringResource(R.string.skip_object),
+                { vm.device.skipObject(o) }) { skipName = null }
+        }
+    }
+}
+
+/** The objects of the running Klipper job. It stays open after a skip, so the object is seen to change to "Skipped". */
+@Composable
+private fun ObjectList(status: PrinterStatus, onClose: () -> Unit, onSkip: (PrintObject) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.skip_object)) },
+        text = {
+            Column(Modifier.verticalFocusScroll()) {
+                Text(stringResource(if (status.oneObjectLeft) R.string.skip_object_last else R.string.skip_object_hint),
+                    Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall)
+                status.objects.forEach { o ->
+                    val notes = listOfNotNull(
+                        stringResource(R.string.skip_object_skipped).takeIf { o.skipped },
+                        stringResource(R.string.skip_object_current).takeIf { o.current && !o.skipped },
+                        if (o.x != null && o.y != null) stringResource(R.string.skip_object_center, "%.0f".format(Locale.ROOT, o.x), "%.0f".format(Locale.ROOT, o.y)) else null,
+                        stringResource(R.string.skip_object_bad_name).takeIf { !o.skipped && !o.hasSafeName },
+                    )
+                    Column(Modifier.fillMaxWidth().clickable(enabled = status.canSkip(o)) { onSkip(o) }.padding(vertical = 8.dp)) {
+                        Text(o.name, style = MaterialTheme.typography.bodyMedium,
+                            color = if (status.canSkip(o)) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (notes.isNotEmpty()) Text(notes.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall,
+                            color = if (o.current && !o.skipped) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.close)) } },
+    )
 }
 
 @Composable
@@ -222,7 +316,7 @@ private fun AlertList(alerts: List<PrinterAlert>, onClose: () -> Unit, onAnswer:
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.printer_messages)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalFocusScroll(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 alerts.forEach { a ->
                     Column(Modifier.fillMaxWidth().then(if (a.isPrintError) Modifier.clickable(onClick = onAnswer) else Modifier)) {
                         Text(alertText(a), style = MaterialTheme.typography.bodyMedium)
@@ -280,13 +374,13 @@ private fun PrinterPanel(state: UiState, vm: AppViewModel, modifier: Modifier) {
         val error = state.device.printerStatusError
         if (error == null) {
             // Hosts without a status (MKS) wait here for good, so the history stays reachable beside the spinner.
-            Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier.verticalFocusScroll().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 PrintHistoryCard(state, vm, canReprint = true)
             }
         } else {
             // The error wraps and scrolls instead of being cut off, and the rest of the page stays usable.
-            Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier.verticalFocusScroll().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PanelCard(stringResource(R.string.device_status)) {
                     Text(stringResource(R.string.status_failed, error), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                     OutlinedButton(onClick = vm.device::refreshStatus) { Text(stringResource(R.string.retry)) }
@@ -324,7 +418,7 @@ private fun PrinterPanel(state: UiState, vm: AppViewModel, modifier: Modifier) {
     }
     val traysAndAlerts: @Composable () -> Unit = {
         val bambu = state.device.connection?.type.let { it == HostType.BAMBU || it == HostType.BAMBU_SIGNED }
-        if (bambu) state.device.connection?.let { CameraCard(it) }
+        if (bambu) state.device.connection?.let { CameraCard(it, status.camera) }
         if (bambu || status.trays.isNotEmpty()) {
             PanelCard(stringResource(R.string.loaded_filaments)) {
                 if (status.trays.isEmpty())
@@ -351,7 +445,7 @@ private fun PrinterPanel(state: UiState, vm: AppViewModel, modifier: Modifier) {
     }
     // Wide screens: two columns, so the cards don't stretch across the whole window.
     BoxWithConstraints(modifier) {
-        val scroll = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)
+        val scroll = Modifier.fillMaxWidth().verticalFocusScroll().padding(16.dp)
         val gap = Arrangement.spacedBy(12.dp)
         if (maxWidth >= WIDE_LAYOUT) Row(scroll, horizontalArrangement = gap) {
             Column(Modifier.weight(1f), verticalArrangement = gap) { jobAndTemps() }
@@ -384,7 +478,7 @@ private fun Temperature(label: String, current: Float?, target: Float?) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun WebUi(connection: PrinterConnection, modifier: Modifier) {
-    if (!connection.type.hasWebUi) {
+    if (!connection.type.hasWebUi && !connection.hasBambuddy) {
         Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.no_web_ui), style = MaterialTheme.typography.bodyMedium)
         }
@@ -392,7 +486,18 @@ private fun WebUi(connection: PrinterConnection, modifier: Modifier) {
     }
     val url = connection.webUiUrl()
     var web by remember { mutableStateOf<WebView?>(null) }
-    var loadError by remember(url) { mutableStateOf<String?>(null) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    // Android's back button goes back in the page history first, as in the Models tab.
+    var canGoBack by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = canGoBack) { web?.goBack() }
+    // The page's file question, which must be answered (also with "nothing") before it can ask again.
+    val chooser = remember { AtomicReference<ValueCallback<Array<Uri>>?>(null) }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        chooser.getAndSet(null)?.onReceiveValue(uri?.let { arrayOf(it) })
+    }
+    val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        chooser.getAndSet(null)?.onReceiveValue(uris.takeIf { it.isNotEmpty() }?.toTypedArray())
+    }
     Surface(modifier) {
         Box {
             val dark = app.orcaandroid.ui.components.appIsDark()
@@ -404,6 +509,15 @@ private fun WebUi(connection: PrinterConnection, modifier: Modifier) {
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.mediaPlaybackRequiresUserGesture = false
+                        // Also makes the page's own "Are you sure?" dialogs show; without a chrome client they count as "no".
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                                chooser.getAndSet(callback)?.onReceiveValue(null)
+                                // Any type: pages ask for endings such as .3mf, which the system's picker does not know.
+                                val picker = if (params.mode == FileChooserParams.MODE_OPEN_MULTIPLE) pickFiles else pickFile
+                                return runCatching { picker.launch(arrayOf("*/*")) }.onFailure { chooser.set(null) }.isSuccess
+                            }
+                        }
                         webViewClient = object : app.orcaandroid.net.AdBlock.Client() {
                             override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) {
                                 if (request.isForMainFrame) loadError = "${error.description} (${error.errorCode})"
@@ -412,26 +526,42 @@ private fun WebUi(connection: PrinterConnection, modifier: Modifier) {
                                 super.onPageFinished(view, pageUrl)
                                 if (loadError != null && view.progress == 100 && view.title?.isNotBlank() == true) loadError = null
                             }
+                            override fun doUpdateVisitedHistory(view: WebView, pageUrl: String?, isReload: Boolean) {
+                                canGoBack = view.canGoBack()
+                            }
                         }
                         loadUrl(url)
                         web = this
                     }
                 },
-                update = { v -> if (v.url?.startsWith(url) != true && v.tag != url) { v.tag = url; v.loadUrl(url) } },
                 modifier = Modifier.fillMaxSize(),
             )
+            // Its own surface: it covers the web view's error page.
             loadError?.let { err ->
-                Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.web_ui_error, url), style = MaterialTheme.typography.titleMedium)
-                    Text(err, style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { loadError = null; web?.loadUrl(url) }) { Text(stringResource(R.string.retry)) }
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.web_ui_error, url), style = MaterialTheme.typography.titleMedium)
+                        Text(err, style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = { loadError = null; web?.loadUrl(url) }) { Text(stringResource(R.string.retry)) }
+                    }
                 }
             }
         }
     }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
 }
+
+/** The address at which the search found the printer with this [serial] number; null: not found (yet). */
+internal fun addressOf(serial: String?, discovered: List<DiscoveredPrinter>): String? =
+    if (serial.isNullOrBlank()) null else discovered.firstOrNull { it.serial == serial }?.address
+
+/**
+ * Whether the connection dialog keeps its address when an account printer the search has not found is picked: the address
+ * belongs to the printer with the serial number [before], or, without one, was [typed] for the printer about to be picked.
+ */
+internal fun keepsAddress(before: String, picked: String, typed: Boolean): Boolean =
+    if (before.isEmpty()) typed else before == picked
 
 @Composable
 private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> Unit) {
@@ -445,45 +575,79 @@ private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> 
     var apiKey by remember { mutableStateOf(initial.apiKey) }
     var webUrl by remember { mutableStateOf(initial.webUrl) }
     var serial by remember { mutableStateOf(initial.serial) }
-    var testResult by remember { mutableStateOf<String?>(null) }
+    // Typed here since the last pick; and the serial number of a picked printer whose address the search may still find.
+    var urlTyped by remember { mutableStateOf(false) }
+    var awaited by remember { mutableStateOf<String?>(null) }
+    // With the connection it belongs to: an edit during or after the test drops it.
+    var testResult by remember { mutableStateOf<Pair<PrinterConnection, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val current = PrinterConnection(type, url.trim(), apiKey.trim(), webUrl.trim(), serial.trim())
     val permissionHint = stringResource(R.string.local_network_hint)
 
-    DisposableEffect(Unit) { onDispose { vm.device.stopDiscovery() } }
+    // A printer list that loads for a while must not pick with the search results of its start.
+    val discovered by rememberUpdatedState(state.device.discovered)
+
+    // The search runs from the moment the dialog opens (it ends by itself after a while) and never without it.
+    DisposableEffect(Unit) {
+        vm.device.startDiscovery()
+        onDispose { vm.device.stopDiscovery() }
+    }
+    LaunchedEffect(state.device.discovered, awaited) {
+        val found = addressOf(awaited, state.device.discovered) ?: return@LaunchedEffect
+        if (!urlTyped && serial.trim() == awaited) url = found
+        awaited = null
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.connection)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PickerField(stringResource(R.string.host_type), type.id, types.map { PickerItem(it.id, stringResource(it.label)) },
+            Column(Modifier.verticalFocusScroll(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PickerField(stringResource(R.string.host_type), type.id, types.map { PickerItem(it.id, stringResource(it.label)) },
                     { type = HostType.fromId(it) })
                 val bambu = type == HostType.BAMBU || type == HostType.BAMBU_SIGNED
-                OutlinedTextField(url, { url = it }, label = { Text(stringResource(if (bambu) R.string.ip_address else R.string.host_url)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-                if (type != HostType.OTHER && type != HostType.MKS) {
-                    OutlinedTextField(apiKey, { apiKey = it }, label = { Text(stringResource(if (bambu) R.string.access_code else R.string.api_key)) },
-                        supportingText = { if (!bambu) Text(stringResource(R.string.api_key_hint)) },
-                        singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                KeyboardOnOk { tv, _ ->
+                    OutlinedTextField(url, { url = it; urlTyped = it.isNotBlank() }, label = { Text(stringResource(if (bambu) R.string.ip_address else R.string.host_url)) },
+                        singleLine = true, modifier = Modifier.fillMaxWidth().then(tv).rowKeys())
                 }
-                if (bambu) OutlinedTextField(serial, { serial = it }, label = { Text(stringResource(R.string.serial_number)) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth())
-                if (type.hasWebUi) OutlinedTextField(webUrl, { webUrl = it }, label = { Text(stringResource(R.string.web_ui_url)) },
-                    placeholder = { Text(url) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                // These three send no key or password.
+                if (type != HostType.OTHER && type != HostType.MKS && type != HostType.ESP3D) {
+                    KeyboardOnOk { tv, _ ->
+                        OutlinedTextField(apiKey, { apiKey = it }, label = { Text(stringResource(if (bambu) R.string.access_code else R.string.api_key)) },
+                            supportingText = { if (!bambu) Text(stringResource(R.string.api_key_hint)) },
+                            singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth().then(tv).rowKeys())
+                    }
+                }
+                if (bambu) KeyboardOnOk { tv, _ ->
+                    OutlinedTextField(serial, { serial = it }, label = { Text(stringResource(R.string.serial_number)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().then(tv).rowKeys())
+                }
+                if (type.hasWebUi) KeyboardOnOk { tv, _ ->
+                    OutlinedTextField(webUrl, { webUrl = it }, label = { Text(stringResource(R.string.web_ui_url)) },
+                        placeholder = { Text(url) }, singleLine = true, modifier = Modifier.fillMaxWidth().then(tv).rowKeys())
+                }
                 if (type == HostType.BAMBU) Text(stringResource(R.string.bambu_lan_hint), style = MaterialTheme.typography.bodySmall)
                 if (type == HostType.BAMBU_SIGNED) { ObnCredentialsSection(); CloudSection() }
+                if (bambu) KeyboardOnOk { tv, _ ->
+                    OutlinedTextField(webUrl, { webUrl = it }, label = { Text(stringResource(R.string.bambuddy_url)) },
+                        supportingText = { Text(stringResource(R.string.bambuddy_hint)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().then(tv).rowKeys())
+                }
                 if (bambu) BambuAccountSection(
                     region = state.chrome.bambuAccountRegion,
                     onRegion = { region -> (context as? Activity)?.let { vm.setBambuAccountRegion(region, it) } },
                 ) { p ->
                     // A cloud-bound printer prints only with signed commands; the IP comes from discovery when found.
                     type = HostType.BAMBU_SIGNED
+                    val found = addressOf(p.serial, discovered)
+                    if (found != null) { url = found; urlTyped = false }
+                    else if (!keepsAddress(serial.trim(), p.serial, urlTyped)) { url = ""; urlTyped = false }
+                    // Without a code from the account, another printer's code must not go to this one.
+                    if (p.accessCode.isNotEmpty() || serial.isNotBlank() && serial.trim() != p.serial) apiKey = p.accessCode
                     serial = p.serial
-                    if (p.accessCode.isNotEmpty()) apiKey = p.accessCode
-                    state.device.discovered.firstOrNull { it.serial == p.serial }?.let { url = it.address }
-                    if (state.device.discovered.none { it.serial == p.serial } && !state.device.discovering) vm.device.startDiscovery()
+                    awaited = p.serial.takeIf { found == null }
+                    if (found == null) vm.device.startDiscovery()
                 }
 
                 HorizontalDivider()
@@ -497,10 +661,11 @@ private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> 
                     Text("${d.name} · $typeLabel\n${d.address}", style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.fillMaxWidth().clickable {
                             // A discovered Bambu printer keeps the signed mode if the user chose it.
-                            type = if (d.type == HostType.BAMBU && type == HostType.BAMBU_SIGNED) type else d.type; url = d.address; if (d.serial.isNotEmpty()) serial = d.serial
+                            type = if (d.type == HostType.BAMBU && type == HostType.BAMBU_SIGNED) type else d.type; url = d.address; urlTyped = false; awaited = null
+                            if (d.serial.isNotEmpty()) serial = d.serial
                         }.padding(vertical = 6.dp))
                 }
-                testResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                testResult?.takeIf { it.first == current.copy(webUrl = "") }?.let { (_, text) -> Text(text, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
@@ -509,12 +674,13 @@ private fun ConnectionDialog(state: UiState, vm: AppViewModel, onDismiss: () -> 
                     testing = true
                     testResult = null
                     scope.launch {
-                        testResult = runCatching { vm.device.testConnection(current) }.fold({ "✓ $it" }, { e ->
+                        val text = runCatching { vm.device.testConnection(current) }.fold({ "✓ $it" }, { e ->
                             val raw = e.message ?: e.toString()
                             val msg = e.userMessage(context)
                             // Blocked local network access (Android 17 permission, work profile, VPN rules).
                             if (raw.contains("EPERM") || raw.contains("not permitted", true)) "✗ $msg\n$permissionHint" else "✗ $msg"
                         })
+                        testResult = current.copy(webUrl = "") to text
                         testing = false
                     }
                 }, enabled = current.isConfigured && !testing) { Text(stringResource(R.string.test)) }

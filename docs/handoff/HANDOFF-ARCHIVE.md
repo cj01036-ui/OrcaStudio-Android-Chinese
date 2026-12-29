@@ -4056,9 +4056,6 @@ Phone VD (woken with the user's OK, slept after; debug app uninstalled): session
 - Hover tooltips: all 81 icon buttons with a content description now wrapped in Tip() (Claude 2026-10-28, compiles, WSA debug launch OK; hover/long-press not adb-testable); 3 colour-dot buttons have no label. User feel untested.
 - Shape builder bugs (user 2026-10-28, session B): drag lag, rings through the object, end copy drag scaling spacing: fixed 1a94899, Claude-verified WSA debug 2026-10-28 (archive); open: user feel (on hold, no user testing now).
 
-## 2026-11-04 Rename backlog detail (moved verbatim from HANDOFF-BACKLOG.md to keep it under 10 KB)
-- **Rename + new repo (user 2026-11-04, NOT locked):** name TBD (orcamesh idea; avoid confusion with upstream "Orca" branding). Clash search 2026-11-04: taken Slicewright, PodSlicer, LayerLoom, Printloom, Plateful, TideMesh; clear Podforge, Fablet, MakePlate; OrcaMesh no clash but = mesh-edit mode name. User leans OrcaMesh; asked upstream (user OK'd, posted from user's account 2026-11-04): OrcaSlicer Discussions #17269 (General); waiting on reply before committing. New PUBLIC repo (free CI, no minutes/500 MB artifact limit); old repo stays public as history. Open: name; full history (keeps commit refs, still has one LAN IP in cf75a81) vs snapshot; app ID io.github.baianced.orcastudio_android change = fresh install + settings migration, do before public release. To do then: new repo + push, re-enter signing secrets (same keystore or no in-place upgrade; user supplies), `release` env, README/build.gradle.kts URL (default repo URL line 21), remotes, squash-merge PRs. AGPL: source offered to anyone given an APK.
-- Discussions #17269: 0 replies (Claude, gh api, 2026-11-04 second check).
 
 ## 2026-11-04 Assemble space / big plate: Claude's leanings (exploration, NOT locked; waiting on the user)
 Source facts: Build workspace already isolates one multi-part object in the main view with design pose (volumes in the
@@ -4340,7 +4337,6 @@ Model tags: [Opus] = hard native/math/concurrency or big design; untagged = Sonn
 - View cube: phone portrait layout untested; off by default (user r352: motion sick); revisit only on request.
 
 ## Waiting on the user
-- **Rename + new repo (user 2026-11-04, NOT locked, LOW):** user leans OrcaMesh; Discussions #17269 0 replies (Claude 2026-11-04). Open: name, history vs snapshot, app ID. Full detail + to-do list: archive "2026-11-04 Rename backlog detail".
 - HD plate ideas (user verified r394): 3D bed frame model, dual-nozzle decal layout (Claude 2026-10-24).
 - Plate switcher pick (lab stays; don't ask again). Launcher icon colour ("decide later").
 - [Opus] Sculpt mode Claude-verified WSA 2026-10-28 (archive); user feel + symmetry 51ad144 untested; leftovers parked won't-do 2026-10-30.
@@ -4677,6 +4673,11 @@ Merged to main as PR #90 (54a93b0), user-approved (ANSWERS 59, Standard trial sk
 
 ## 2026-12-14 Main merge history (moved from HANDOFF)
 - 2026-12-22: PR #101 merged as d1c0991b (blitz 12-15, app code r624; all 4 PR checks passed). "Scale to mm" button + Undo untested.
+- 2026-12-22: PR #102 merged as 34ad0fe1 (blitz 16, app code r629; merged while one of the two PR unit-test runs was still going).
+- 2026-12-23: PR #103 merged as b2fbd35d (r631): on a TV, number fields open the on-screen keyboard on OK only.
+- 2026-12-23: PR #104 merged as 0617982f (r640): blitz 17 and 18, see "2026-12-23 blitz 17 and 18".
+- 2026-12-23: PR #105 merged as 72646b44 (r649): blitz 19 and the Repair mesh fix, see "2026-12-23 blitz 19".
+- 2026-12-23: PR #106 merged as e3d4310f (app r653): blitz 20, kept slices of untouched plates and less memory for big slices, see "2026-12-23 blitz 20".
 - Before: 2b66bfc6 (PR #92 = edge short list + blitz 3 + 4 + Simple bbox default, merged 2026-12-10, user-approved; ANSWERS 61). Before: 4a0dfa3 (PR #91 = object list B2, r582, merged 2026-12-08, user-approved). Before: 54a93b0 (PR #90 = feature levels through r578, merged 2026-12-06, user-approved). Before: 92da59e (PR #89). Before: 566dc0c (PR #88 = batch 5 + push/pull fixes, merged 2026-11-15, user-approved; r564 phone-checked for push/pull). Before: 15da260 (PR #87 = batch 4: T-040..T-044; merged 2026-11-14 on the user's "/next-merge"; Claude-verified only, CI green). Before it: PR #86 batch 3, #85 batch 2, #84 r548 (batch 1).
 
 ## 2026-12-14 Blitz 5 D1 + FX1
@@ -5141,3 +5142,141 @@ By-object arrange leaves room for per-object skirts; a lone part keeps its filam
 
 ## 2026-12-22 blitz 16 (r626-r629)
 Tab reaches the message bar's action and a second Tab returns to the 3D view; D-pad up / down scrolls through the Prepare panel; files arriving during an AI client's confirmation wait for the answer; New project keeps the mixed sublayer switch; by-object arrange counts raft height; faster round-bed tower search. SHIELD checks PASS (NOTES-b16-dev.md). The number field "trap" of r627 / r628 was the TV's on-screen keyboard, not the app's focus code. Details: PLAN-BLITZ-16.md.
+
+## 2026-12-23 Backlog lines closed as already done (blitz 17 triage, evidence in NOTES-b17-triage.md)
+- Group Scale % field seen only in unit tests (bulk filament Shift/Ctrl+click device-checked blitz 6 D, 2026-12-14).
+- Muse readers (meshopt, 3DS, DAE, FBX) and quantized glTF: wire in only what Muse delivered.
+- Release smoke: `~/orca-android-tools/smoke-rel.sh` = smoke.sh for the release package (root prefs edit, import via the app's own file provider `content://<pkg>.files/out/`); fold it into smoke.sh as a PKG option.
+- (FIXED blitz 2, source-checked) Push/pull: after an arrow drag the label stays at "+10.5 mm" instead of 0.0 (render/PlateView.kt ~740 `faceD = faceArrow?.d ?: 0f`); seen D2 WSA VD.
+- (L1: already enabled=false on every button; closed) Undo/Redo dimmed look is visual only: set enabled=false for accessibility.
+- `~/orca-android-tools/smoke.sh` (PKG option) + `smoke-rel.sh` (wrapper) are untracked in the tools repo; smoke-rel not run on r575.
+- Feature levels, user call: View > Bounding box shows at Simple because it is on by default and on-toggles stay visible (D3 finding 11). Options: bounding box default off at Simple, or an exception for it.
+- DONE 2026-12-13 f39e7825 (source-checked, JVM 544/0): sketch_set / setPath / same-mode setRevolve keep a resized sketch's scale; a real revolve switch or path change fits 1:1 (box meaning changes). Call-site conditions not unit-tested; not device-checked.
+
+## 2026-12-23 blitz 17 and 18 (r632-r640)
+- About 200 fixes over imports, slicing, shape builder, projects, printers and the MCP server (plans PLAN-BLITZ-17.md and -18.md, notes NOTES-b17-*.md and NOTES-b18-*.md). Independent review: nothing blocked the merge, two low findings fixed. r640 (953fba60): 1032 unit tests, smoke 8/8 and the device checks of the last fixes PASS on WSA. Printer changes: simulated replies only.
+
+## 2026-12-23 blitz 19 (r642-r649)
+- About 30 fixes, three waves (plan PLAN-BLITZ-19.md): cancelled slices stay cancelled, Slice all and Cancel, plate delete with Preview open, progress and Cancel in Preview, a reopened window keeps unsaved edits and no longer waits for a slice, own file for each send, save and share, memory released before the G-code export, printer status and camera polling, Connection dialog address and access code, D-pad, Repair mesh. r649: unit tests pass, smoke 8/8 and device checks PASS on WSA. Printer changes: not tried on a printer.
+## 2026-12-23 blitz 20
+- An edit drops only the slices of the plates it touches, and Slice all skips plates with a current result; reading a G-code file can be cancelled; the moves of a sliced G-code take 68 instead of 96 B (patches 0011-0014), about a third less peak memory on a dense 120 mm cube with identical G-code. Plan PLAN-BLITZ-20.md, notes NOTES-b20-moves.md. 1076 unit tests, smoke 8/8, device checks on WSA.
+
+## 2026-12-24 Moved from the hot file
+- **Blitz 14** (r622): tower on round bed, kill-during-slice, discard questions, one-colour import PASS on SHIELD (NOTES-b15-dev.md).
+- **Blitz 15** (r624, d9cfc628, `PLAN-BLITZ-15.md`): all checks PASS on SHIELD ("Scale to mm" + Undo PASS by keys on r626-r628). SHIELD hidden display ignores taps, keys work. Phone has r629 (installed 2026-12-22, not launched).
+- #99 (X2D camera refused): the reporter confirmed on 2026-12-23 that the fix (3d2d29db, plan 17 CAMX) works. The issue is still open.
+
+## 2026-12-24 Backlog cleanup
+Closed:
+- PR #93: closed 2026-12-16 unmerged; its fix is in main (PR #95). The leftover 2-filament slice check is dropped with it.
+- Snapseed interaction plan steps 1-9: built; only the feel check is left, in SIGNOFF S-07 and S-10.
+- Build workspace (S-01): approved by the user on r565.
+- Mouse right-click fallback: the line said drop without an answer; none came.
+- Paint guard plane: no repro. The tool stays; reopen with a repro.
+- Device run of the T-044 review fix: passed in the 2026-12-14 device round (r601).
+- ObnBridge cancel flag: not reachable (ObnHost repeats a cancel from the progress calls).
+- `setFeatureLevel` drop branch: unreachable from the UI, kept as a guard, no action.
+- Patch 0011 extra Clipper2 polls: optional; cancel passes within 6 s.
+- ANR once on r620: not reproduced; the crash report (9decd19f) makes the next one readable.
+Moved or merged:
+- docs/handoff stays public, `pm clear` gotcha: now in HANDOFF-REFERENCE.md.
+- `object.details` route: merged into the Details focus line.
+- Duplicate `secure_settings` export line: merged into one.
+- Printer, TV, phone and pen device checks: one "For outside testers" list.
+
+## 2026-12-24 Blitz 22 wave 1-2: merged into the work branch, no device run yet
+- Plan 21 FOCUS (a2ff1a96 a94cbc2b 15f1e1c1), CRASH (9decd19f 340f70c3 bac63707), CONNECT (ff3ec7fd ed411b75 9f51ba82 d5010a1e), ENGTEST (f81b1973..e068bfe8), RACES (32b98e7f 61ad80d0 08123c8e), device scripts (fee71755).
+- Creality K1/K2 sending 32d9abf6, Elegoo fb296dc7: fake printers only. Repetier 4a5fbd64 61e89e9f: the printer list was read as a bare array, the server sends `{"data":[...]}`; pause is `@pause`, resume `continueJob`.
+- Brim ears by hand 3b380037..06e11f5f, kept by Assemble f9cd994b. "Painted" was offered before, but nothing in the app could set an ear.
+
+## 2026-12-24 WSA round on r654 (NOTES-b22-wsa.md, NOTES-b22-dev.md): backlog lines closed
+EngineTest 24 of 25, smoke.sh 8 of 8 from the repo copy, UI checks PASS. "Update on plate" and the mid-origin wrap passed on 2026-12-14 (r601) already.
+- smoke.sh step 8 failed once of 3 on 5bcef51 (first run after a fresh debug install: no MCP reply after the restart, 193 s); watch for a repeat (Claude, 2026-11-12). Closes when the test scripts are in the repo.
+- smoke.sh `plate_undo` flaked once in 4 runs on 2026-11-12 (2 objects, want 1; Ctrl+Z loop with 1.5 s sleeps); not seen by the coordinator. Check the step timing if it recurs. Claude, T-022 build. Closes when the test scripts are in the repo.
+- Unchecked on a device: A4b wrap of a mid-origin raw mesh (no "below the bed"), T-005 Cancel during a huge slice's preview, Assemble "Update on plate" button's own effect.
+- D8 not done: OpenSCAD code-field typing on the VD, Measure ring-to-ring (finger fix f5b98862 blitz 7 K, JVM-tested, device-untested; side effect: finger must tap a ring point before dragging it), bad-session bar (needs a corrupt file), close() flush dialog (needs a slow render).
+- Tools repo commits 1074a33..fb76c30 not pushed. Closes when the test scripts are in the repo.
+- Not run on a device: share a 3MF with "Don't keep activities" on; ACTION_SEND_MULTIPLE; rotate the device with a sweep path open; Align in a focus room is not reachable (one copy).
+- Fixed, not run on a device: Save and Share twice in a row (own files), the message for a preview over 2 GB.
+
+## 2026-12-24 20:35 Blitz 22: prime tower and second save (merged, not run on a device)
+- b14f3230: the automatic prime tower place avoids the printer's exclusion zones (cause of EngineTest c05, "Prime tower is too close to an exclusion area"). A tower placed by hand is not moved.
+- 2d46b15c: the MIME type for "create document" comes from the file name, so a second save becomes x (1).gcode. A second x.gcode.3mf becomes x.gcode (1).3mf.
+- Limit: projects still store 15/220 for an automatic tower, so the desktop may show the exclusion error for such a 3MF.
+- 1148 unit tests green. The C++ part is compiled by CI only.
+
+## 2026-12-24 21:22 Blitz 22 device checks on WSA (r655, r656; NOTES-b22-dev2.md): backlog lines closed
+- EngineTest r655 25 of 26; c05 (prime tower, b14f3230) passes on r656, only c05 was run there. smoke.sh 8 of 8 on r655. Second save (2d46b15c) PASS for G-code, 3MF and STL on r656.
+- Crash report 9decd19f: `am crash`, `kill -11` and a forced ANR all give the dialog. The forced ANR has no main-thread stack (a stopped process cannot dump one).
+- Text field focus a2ff1a96, ShapeBuilder with a D-pad 15f1e1c1, Details opened by long press a94cbc2b, Connect printer 1-4, Creality / Elegoo host fields, close and reopen, "Try again": PASS.
+- Found: "To objects" on an object with brim ears lost the ears and left "Painted", so no brim. Fixed dde0b9e5, first built in r658, not run on a device yet.
+
+## 2026-12-24 22:20 Blitz 22: r658 passes on WSA (NOTES-b22-r658.md)
+- EngineTest 26 of 26 (engine library identical to the APK's), smoke.sh 8 of 8, split of an object with brim ears (dde0b9e5) checked in the app: ears on the right piece, discs in the preview. Not run: split "To parts" with ears, undo of the split, save and reopen of the split project.
+
+## 2026-12-24 22:57 Blitz 22 finished; engine update r659 first run (NOTES-b22-engine-run.md)
+- r659 (claude/engine-update, ae175aa6, pin 4dc0120bb): EngineTest 26 of 26, no expected value changed. Large sphere slice about 8 % slower than r658, cancel slower but under 0.6 s, memory and filament the same, estimated times slightly shorter. Causes not looked into.
+- WSA: a force-stop left processes stuck in virtio_gpu (r658 test app too). UI checks probably need a WSA restart.
+
+## 2026-12-25 Engine update merged to main (PR #107, r662)
+- 2ef17e69 = claude/engine-update 99abfe83: OrcaSlicer main 4dc0120bb of 2026-12-23, blitz 22, "Writing preview" status, Open project of a plain STL, raw setting keys hidden. Device check 6 of 6 PASS, r659 EngineTest 26 of 26 (NOTES-b23-ui.md, NOTES-b23-perf.md).
+- Issue #99 (X2D camera) closed, the reporter confirmed the fix. Issue #100 (Google, Apple, Facebook sign-in): asked the reporter to try r654 or newer.
+- Issue #96: both reported Moonraker problems (print not started counted as success, cancelled shown as idle) are fixed in r654.
+
+## 2026-12-25 16:09 Blitz 24: review of 2ef17e69..9127daa6 (NOTES-b24-rev.md)
+- By reading only: no defect found in the faster preview, the status thread, the Bambuddy tab and the view colours. Slicing time and the device check are separate (NOTES-b24-wsa.md).
+
+## 2026-12-25 16:12 Blitz 24: files dragged in from another window (7ddd6146, not run on a device)
+- A see-through view over the window (ui/FileDrop.kt) takes file drags and hands them to the same import as share and open with. Read access is held until the import is done. Text drags are left alone. A drop onto an open dialog is refused (dialogs are windows of their own).
+
+## 2026-12-25 16:19 Blitz 24: areas each nozzle can reach (d538a39b, not run on a device)
+- scene_json sends `nozzle_unreached` (bed minus each `extruder_printable_area`, slivers under 1 mm dropped); BedShape.nozzleMarks hatches them, with L or R on two-nozzle printers. The marks are uploaded once per bed change instead of every frame. Desktop: PartPlate.cpp:9035 calc_extruder_only_area, shown there as text.
+
+## 2026-12-25 16:25 Blitz 24: MCP token rule (8e696488, not run on a device)
+- Tool list 39,636 -> 35,026 bytes (60 tools), held at 35 KB and 1 KB per tool by McpListSizeTest, rule in CONTRIBUTING.md. shape_merge, undo and redo reply with what changed; mesh edits say when a design became a plain mesh.
+
+## 2026-12-25 16:34 Blitz 24: bed look candidates (a700a465, not run on a device)
+- render/BedLook.kt: sheet colour by maker and Bambu plate type with a computed grain, three candidates behind the debug knob; release unchanged.
+
+## 2026-12-25 16:53 Blitz 24: WSA run of r670 (NOTES-b24-wsa.md)
+Layer status, cancel, redraw, layer slider, per-plate export, reopen and 25 engine tests PASS. e01_calibrations hung in `slice()` in 2 of 5 runs (cause open). Preview of a 2.18 GB toolpath file is empty without a message (over the 2 GB mapping limit, not new).
+
+## 2026-12-25 19:20 Blitz 24: `slice()` hang is older than the status thread (NOTES-b24-wsa.md, Follow-up)
+Alternating loop, fresh install per run: r670 12 of 12 PASS, r666 9 of 12 (one of the hangs spans a sleep of the PC). Cause open; no longer blocks the merge.
+
+## 2026-12-25 19:43 Blitz 24: device checks on WSA
+Debug app with 652aafe3: bed strips PASS (H2D, X2D, H2C, Artemis, P1S), MCP reply texts PASS, file drag from the Files app PASS (`input -d N draganddrop`, Files and the app on the hidden display). Bed look shots for all candidates taken; they showed two bugs, fixed in faca8916 (Bambu vendor name) and 652aafe3 (maker's logo under the plate name, also in the release). Open: MCP ray coordinates (backlog).
+
+## 2026-12-25 19:46 Blitz 24 wound down
+r672 (652aafe3) on WSA: smoke suite 8 of 8 PASS in 90 s, 100 layers, 3.702 g. Waiting for the user: bed look pick, merge to main. Leftovers: backlog lines "Blitz 24".
+
+## 2026-12-25 22:12 Realistic plates option, detailed plates on by default (a08207b0, r673)
+Bed look candidates resolved: REAL is the option "Realistic plates" under "Detailed plates" (pref `plate_realistic`, off, needs detailed plates); DIM, BLACK and the `bedlook.txt` knob removed. `plate_hd` defaults to on; a stored choice stays. Unit tests and CI PASS. SHIELD (first real GPU, hidden display, A1, empty plate): the new default without a stored value, and realistic Textured PEI, Engineering and Supertack plates draw correctly, no shader errors in the log. Not tested: the switch in Settings itself (no taps there). Script `D:/build/b24-r673/shield.sh`.
+
+## 2026-12-26 01:51 Merge to main (PR #108, r673's code)
+- f2dde7a9 = claude/handoff-continuation-rseql3 at a1b11040, approved by the user with /next-merge. Main's build: run 51924264696.
+- In it: faster "Writing preview" (r663), Bambuddy tab (r666), status of every G-code layer on its own thread (r669), nozzle strips, files dragged in from another window, shorter MCP list, detailed plates on by default, "Realistic plates" option (r673). Checks as logged on 2026-12-25; PR checks and privacy scan PASS.
+- Known and open in it: `slice()` hang of e01_calibrations on WSA (older than this work), realistic plates switch not tapped by hand, no real Bambuddy server tried (backlog).
+
+## 2026-12-26 01:51 MCP ray coordinates (26f2830f, not run on a device)
+- `object_sculpt` and `mesh_edit` took the ray origin in scene coordinates. Now origin = mm from the plate's front-left corner, the frame of plate_describe, on `plate` (default the active one): `Scene.plateCorner` (core/PlateBox.kt), added in McpTools `cornerOf`. The selection centroid is reported in the ray's frame. An edit without a changed line replies "Sizes and places are unchanged." Tool list 35,026 -> 35,210 bytes, mesh_edit 2,399 of 2,400.
+
+## 2026-12-26 MCP ray coordinates PASS on SHIELD (26f2830f, r675); vertex miss fixed (71e53b76, not run on a device)
+- r675, hidden display, rays from z=60 straight down: plate 1 (describe [100,90] -> centroid [100,90,20]); plate 2 ([60,190] -> [60,190,20]) with `plate` 2 and with plate 2 active, `plate` 1 misses; a temporary A1 preset with a centred printable_area (both plates hit at their describe centres); object_sculpt on plate 2 (height 20 -> 21.492 at the aimed spot); "Sizes and places are unchanged." on a dent. No crash, settings and session restored. Not run: a real delta / round bed, rotated or scaled objects, op cut.
+- Found: on a refined cube a ray exactly through a vertex missed, and object_sculpt replied Done with no change. Cause (from the source): AABBTreeIndirect.hpp ray_box_intersect_invdir(_signs): 0 * inf = NaN on a box's side. Fix: off_axis() in RayAim.hpp, used in pick(), SculptSession::hit() and check_mesh().
+- An unsaved settings_edit of printable_area does not move the bed; a saved preset does.
+- Scripts: D:/build/b25-rays (rays.sh, checks.sh, checks2.sh, checks3.sh by CHECKS=, replies.log).
+
+## 2026-12-27 Blitz 25, SHIELD checks on r676 (f68f6249) (NOTES-b25-shield.md)
+- PASS: vertex rays (grid lines, exact vertices on plates 1 and 2, rotated and scaled objects, op cut, round centred-origin bed; sculpt changes the height). PASS: slicing status follows the layers (34..2122, then "Writing preview"), Cancel from the notification. NOT RUN: on-screen Cancel by D-pad.
+- slice() hang: 18 of 18 e01_calibrations pass on real ARM (r670 9, r666 9; 8 under CPU load). Item closed.
+- Found: low memory killer ends the app on 100x100x200 mm at 0.1 mm (RSS 1.36 GB) and while the preview of a 60x60x200 mm slice loads.
+
+## 2026-12-27 Blitz 25, memory and Skip object
+- MEM bb01ae64, 2ab47e7a, f7129898, 9dab9ea5, 2c42fa6d: less memory while the preview is written and shown, a message after Android ended the app for memory. Unit tests pass; not measured on a device.
+- SKIP 5f5443ae, c6c5a260: Device page "Skip object" for Klipper (`exclude_object` status, button, list, confirm). 1218 unit tests, 0 failed, 12 skipped; live test against a simulated Klipper + Moonraker passed.
+- Wind-down 02:02 (user): no new agents; phone check, SHIELD check and combined CI run 52084900466 finish first.
+- Phone r679 (NOTES-b25-phone.md), PASS: MCP, view_state/view_set, slice + preview, round bed with shadow outline, lone overlapping part, arrange, rectangular bed with two plates, stale slice with auto slice off/on, preview at three layers. Second slice peak 1625 -> 1328 MB, first slice no gain; slice calls 2-4 s longer, cause unknown. NOT RUN: G-code text, graphics-memory card, "1 object outside the plates" wording, Add plate.
+- SHIELD r676 vs r679 (NOTES-b25-shield.md section 4): native heap 685 -> 228 MB while the preview is written, slices faster (53-56 vs 60-70 s), both out-of-memory messages PASS. 60x60x200 mm is still killed while the preview loads (3/3 old, 4/4 new); 100x100x200 mm is killed while slicing on both. 60x60x100 + reslice: old killed 2/2, new survived 3/3.
+- Found by the phone check, fixed: a part across the bed's edge was silently left out of the slice (e90e9a0d, Slice now stops and names it). Coloured specks in the r677 preview: likely fix 79b7f6ea, specks were not seen on r679 either, so unverified.
+- e90e9a0d PASS on SHIELD r680 (CI 52090286690, D:/build/b25/shield2/edge.py): copy across the right edge and copy 280 mm tall -> Slice fails and names the object; copy fully off the plate -> only the inside copy is sliced; both inside before and after -> normal slice and preview. Settings and session restored.

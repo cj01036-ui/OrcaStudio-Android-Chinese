@@ -146,7 +146,7 @@ private val DESTINATIONS = listOf(
 val WIDE_LAYOUT = 840.dp
 
 @Composable
-internal fun AppScaffold(state: UiState, vm: AppViewModel, bar: MessageBar) {
+internal fun AppScaffold(state: UiState, vm: AppViewModel, bar: MessageBar, fileDragOver: Boolean = false) {
     // Design panel: docked as a right sidebar by default, detachable to a floating panel (user, 2026-10-30).
     val narrowScreen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
     var designFloating by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(narrowScreen) }
@@ -166,6 +166,7 @@ internal fun AppScaffold(state: UiState, vm: AppViewModel, bar: MessageBar) {
         // The design panel under the dialogs: the message bar sits at the panel's height (it hid it, phone r189).
         if (state.chrome.designMode) ThemeDesignPanel(state, vm, designFloating) { designFloating = it }
         Themed(Region.DIALOGS) { GlobalDialogs(state, vm, bar) }
+        if (fileDragOver) FileDropHighlight()
       }
     }
 }
@@ -757,10 +758,21 @@ private fun GlobalDialogs(state: UiState, vm: AppViewModel, bar: MessageBar) {
                     Text(report, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                 }
             },
-            confirmButton = { TextButton(onClick = {
-                context.getSystemService(android.content.ClipboardManager::class.java)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("Orca-Android crash", report))
-            }) { Text(stringResource(R.string.copy)) } },
+            confirmButton = {
+                val copy = {
+                    context.getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Orca-Android crash", report))
+                }
+                TextButton(onClick = copy) { Text(stringResource(R.string.copy)) }
+                TextButton(onClick = {
+                    copy()
+                    // No browser: the report stays on the clipboard and the dialog stays open.
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(app.orcaandroid.CrashReport.issueUrl())))
+                    }
+                }) { Text(stringResource(R.string.crash_report_github)) }
+            },
             dismissButton = { TextButton(onClick = vm::dismissCrashReport) { Text(stringResource(R.string.close)) } },
         )
     }

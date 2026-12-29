@@ -23,7 +23,6 @@ import java.io.File
 import java.util.zip.ZipFile
 import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -40,6 +39,9 @@ internal fun overridesForNewProject(overrides: Map<PresetType, Map<String, Strin
 /** A session restore has started in this process (by any view model): a later pick in Setup must not run another. */
 @Volatile private var restoreRan = false
 
+/** For the process, like the engine's scene. */
+private val openedShares = OpenedShares()
+
 class FileController(
     private val store: Store,
     private val presets: PresetController,
@@ -52,13 +54,18 @@ class FileController(
     var scad: ScadController? = null
     private val outDir get() = File(store.app.cacheDir, "out").apply { mkdirs() }
 
-    /** Opens models (appended to the plate), a project (replacing the scene) or a G-code file (preview). */
-    fun openModels(uris: List<Uri>, append: Boolean = true) = store.launch {
+    private val exports by lazy { ExportFiles(File(outDir, "export")) }
+
+    /** Whether the files of the share [id] are on the plate already (see [OpenedShares]). Known once the app is ready. */
+    fun isShareOpen(id: String) = id in openedShares
+
+    /** Opens models (appended to the plate), a project (replacing the scene) or a G-code file (preview). [share]: the id of files another app shared. */
+    fun openModels(uris: List<Uri>, append: Boolean = true, share: String? = null) = store.launch {
         // Files arriving while a question is up (or a project is half open) wait and then load into what was chosen.
         imports.enter {
             store.update { it.copy(chrome = it.chrome.copy(busy = store.str(R.string.loading_model), busyCancel = null)) }
             try {
-                importModels(uris, append)
+                importModels(uris, append, share)
             } finally {
                 store.update { it.copy(chrome = it.chrome.copy(busy = null, busyCancel = null)) }
             }
@@ -70,26 +77,33 @@ class FileController(
     /** Keeps arriving files waiting while [block] runs; they then load in the order they came. [block] must not open models. */
     suspend fun <T> holdImports(block: suspend () -> T): T = imports.hold(block)
 
-    private suspend fun importModels(uris: List<Uri>, append: Boolean) {
+    private suspend fun importModels(uris: List<Uri>, append: Boolean, share: String?) {
         if (uris.isEmpty()) return
-        val imported = uris.map { resources.importFile(it) }
+        val imported = resources.importFiles(uris)
         // A zip (a model site's download, "open with") opens the model files inside it.
         val unpacked = withContext(Dispatchers.IO) { imported.map { ModelDownloads.modelFiles(it) } }
         // glTF / GLB / PLY / OFF are converted to a 3MF, with colors snapped to the filament slots.
         val slotColors = store.value.device.filaments.map { app.orcaandroid.core.MeshConvert.parseColor(it.color) }
+        var outOfMemory = false
         var failedConvert = 0
         var tooLarge: Long? = null
         var dataTooLarge = false
+        val converted = mutableMapOf<File, File>()
         val all = withContext(Dispatchers.IO) {
             unpacked.flatten().mapNotNull { f ->
                 if (f.extension.lowercase() !in app.orcaandroid.core.MeshConvert.EXTENSIONS) f
                 else try {
-                    app.orcaandroid.core.MeshConvert.convert(f, slotColors) ?: run { failedConvert++; null }
+                    app.orcaandroid.core.MeshConvert.convert(f, slotColors)?.also { converted[f] = it } ?: run { failedConvert++; null }
                 } catch (e: app.orcaandroid.core.MeshConvert.ModelDataTooLargeException) {
                     dataTooLarge = true
                     null
                 } catch (e: app.orcaandroid.core.MeshConvert.TooManyTrianglesException) {
                     tooLarge = e.triangles
+                    null
+                } catch (e: OutOfMemoryError) {
+                    // Only this file is given up; the others opened with it still load.
+                    android.util.Log.w("OrcaStore", "model conversion ran out of memory", e)
+                    outOfMemory = true
                     null
                 }
             }
@@ -97,10 +111,11 @@ class FileController(
         val tooLargeCount = tooLarge
         if (tooLargeCount != null) store.toast(store.str(R.string.mesh_too_large, String.format(java.util.Locale.US, "%.1f", tooLargeCount / 1e6)))
         else if (dataTooLarge) store.toast(store.str(R.string.mesh_data_too_large))
+        else if (outOfMemory) store.toast(store.str(R.string.out_of_memory))
         else if (failedConvert > 0) store.toast(store.str(R.string.mesh_convert_failed))
         if (all.isEmpty()) {
             // A conversion message above already says why nothing opened.
-            if (tooLarge == null && !dataTooLarge && failedConvert == 0) store.toast(store.str(R.string.models_no_files))
+            if (tooLarge == null && !dataTooLarge && !outOfMemory && failedConvert == 0) store.toast(store.str(R.string.models_no_files))
             return
         }
         // OpenSCAD sources open in the editor; with several (a design and its libraries), the one no other includes.
@@ -137,9 +152,11 @@ class FileController(
         val before = store.value.workspace.scene.objects.size
         val s = engine.loadModels(files.map { it.path }, append = append || ownPlates, plate = store.value.workspace.activePlate, ownPlates = ownPlates)
         store.applyScene(s)
+        // Not when a file failed to convert or went elsewhere (the design editor, the Add button).
+        if (share != null && files.size == unpacked.sumOf { it.size }) openedShares.add(share)
         if (!ownPlates) syncCalibration(s)
         else s.objects.lastOrNull()?.instances?.firstOrNull()?.plate?.takeIf { it >= 0 }?.let { p -> store.update { it.copy(workspace = it.workspace.copy(activePlate = p)) } }
-        uris.forEachIndexed { i, u -> if (unpacked[i].any { it in files }) rememberRecent(u, imported[i].name, false) }
+        uris.forEachIndexed { i, u -> if (unpacked[i].any { (converted[it] ?: it) in files }) rememberRecent(u, imported[i].name, false) }
         store.update { it.copy(workspace = it.workspace.copy(selection = Selection(s.objects.lastIndex), multiSelection = emptyList()), chrome = it.chrome.copy(screen = Screen.PREPARE)) }
         // Not for project files (as on the desktop), and not over the zip variants' Add button on the message bar.
         if (variants.isEmpty() && files.none { it.name.endsWith(".3mf", true) && isProject(it) }) offerUnitScale(s.objects.drop(before), before)
@@ -208,11 +225,13 @@ class FileController(
                 return@launch
             }
             val (printers, setup) = engine.importPresets(listOf(file.path))
-            store.update { it.copy(device = it.device.copy(printers = printers, setup = setup)) }
+            store.update { it.copy(device = it.device.copy(printers = printers)) }
+            presets.adoptSetup(setup)
             store.toast(store.app.resources.getQuantityString(R.plurals.presets_imported, 1, 1))
             return@launch
         }
-        openModels(listOf(Uri.fromFile(file)))
+        // Joined: the end of this block closes the busy dialog the import shows.
+        openModels(listOf(Uri.fromFile(file))).join()
     }
 
     private var presetAnswer: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
@@ -238,7 +257,15 @@ class FileController(
     }.getOrDefault(false)
 
     fun openProject(uri: Uri) = store.launch(store.str(R.string.opening_project)) {
-        imports.hold { if (!openingProject && confirmDiscard()) openProjectFile(resources.importFile(uri), uri) }
+        val project = imports.hold {
+            if (openingProject || discardAnswer != null) return@hold true
+            val file = resources.importFile(uri)
+            if (!isProject(file)) return@hold false
+            if (confirmDiscard()) openProjectFile(file, uri)
+            true
+        }
+        // A plain model has no plate layout: loaded as a project it would sit at the bed's corner. It opens like an import.
+        if (!project) openModels(listOf(uri))
     }
 
     private var discardAnswer: kotlinx.coroutines.CompletableDeferred<Boolean>? = null
@@ -265,8 +292,8 @@ class FileController(
             store.update { it.copy(workspace = it.workspace.copy(calibration = null, projectName = it.workspace.nameBeforeCalibration)) }
     }
 
-    /** A project the user opened is being loaded, possibly waiting for the filament answer. */
-    private var openingProject = false
+    /** A project the user opened is being loaded, possibly waiting for the filament answer. No session is saved meanwhile. */
+    @Volatile private var openingProject = false
 
     private suspend fun openProjectFile(file: File, uri: Uri?) {
         // The session restore asks nothing and is never refused.
@@ -275,6 +302,8 @@ class FileController(
         if (openingProject) return
         openingProject = true
         try {
+            // A session save already under way still belongs to the project before: it ends before the engine gets the new one.
+            SessionFiles.lock.withLock { }
             loadProjectFile(file, uri)
         } finally {
             openingProject = false
@@ -319,9 +348,12 @@ class FileController(
             st.copy(device = st.device.copy(filaments = slots, overrides = if (info.printOverrides.isEmpty()) st.device.overrides else st.device.overrides + (PresetType.PRINT to info.printOverrides)))
         }
         presets.refreshPresetValues(listOf(PresetType.FILAMENT, PresetType.PRINT))
-        store.applyScene(loaded, dirty = false)
+        // Selecting the printer re-laid the plates for its bed, so [loaded] may hold the bed and positions of the one before.
+        store.applyScene(if (printer != null) engine.scene() else loaded, dirty = false)
         uri?.let { rememberRecent(it, file.name, true) }
-        store.update { it.copy(workspace = it.workspace.copy(selection = null, multiSelection = emptyList(), projectName = file.name.removeSuffix(".3mf"), projectDirty = false), chrome = it.chrome.copy(screen = Screen.PREPARE)) }
+        store.update { it.copy(workspace = it.workspace.copy(selection = null, multiSelection = emptyList(), projectName = file.name.removeSuffix(".3mf"), projectDirty = false),
+            // An opened G-code file and the last slice error belong to what was open before.
+            slicing = it.slicing.copy(external = null, sliceError = null, fitIssue = null), chrome = it.chrome.copy(screen = Screen.PREPARE)) }
         // Said, because reopening the project already on screen changes nothing visible.
         if (uri != null && !printerKept) store.toast(store.str(R.string.project_opened, file.name))
     }
@@ -368,8 +400,6 @@ class FileController(
     // --- Session: the app comes back as it was left, even after Android ended the process ---------------
 
     private val session by lazy { SessionFiles(File(store.app.filesDir, "session").apply { mkdirs() }) }
-    /** Auto-save and the save on going to the background share the temporary file. */
-    private val sessionLock = Mutex()
     /**
      * True once the session restore has run to an end: it succeeded, found no session, or failed and quarantined the
      * bad pair (the current session is then absent and the pair is safe in `session.bad.*`). An empty plate deletes
@@ -379,13 +409,13 @@ class FileController(
     @Volatile private var sessionLoadedOrAbsent = false
 
     /** Saves the scene, presets and setting changes as a project (called when the app goes to the background). */
-    suspend fun saveSession() = sessionLock.withLock { saveSessionLocked() }
+    suspend fun saveSession() = SessionFiles.lock.withLock { saveSessionLocked() }
 
     /**
      * Saves the session, then runs [replace], which puts a calibration test in place of the project. No other save runs
      * in between, so the test never lands in the session. A failed save keeps the older session and does not stop the test.
      */
-    suspend fun saveSessionThen(replace: suspend () -> Unit) = sessionLock.withLock {
+    suspend fun saveSessionThen(replace: suspend () -> Unit) = SessionFiles.lock.withLock {
         try {
             saveSessionLocked()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -399,19 +429,20 @@ class FileController(
     private suspend fun saveSessionLocked() {
         val s = store.value
         if (s.chrome.phase != Phase.READY) return
-        when (sessionSaveStep(s.workspace.scene.isEmpty, s.workspace.calibration != null, sessionLoadedOrAbsent)) {
+        when (sessionSaveStep(s.workspace.scene.isEmpty, s.workspace.calibration != null, sessionLoadedOrAbsent, openingProject)) {
             SessionSaveStep.KEEP -> return
             SessionSaveStep.CLEAR -> return withContext(Dispatchers.IO) { session.clear() }
             SessionSaveStep.WRITE -> Unit
         }
         try {
             presets.syncSelection()
-            engine.saveProject(session.tmpProject.path)
             val info = JSONObject().apply {
+                openedShares.save(this)
                 put("projectName", s.workspace.projectName ?: "")
                 put("projectDirty", s.workspace.projectDirty)
                 put("activePlate", s.workspace.activePlate)
             }.toString()
+            engine.saveProject(session.tmpProject.path)
             if (!withContext(Dispatchers.IO) { session.commit(info) })
                 throw java.io.IOException("the new session could not replace the old one (the old one was kept)")
             saveFailures.succeeded()
@@ -449,9 +480,13 @@ class FileController(
     }
 
     /** Restores the last session if the engine has no scene (a fresh start of the process). */
-    suspend fun restoreSession() {
+    suspend fun restoreSession() = SessionFiles.lock.withLock { restoreSessionLocked() }
+
+    private suspend fun restoreSessionLocked() {
         restoreRan = true
-        if (!store.value.workspace.scene.isEmpty) return
+        val scene = store.value.workspace.scene
+        // A calibration test is never the session: the project saved before it comes back, as after a restart.
+        if (!scene.isEmpty && !scene.calibrationActive) return adoptOpenProject()
         withContext(Dispatchers.IO) { session.recoverInterrupted() }
         if (!session.project.exists()) {
             restoreGuard.end()
@@ -483,12 +518,21 @@ class FileController(
             // Whatever way the load came back, the process is alive.
             restoreGuard.end()
         }
+        openedShares.restore(info)
         sessionLoadedOrAbsent = true
-        store.update {
-            it.copy(
-                workspace = it.workspace.copy(activePlate = (info?.optInt("activePlate") ?: 0).coerceIn(0, (it.workspace.scene.plates.size - 1).coerceAtLeast(0)), projectName = info?.optString("projectName")?.ifBlank { null }, projectDirty = info?.optBoolean("projectDirty") ?: true),
-            )
-        }
+        store.update { it.copy(workspace = it.workspace.withSessionInfo(info?.optInt("activePlate") ?: 0, info?.optString("projectName"), info?.optBoolean("projectDirty") ?: true)) }
+    }
+
+    /**
+     * The window was closed and opened again while the process lived on (a print notification keeps it): the engine still has
+     * the project, only what the last session save noted about it is missing.
+     */
+    private suspend fun adoptOpenProject() {
+        // The lock was free, so the closed window's last save has ended and this is what it noted.
+        val info = withContext(Dispatchers.IO) { runCatching { JSONObject(session.info.readText()) }.getOrNull() }
+        openedShares.restore(info)
+        sessionLoadedOrAbsent = true
+        store.update { it.copy(workspace = it.workspace.withSessionInfo(info?.optInt("activePlate") ?: 0, info?.optString("projectName"), info?.optBoolean("projectDirty") ?: true)) }
     }
 
     /** "Try again" on the notice: the kept session becomes the session again and is restored. */
@@ -501,10 +545,10 @@ class FileController(
                 return@hold
             }
             store.update { it.copy(chrome = it.chrome.copy(sessionBad = false)) }
-            sessionLock.withLock {
+            SessionFiles.lock.withLock {
                 if (!withContext(Dispatchers.IO) { session.restoreBad() }) return@hold
                 sessionLoadedOrAbsent = false
-                restoreSession()
+                restoreSessionLocked()
             }
         }
     }
@@ -512,7 +556,7 @@ class FileController(
     /** "Discard" on the notice: the kept session is deleted. */
     fun discardBadSession() {
         store.update { it.copy(chrome = it.chrome.copy(sessionBad = false)) }
-        store.launch { sessionLock.withLock { withContext(Dispatchers.IO) { session.discardBad() } } }
+        store.launch { SessionFiles.lock.withLock { withContext(Dispatchers.IO) { session.discardBad() } } }
     }
 
     /** Adds a line to the crash report file the app shows on the next start. */
@@ -540,13 +584,15 @@ class FileController(
     }
 
     fun saveProject(target: Uri) = store.launch(store.str(R.string.saving_project)) {
+        // Before the first engine call: an edit made from here on may be missing in the file.
+        val saved = store.value
         presets.syncSelection()
         val tmp = File(outDir, "project.3mf")
         engine.saveProject(tmp.path)
         if (!copyTo(tmp, target)) return@launch
         val name = resources.displayName(target).removeSuffix(".3mf")
         rememberRecent(target, "$name.3mf", true)
-        store.update { it.copy(workspace = it.workspace.copy(projectName = name, projectDirty = false)) }
+        store.update { it.afterSave(saved, name) }
         store.toast(store.str(R.string.project_saved))
     }
 
@@ -565,9 +611,9 @@ class FileController(
     }
 
     fun saveGcode(target: Uri) = store.launch(store.str(R.string.saving)) {
-        val file = exportedGcode("File") ?: return@launch
-        if (!copyTo(file, target)) return@launch
-        toastSaved()
+        val file = writeGcode("File", gcodeFileName()) ?: return@launch
+        val saved = try { copyTo(file, target) } finally { exports.delete(file) }
+        if (saved) toastSaved()
     }
 
     /**
@@ -575,14 +621,24 @@ class FileController(
      * slicing-pipeline plugins applied, as the desktop's PostProcessor does on each export and
      * upload. [host] is "File" for files, else the printer type. Null without a result.
      */
-    suspend fun exportedGcode(host: String, outputName: String = gcodeFileName()): File? {
-        val s = store.value
+    suspend fun exportedGcode(host: String, outputName: String = gcodeFileName()): File? =
+        // Share copies the file once more and does not say when it is done.
+        writeGcode(host, outputName)?.also(exports::handOut)
+
+    /** [exportedGcode]; for "File" the caller ends its use of the file with [ExportFiles.delete]. */
+    private suspend fun writeGcode(host: String, outputName: String, s: UiState = store.value): File? {
         pluginMessages = emptyList()
         val r = s.slicing.shownResult ?: return null
         if (r.external) return File(r.gcodeFile)
-        val copy = File(outDir, "export.gcode")
-        withContext(Dispatchers.IO) { File(r.gcodeFile).copyTo(copy, overwrite = true) }
-        pluginMessages = Plugins.postProcess(s.slicing.previewPlate, copy, host, outputName)
+        // A send reads its file until the printer has it all, so Save and Share meanwhile write another one.
+        val copy = if (host == "File") exports.create(".gcode") else File(outDir, "upload.gcode")
+        try {
+            withContext(Dispatchers.IO) { File(r.gcodeFile).copyTo(copy, overwrite = true) }
+            pluginMessages = Plugins.postProcess(s.slicing.previewPlate, copy, host, outputName)
+        } catch (e: Exception) {
+            exports.delete(copy)
+            throw e
+        }
         pluginMessages.forEach { store.toast(it) }
         return copy
     }
@@ -605,16 +661,31 @@ class FileController(
     /** Saves the preview plate as a sliced-plate archive (.gcode.3mf, as Bambu printers and the desktop use). */
     fun saveGcode3mf(target: Uri) = store.launch(store.str(R.string.saving)) {
         val archive = exportGcode3mf() ?: return@launch
-        if (!copyTo(archive, target)) return@launch
-        toastSaved()
+        val saved = try { copyTo(archive, target) } finally { exports.delete(archive) }
+        if (saved) toastSaved()
     }
 
     /** Writes the shown slice result as .gcode.3mf into the cache; null without a result. */
     suspend fun exportGcode3mf(host: String = "File"): File? {
-        val plate = store.value.slicing.previewPlate
-        val gcode = exportedGcode(host, gcodeFileName().removeSuffix(".gcode") + ".gcode.3mf") ?: return null
-        val sliced = store.value.slicing.shownResult?.gcodeFile ?: gcode.path
-        return File(outDir, "export.gcode.3mf").also { engine.exportGcode3mf(plate, gcode.path, it.path, sliced) }
+        // One state for the whole export: another plate may be shown before the copy is made.
+        val s = store.value
+        val name = gcodeFileName().removeSuffix(".gcode") + ".gcode.3mf"
+        val plate = s.slicing.previewPlate
+        val sliced = s.slicing.shownResult?.gcodeFile
+        // The engine describes the file as last sliced. Slicing the plate again replaces it, maybe while the copy is made.
+        val slicedAt = sliced?.let { withContext(Dispatchers.IO) { File(it).lastModified() } }
+        val gcode = writeGcode(host, name, s) ?: return null
+        val archive = if (host == "File") exports.create(".gcode.3mf") else File(outDir, "upload.gcode.3mf")
+        try {
+            engine.exportGcode3mf(plate, gcode.path, archive.path, sliced ?: gcode.path)
+            check(sliced == null || withContext(Dispatchers.IO) { File(sliced).lastModified() } == slicedAt) { store.str(R.string.gcode_3mf_resliced) }
+        } catch (e: Exception) {
+            exports.delete(archive)
+            throw e
+        } finally {
+            exports.delete(gcode)
+        }
+        return archive
     }
 
     fun openRecent(recent: RecentFile) = store.launch {
@@ -650,3 +721,40 @@ class FileController(
         return false
     }
 }
+
+/**
+ * The working copies of G-code for Save and Share in [dir], one per export so that none changes another's. They can be hundreds
+ * of MB: each goes when its export is done, and what an ended process left behind goes with the first export.
+ */
+internal class ExportFiles(private val dir: File) {
+    private val own = mutableSetOf<File>()
+    private val handedOut = ArrayDeque<File>()
+    private var swept = false
+
+    @Synchronized fun create(suffix: String): File {
+        if (!swept) {
+            dir.deleteRecursively()
+            // The names used before each export had its own file.
+            listOf("export.gcode", "export.gcode.3mf").forEach { File(dir.parentFile, it).delete() }
+            swept = true
+        }
+        dir.mkdirs()
+        return File.createTempFile("export", suffix, dir).also { own += it }
+    }
+
+    /** Ends the use of [file]; one that [create] did not make (an opened G-code file) stays. */
+    @Synchronized fun delete(file: File) {
+        if (own.remove(file)) file.delete()
+    }
+
+    /** For a reader that does not say when it is done: the last two of its files stay. */
+    @Synchronized fun handOut(file: File) {
+        if (file !in own) return
+        handedOut += file
+        while (handedOut.size > 2) delete(handedOut.removeFirst())
+    }
+}
+
+/** The scene with what the session noted besides it: the open plate (as far as it exists), the project's name and unsaved state. */
+internal fun SceneState.withSessionInfo(plate: Int, name: String?, dirty: Boolean): SceneState =
+    copy(activePlate = plate.coerceIn(0, (scene.plates.size - 1).coerceAtLeast(0)), projectName = name?.ifBlank { null }, projectDirty = dirty)

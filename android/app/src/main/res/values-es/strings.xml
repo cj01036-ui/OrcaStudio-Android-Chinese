@@ -758,7 +758,8 @@
     <string name="slicing_stuck_text">Se encuentra dentro de un paso largo de un modelo muy denso y se detendrá al final de este, algo que puede tardar minutos. Puedes esperar o reiniciar la aplicación: tu proyecto se vuelve a abrir desde su último guardado (pueden perderse algunos cambios hechos justo antes de empezar el laminado).</string>
     <string name="slicing_stuck_restart">Reiniciar la aplicación</string>
     <string name="slicing_interrupted">El laminado se interrumpió. Toca Laminar para volver a empezar.</string>
-    <string name="slicing_interrupted_memory">El laminado se interrumpió: el dispositivo se quedó sin memoria. Toca Laminar para volver a empezar.</string>
+    <string name="slicing_interrupted_memory">El laminado se interrumpió: el dispositivo se quedó sin memoria. Una altura de capa mayor, menos objetos en la cama o cerrar otras aplicaciones pueden ayudar.</string>
+    <string name="closed_for_memory">La aplicación se cerró porque el dispositivo se quedó sin memoria. Una altura de capa mayor, menos objetos en la cama o cerrar otras aplicaciones pueden ayudar.</string>
     <string name="slicing">Laminando</string>
     <string name="smooth">Suavizar</string>
     <string name="source_code">Código fuente</string>
@@ -920,7 +921,8 @@
     <string name="sync_cloud_presets_text">Tus perfiles de proceso, filamento e impresora guardados en la nube de Bambu</string>
     <string name="syncing_cloud_presets">Cargando perfiles de la cuenta de Bambu…</string>
     <string name="crash_title">La aplicación se cerró inesperadamente</string>
-    <string name="crash_text">Este es el informe del último cierre inesperado. Cópialo y envíalo junto con tu consulta; antes revisa si contiene el número de serie o la dirección IP de tu impresora y sustitúyelos.</string>
+    <string name="crash_text">Este es el informe del último cierre inesperado. «Informar en GitHub» copia el informe y abre en tu navegador el formulario de errores con la compilación de la aplicación, el dispositivo y la versión de Android ya rellenados; pega el informe en el campo de texto del error. No se envía nada hasta que lo envíes allí. Comprueba primero que no contenga datos privados.</string>
+    <string name="crash_report_github">Informar en GitHub</string>
     <string name="copy">Copiar</string>
     <string name="bambu_cloud_hint">Opcional, desactivada de forma predeterminada. A través de tu cuenta de Bambu, el estado, los mensajes de la impresora y la sincronización de filamentos también funcionan cuando la impresora no está en esta red. La impresión en la nube sube el archivo de impresión a Bambu. Desactivar la nube surte efecto por completo tras reiniciar la aplicación.</string>
     <string name="bambu_cloud">Usar la nube de Bambu cuando la impresora no esté en esta red</string>
@@ -931,7 +933,7 @@
     <string name="backup_export_warning">La copia de seguridad contiene los códigos de acceso a tus impresoras, los inicios de sesión de Bambu y Orca Cloud y el certificado del laminador. Se cifra con esta frase de contraseña: sin ella no se puede abrir el archivo y no se puede recuperar si la olvidas. Mantén el archivo en privado.</string>
     <string name="backup_import">Restaurar copia de seguridad</string>
     <string name="backup_import_text">Reemplaza los ajustes, las conexiones y los perfiles de usuario actuales; la aplicación se reinicia</string>
-    <string name="backup_import_warning">Introduce la frase de contraseña de la copia de seguridad. Se reemplazarán tus ajustes, conexiones, perfiles de usuario e inicio de sesión actuales, y la aplicación se reiniciará.</string>
+    <string name="backup_import_warning">Introduce la frase de contraseña de la copia de seguridad. Se reemplazarán tus ajustes, conexiones, perfiles de usuario e inicio de sesión actuales, y la aplicación se reiniciará. El proyecto abierto conserva los valores de sus ajustes; es posible que después aparezcan como cambios sin guardar.</string>
     <string name="backup_working">Copia de seguridad…</string>
     <string name="backup_saved">Copia de seguridad guardada</string>
     <string name="passphrase">Frase de contraseña</string>
@@ -1620,6 +1622,60 @@
     <string name="update_installing">Instalando…</string>
     <string name="update_failed">Error al actualizar: %1$s</string>
     <string name="update_dismiss">Saltar</string>
+    <string name="update_no_checksum">La versión r%1$d no tiene una suma de comprobación SHA-256 para su APK (SHA256SUMS.txt), por lo que no se puede verificar y no se instaló. Se ofrece una versión posterior como de costumbre.</string>
+    <string name="backup_passphrase_lost">No se guardó la copia de seguridad: la aplicación se cerró mientras el selector de archivos estaba abierto. Vuelve a iniciar la copia de seguridad.</string>
+    <string name="bambu_account_browser_timeout">El inicio de sesión en el navegador tardó demasiado y se detuvo. Pulsa el botón de nuevo para reintentar.</string>
+    <string name="bambu_account_no_browser">No se encontró ningún navegador web para este inicio de sesión. Instala uno o inicia sesión con tu correo electrónico y una contraseña.</string>
+    <string name="bambu_account_no_loopback">El inicio de sesión en el navegador no se pudo iniciar en este dispositivo. Inténtalo de nuevo o inicia sesión con tu correo electrónico y una contraseña. Si tu cuenta no tiene contraseña, configúrala primero en el sitio web de Bambu.</string>
+    <string name="bambu_browser_done">Inicio de sesión recibido</string>
+    <string name="bambu_browser_done_text">Vuelve a OrcaStudio-Android para terminar.</string>
+    <string name="bambu_browser_failed">No se completó el inicio de sesión</string>
+    <string name="bambu_browser_failed_text">Vuelve a OrcaStudio-Android e inténtalo de nuevo.</string>
+    <string name="bambu_browser_return">Volver a OrcaStudio-Android</string>
+    <string name="camera_liveview_off">La vista en directo está desactivada en la impresora. Activa LAN Only Liveview en los ajustes de red de la impresora y pulsa Iniciar.</string>
+    <string name="monitor_action_failed">%1$s falló: %2$s</string>
+    <string name="monitor_action_unsupported">%1$s no es compatible con esta impresora</string>
+    <string name="monitor_no_connection">Sin conexión</string>
+    <string name="print_printer_changed">Se cambió la impresora, por lo que no se inició la impresión.</string>
+    <string name="printer_command_unconfirmed">La impresora no ha confirmado el comando. Comprueba en la impresora si funcionó antes de intentarlo de nuevo.</string>
+    <string name="send_cancelled">Envío cancelado</string>
+    <string name="shape_scale_limits">No se cambió la escala: puede estar entre 1 y 10000 %.</string>
+    <string name="writing_preview">Escribiendo la previsualización…</string>
+    <string name="print_queued">Se añadió a la cola de la impresora; la impresión aún no ha comenzado.</string>
+    <string name="gcode_3mf_resliced">Se volvió a laminar la cama mientras se creaba el archivo. Inténtalo de nuevo.</string>
+    <string name="shape_remote_hint">Las flechas mueven la forma. OK pasa a los botones; Atrás vuelve a la forma.</string>
+    <string name="host_type_crealityprint">Creality K1 / K2 (beta, sin probar en una impresora real)</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune (beta, sin probar en una impresora real)</string>
+    <string name="fl_brim_ears">orejas de adherencia</string>
+    <string name="brim_ears">Orejas de adherencia</string>
+    <string name="brim_ears_pick">Toca un objeto para colocarle orejas.</string>
+    <string name="brim_ears_hint">Toca el objeto cerca de la cama para añadir una oreja. Toca una oreja para quitarla.</string>
+    <string name="brim_ears_radius">Radio de las orejas nuevas: %1$s mm</string>
+    <string name="brim_ears_auto_hint">O coloca orejas en todas las esquinas afiladas. Las esquinas con un ángulo mayor que el máximo y los detalles más pequeños que el radio de detección no reciben ninguna.</string>
+    <string name="brim_ears_angle">Ángulo máximo</string>
+    <string name="brim_ears_detection">Radio de detección</string>
+    <string name="brim_ears_auto">Colocar en las esquinas</string>
+    <string name="brim_ears_clear">Quitar todas</string>
+    <string name="brim_ears_not_used">Estas orejas no se imprimen: el tipo de borde de adherencia de este objeto no es Pintado.</string>
+    <string name="brim_ears_use">Imprimir las orejas</string>
+    <string name="brim_ears_type_note">Las orejas establecen el tipo de borde de adherencia de este objeto en Pintado. Sin orejas, vuelve a aplicarse el ajuste del proceso.</string>
+    <string name="bambuddy_url">Dirección de Bambuddy (opcional)</string>
+    <string name="bambuddy_hint">Si tienes un servidor Bambuddy, su página se abre en la pestaña Dispositivo.</string>
+    <string name="drop_files_hint">Suelta archivos para abrirlos</string>
+    <string name="lab_plate_realistic">Camas realistas: cada tipo de cama en su color y textura reales (necesita camas detalladas)</string>
+    <string name="preview_not_shown">No se muestra la previsualización</string>
+    <string name="preview_too_large">Esta cama tiene demasiados movimientos para la previsualización 3D (más de 2 GB de trayectorias). El G-code está completo: puedes guardarlo e imprimirlo. Para obtener una previsualización, usa una altura de capa mayor o menos relleno, o reparte los objetos entre más camas.</string>
+    <string name="preview_missing">Los archivos de previsualización ya no están, por ejemplo porque Android borró la caché de la aplicación. Vuelve a laminar la cama.</string>
+    <string name="preview_no_memory">No hay suficiente memoria libre para la previsualización. Cierra otras aplicaciones y vuelve a laminar la cama.</string>
+    <string name="preview_unreadable">No se pudieron leer los archivos de previsualización. Vuelve a laminar la cama.</string>
+    <string name="skip_object">Omitir objeto</string>
+    <string name="skip_object_hint">Toca el objeto que falló. La impresora lo omite e imprime los demás.</string>
+    <string name="skip_object_last">Solo queda un objeto. Para detenerlo, cancela la impresión.</string>
+    <string name="skip_object_confirm">¿De verdad quieres omitir «%1$s» durante el resto de esta impresión? Esta acción no se puede deshacer.</string>
+    <string name="skip_object_center">Centro: X %1$s, Y %2$s</string>
+    <string name="skip_object_current">Imprimiendo ahora</string>
+    <string name="skip_object_skipped">Omitido</string>
+    <string name="skip_object_bad_name">No se puede omitir desde aquí: su nombre tiene un carácter que Klipper no puede leer en un comando.</string>
     <plurals name="delete_plates">
         <item quantity="one">Eliminar %d cama</item>
         <item quantity="other">Eliminar %d camas</item>
@@ -1685,8 +1741,8 @@
         <item quantity="other">%1$d problemas encontrados.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d arista abierta (la malla tiene orificios; Reparar puede ayudar)</item>
-        <item quantity="other">%1$d aristas abiertas (la malla tiene orificios; Reparar puede ayudar)</item>
+        <item quantity="one">%1$d arista abierta (orificios; Reparar solo ayuda cuando los puntos duplicados los causan)</item>
+        <item quantity="other">%1$d aristas abiertas (orificios; Reparar solo ayuda cuando los puntos duplicados los causan)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d cara de área cero (Reparar la elimina)</item>
@@ -1703,5 +1759,9 @@
     <plurals name="mesh_report_thin_faces">
         <item quantity="one">%1$d cara con una pared de menos de %2$s mm</item>
         <item quantity="other">%1$d caras con una pared de menos de %2$s mm</item>
+    </plurals>
+    <plurals name="brim_ears_loose">
+        <item quantity="one">%1$d oreja (en rojo) no toca el objeto en la cama y no sujeta nada.</item>
+        <item quantity="other">%1$d orejas (en rojo) no tocan el objeto en la cama y no sujetan nada.</item>
     </plurals>
 </resources>

@@ -39,6 +39,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import app.orcaandroid.core.SliceResult
 import app.orcaandroid.core.ViewDefaults
 import app.orcaandroid.core.Vec3
+import app.orcaandroid.core.plateBox
+import app.orcaandroid.render.BedLook
 import app.orcaandroid.render.CutPlane
 import app.orcaandroid.render.DragSnap
 import app.orcaandroid.render.FilamentMaterial
@@ -146,6 +148,12 @@ private fun loupeInset(x: Float, y: Float, w: Float, h: Float, density: Float): 
 }
 private const val LOUPE_GRAB_EXACT_DP = 12f
 
+/** The toolpaths of the preview in [dir] don't fit in the graphics memory. Runs on the GL thread, once per upload. */
+private fun previewOutOfMemory(dir: String) {
+    android.util.Log.w("OrcaRender", "preview not shown, no graphics memory: $dir")
+    PreviewData.record(dir, app.orcaandroid.render.PreviewProblem.NO_MEMORY)
+}
+
 @Composable
 fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modifier: Modifier = Modifier) {
     var view by remember { mutableStateOf<PlateView?>(null) }
@@ -156,14 +164,12 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
     val scheme = MaterialTheme.colorScheme
     // The 3D view's colours (theme defaults or the user's, design mode).
     val appColors = LocalAppColors.current
-    fun slot(s: Slot) = appColors.color(Region.VIEW_3D, s).rgb()
-    val colors = ViewColors(
-        background = slot(VIEW_BACKGROUND),
-        grid = slot(VIEW_GRID),
-        activePlate = slot(VIEW_ACTIVE_PLATE),
-        part = slot(VIEW_PART),
-        selected = slot(VIEW_SELECTION),
-    )
+    val slots = listOf(VIEW_BACKGROUND, VIEW_GRID, VIEW_ACTIVE_PLATE, VIEW_PART, VIEW_SELECTION).map { appColors.color(Region.VIEW_3D, it) }
+    // Remembered: its arrays never equal new ones, so a new object at each state change (four a second while slicing)
+    // would redraw the 3D view without a pause.
+    val colors = remember(slots) {
+        ViewColors(background = slots[0].rgb(), grid = slots[1].rgb(), activePlate = slots[2].rgb(), part = slots[3].rgb(), selected = slots[4].rgb())
+    }
 
     // The selection rectangle being drawn (Shift/Alt+drag), in view pixels: x0, y0, x1, y1.
     var rectangle by remember { mutableStateOf<FloatArray?>(null) }
@@ -219,7 +225,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
                         else if (vm.state.value.buildObject != null) vm.shapes.tapAt(o, d, additive || part || vm.state.value.workspace.selectMode)
                         else vm.scene.onViewTap(o, d, additive, part, v.section.current, emptyPlate, v.camera::pxSize,
                             vm.state.value.workspace.tool.let { t -> if (t == app.orcaandroid.ui.Tool.Measure || t is Tool.Cut) snapRing(v, x, y) else emptyList() },
-                            if (vm.state.value.workspace.tool == app.orcaandroid.ui.Tool.Measure) bedAt(v, x, y) else null)
+                            vm.state.value.workspace.tool.let { t -> if (t == app.orcaandroid.ui.Tool.Measure || t is Tool.BrimEars) bedAt(v, x, y) else null })
                     }
                     override fun onCopyAt(x: Float, y: Float, result: (Pair<Int, Int>?, Vec3, Vec3) -> Unit) {
                         val (o, d) = v.camera.ray(x, y)
@@ -349,6 +355,8 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
                         if (done && d != null && d != vm.shapes.facePick.value?.op?.d?.toFloat()) vm.shapes.pushPicked(d.toDouble())
                     }
                     override fun onTowerMoved(plate: Int, dx: Float, dy: Float) {
+                        // Back where it was (or along a locked axis): no undo step, and an automatic place stays automatic.
+                        if (dx == 0f && dy == 0f) { v.onGl { dragOffset = floatArrayOf(0f, 0f, 0f) }; return }
                         val t = vm.state.value.workspace.scene.plates.getOrNull(plate)?.tower ?: return
                         val gen = holdPreview(v, BUILD_RENDER_WAIT)
                         // The engine keeps the position on the bed, so a drop past the edge stops at it.
@@ -727,12 +735,9 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
         }
     }.value
     LaunchedEffect(v, bedTexture) { v.onGl { setBedTexture(bedTexture) } }
-    LaunchedEffect(v, bedModelFile) {
-        // DEBUG-only look knob: filesDir/bedlook.txt = "r g b contrast rim alpha" (temporary).
-        val look = if (app.orcaandroid.BuildConfig.DEBUG) withContext(Dispatchers.IO) {
-            runCatching { java.io.File(appContext.filesDir, "bedlook.txt").readText().trim().split(Regex("\\s+")).map { it.toFloat() }.toFloatArray() }.getOrNull()
-        } else null
-        v.onGl { bedLook = look?.takeIf { it.size >= 6 } ?: floatArrayOf(0.17f, 0.18f, 0.19f, 0.45f, 0f, 1f); setBedModel(bedModelFile) }
+    val look = if (state.workspace.plateHd && state.workspace.plateRealistic) BedLook.REAL else BedLook.DARK
+    LaunchedEffect(v, bedModelFile, printerVendor, plateTypes, look) {
+        v.onGl { bedLook = look; bedSurfaces = plateTypes.mapNotNull { look.surface(printerVendor, it) }; setBedModel(bedModelFile) }
     }
     // Layer lines: the print preset's first layer and layer heights (one value each; 0 = off).
     val layers = if (!state.workspace.layerLines) floatArrayOf(0f, 0f) else {
@@ -827,7 +832,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
     val badges = if (showPreview) emptyList()
         else listOfNotNull(PlateBadge.DELETE.takeIf { scene.plates.size > 1 }, PlateBadge.ARRANGE, PlateBadge.MENU)
     LaunchedEffect(v, atlas, badges) { v.onGl { setBadges(atlas, badges) } }
-    LaunchedEffect(v, setup?.bed, setup?.bedExclude, scene.plates.map { it.originX to it.originY }) {
+    LaunchedEffect(v, setup?.bed, setup?.bedExclude, scene.nozzleUnreached, scene.plates.map { it.originX to it.originY }) {
         val bed = setup?.bed ?: return@LaunchedEffect
         val origins = scene.plates.map { it.originX to it.originY }
         // A camera kept from before the printer changed on another tab aims at the old bed: frame the new one.
@@ -835,7 +840,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
         savedBed = bed
         v.onGl {
             val first = plateOriginsCount == 0
-            setBed(bed, origins, setup.bedExclude)
+            setBed(bed, origins, setup.bedExclude, scene.nozzleUnreached)
             plateOriginsCount = origins.size
             if (first && (!restored || otherBed)) frame(state.workspace.activePlate)
         }
@@ -899,7 +904,8 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
     LaunchedEffect(v, result?.previewDir, result?.gcodeFile) {
         val data = result?.let { withContext(Dispatchers.IO) { PreviewData.load(it.previewDir) } }
         preview = data
-        v.onGl { setPreview(data) }
+        val dir = result?.previewDir
+        v.onGl { setPreview(data) { if (dir != null) previewOutOfMemory(dir) } }
     }
     // The other sliced plates stay on screen next to the selected one (whole; the layer sliders drive the selected plate).
     val extraCache = remember { HashMap<String, PreviewData>() }
@@ -908,9 +914,9 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
         val list = extraKey.mapNotNull { (plate, dir, gcode) ->
             val r = state.slicing.results[plate] ?: return@mapNotNull null
             val data = extraCache["$dir|$gcode"]
-                ?: withContext(Dispatchers.IO) { runCatching { PreviewData.load(dir) }.getOrNull() }?.also { extraCache["$dir|$gcode"] = it }
+                ?: withContext(Dispatchers.IO) { PreviewData.load(dir) }?.also { extraCache["$dir|$gcode"] = it }
                 ?: return@mapNotNull null
-            PreviewExtra(data, floatArrayOf(r.originX, r.originY), r.ranges[schemeKey(state.slicing.preview.scheme)] ?: (0f to 1f))
+            PreviewExtra(data, floatArrayOf(r.originX, r.originY), r.ranges[schemeKey(state.slicing.preview.scheme)] ?: (0f to 1f)) { previewOutOfMemory(dir) }
         }
         extraCache.keys.retainAll(extraKey.map { "${it.second}|${it.third}" }.toSet())
         v.onGl { setPreviewExtras(list) }
@@ -996,7 +1002,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
         // A body drag sticks the selection's edges and middle to the other shapes' edges and middles.
         v.dragSnap = vm.shapes.buildSnapBoxes()
     }
-    LaunchedEffect(v, state.workspace.selection, state.workspace.multiSelection, scene, build != null) {
+    LaunchedEffect(v, state.workspace.selection, state.workspace.multiSelection, scene, build != null, setup?.bed) {
         if (build != null) return@LaunchedEffect
         val items = state.workspace.selectedItems
         val ids = FloatArray(items.size) { (items[it].obj * INSTANCE_ID_STRIDE + items[it].instance).toFloat() }
@@ -1015,7 +1021,7 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
             if (plate == null) null else {
                 val lo = Vec3(insts.minOf { it.min.x }, insts.minOf { it.min.y }, insts.minOf { it.min.z })
                 val hi = Vec3(insts.maxOf { it.min.x + it.size.x }, insts.maxOf { it.min.y + it.size.y }, insts.maxOf { it.min.z + it.size.z })
-                val bed = Vec3(plate.originX, plate.originY, 0f) to Vec3(plate.originX + scene.plateWidth, plate.originY + scene.plateDepth, 0f)
+                val bed = scene.plateBox(plate, setup?.bed)
                 val sel = items.map { it.obj to it.instance }.toSet()
                 val others = arrayListOf(bed)
                 scene.objects.forEachIndexed { o, obj -> obj.instances.forEachIndexed { i, inst ->
@@ -1032,7 +1038,8 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
             is Tool.Paint -> if (state.workspace.tool.shape == "gap") InteractionMode.VIEW else InteractionMode.PAINT
             is Tool.Sculpt -> InteractionMode.PAINT
             is Tool.MeshEdit -> InteractionMode.EDIT
-            Tool.LayOnFace -> InteractionMode.LAY_ON_FACE
+            // Brim ears: taps only, like lay on face.
+            Tool.LayOnFace, is Tool.BrimEars -> InteractionMode.LAY_ON_FACE
             Tool.Measure -> InteractionMode.MEASURE
             else -> InteractionMode.NAVIGATE
             }
@@ -1114,6 +1121,16 @@ fun Viewport(state: UiState, vm: AppViewModel, onView: (PlateView) -> Unit, modi
         val f = state.workspace.loupe?.feature?.takeIf { measuring }
         val c = snapColor(f?.kind)
         v.onGl { snapLines = f?.lines; snapColor = floatArrayOf(c.red, c.green, c.blue) }
+    }
+    // Brim ears: read again after every change of the plate, of the selected copy or of the brim setting.
+    val brimEarsOn = state.workspace.tool is Tool.BrimEars
+    LaunchedEffect(brimEarsOn, state.workspace.scene, state.workspace.selection, state.device.value(PresetType.PRINT, "brim_type")) {
+        if (brimEarsOn) vm.scene.refreshBrimEars()
+    }
+    LaunchedEffect(v, state.workspace.brimEars, brimEarsOn, showPreview) {
+        val ears = state.workspace.brimEars?.ears?.takeIf { brimEarsOn && !showPreview && it.isNotEmpty() }
+            ?.flatMap { listOf(it.x, it.y, it.radius, if (it.valid) 1f else 0f) }?.toFloatArray()
+        v.onGl { brimEars = ears }
     }
     val measureLine = state.workspace.measureLine
     LaunchedEffect(v, state.workspace.measure, state.workspace.loupe?.point, measureLine, measuring) {

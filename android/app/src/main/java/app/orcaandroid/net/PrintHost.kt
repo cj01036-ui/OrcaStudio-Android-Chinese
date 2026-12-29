@@ -18,6 +18,8 @@ enum class HostType(val id: String, @StringRes val label: Int, val canUpload: Bo
     MKS("mks", R.string.host_type_mks, true, false),
     BAMBU("bambu", R.string.host_type_bambu_lan, true, false),
     BAMBU_SIGNED("bambu_signed", R.string.host_type_bambu_signed, true, false),
+    CREALITY("crealityprint", R.string.host_type_crealityprint, true, true),
+    ELEGOO("elegoolink", R.string.host_type_elegoolink, true, true),
     OTHER("other", R.string.host_type_web_ui_only, false, true);
 
     companion object {
@@ -37,11 +39,14 @@ data class PrinterConnection(
     val type: HostType = HostType.MOONRAKER,
     val url: String = "",
     val apiKey: String = "",
-    /** Web UI to show in the device tab; empty = [url]. */
+    /** Web UI to show in the device tab; empty = [url]. For Bambu printers a Bambuddy server's page, empty = none. */
     val webUrl: String = "",
     val serial: String = "",
 ) {
     val isConfigured get() = url.isNotBlank()
+
+    /** A Bambu printer has no page of its own, but the user can add their Bambuddy server's next to the printer's controls. */
+    val hasBambuddy get() = (type == HostType.BAMBU || type == HostType.BAMBU_SIGNED) && webUrl.isNotBlank()
 
     /** API address: the typed address without web UI fragment ("/#/"), query or trailing slash. */
     fun baseUrl(): String = normalizeUrl(url).substringBefore('#').substringBefore('?').trimEnd('/')
@@ -98,10 +103,34 @@ data class PrinterStatus(
     val speedLevel: Int? = null,
     val partFan: Int? = null,
     val light: Boolean? = null,
+    /** Bambu: how the camera's live view is served, when reported. */
+    val camera: BambuCameraReport? = null,
+    /** Bambu: a complete report has arrived, so what is missing here the printer does not have; else it may only not be known yet. */
+    val complete: Boolean = false,
+    /** Klipper: the labeled objects of the job; empty without its [exclude_object] module or without labels in the G-code. */
+    val objects: List<PrintObject> = emptyList(),
 ) {
     enum class State { IDLE, PRINTING, PAUSED, FINISHED, STOPPED, ERROR, OFFLINE }
 
     val isActive get() = state == State.PRINTING || state == State.PAUSED
+
+    /** Whether the list of objects to skip is offered: skipping the only object would be a cancel. */
+    val offersSkip get() = isActive && objects.size >= 2
+
+    /** Only one object is still being printed, so skipping it would be a cancel. */
+    val oneObjectLeft get() = objects.count { !it.skipped } <= 1
+
+    fun canSkip(o: PrintObject) = offersSkip && !oneObjectLeft && !o.skipped && o.hasSafeName
+}
+
+/** One object of a running job, as Klipper reports it. [x], [y]: its center on the bed (mm), when known. */
+data class PrintObject(val name: String, val skipped: Boolean = false, val current: Boolean = false, val x: Float? = null, val y: Float? = null) {
+    /**
+     * Whether the name stays one parameter when it is sent as NAME="...". Klipper splits a script at newlines and reads the parameters
+     * with shlex, where only a quote ends the text and only a backslash escapes in it (klippy/gcode.py, _process_commands and
+     * _get_extended_params).
+     */
+    val hasSafeName get() = name.isNotBlank() && name.none { it == '"' || it == '\\' || it.isISOControl() }
 }
 
 /** One printer-host protocol. Implementations block; call them off the main thread. */
@@ -115,11 +144,20 @@ interface PrintHost {
     /** Uploads [file] as [remoteName]; with [startPrint] the host starts printing it right away. [ams]: Bambu tray per filament. */
     fun upload(file: File, remoteName: String, startPrint: Boolean, ams: AmsMapping? = null, onProgress: (Float) -> Unit)
 
+    /**
+     * Ends the [upload] that runs or is about to, which then throws [UploadCancelledException]. Once the printer has the job this
+     * comes too late, and [upload] ends as usual. Not for the main thread; use the host for nothing else afterwards.
+     */
+    fun cancelUpload() {}
+
     /** Current job state, or null if the protocol cannot report it. */
     fun status(): PrinterStatus?
 
     /** Pause/resume/cancel of the running job; false if unsupported. */
     fun control(action: JobAction): Boolean = false
+
+    /** Klipper: leaves one object out of the rest of the running job, which can't be undone; false if unsupported or the name isn't safe to send. */
+    fun skipObject(o: PrintObject): Boolean = false
 
     /** Starts a file already on the printer; false = not supported. */
     fun startUploaded(remoteName: String): Boolean = false
@@ -132,6 +170,9 @@ interface PrintHost {
         R.string.error_printer_command_unsupported,
         "Not supported by this printer type",
     )
+
+    /** As [command], but without a reply the printer's state must show [done]; else throws [NotConfirmedException]. Never sends twice. */
+    fun command(print: org.json.JSONObject, done: (PrinterStatus) -> Boolean): Unit = throw UnsupportedOperationException("Not supported by this printer type")
 
     /** Bambu: sends one {"system": ...} command (lights); throws when the printer refuses it. */
     fun systemCommand(system: org.json.JSONObject): Unit = throw LocalizedUnsupportedOperationException(
@@ -162,6 +203,8 @@ interface PrintHost {
             HostType.MKS -> MksHost(c)
             HostType.BAMBU -> BambuHost(c)
             HostType.BAMBU_SIGNED -> ObnHost(c)
+            HostType.CREALITY -> CrealityHost(c)
+            HostType.ELEGOO -> ElegooHost(c)
             HostType.OTHER -> WebOnlyHost(c)
         }
     }

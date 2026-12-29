@@ -38,6 +38,7 @@
     <string name="redone">已重做</string>
     <string name="printer_no_answer">印表機未回應。</string>
     <string name="printer_no_answer_hint">請檢查它是否已開機並連線到此 Wi-Fi。</string>
+    <string name="printer_command_unconfirmed">印表機尚未確認此命令。請先在印表機上檢查命令是否生效，然後再重試。</string>
     <string name="printer_send_failed">傳送到印表機失敗。</string>
     <string name="error_details">詳情</string>
     <string name="error_bambu_sign_in_token">Bambu 登入失敗（權杖：obn %1$d，HTTP %2$d）%3$s</string>
@@ -532,6 +533,9 @@
     <string name="no_web_ui">此印表機型別沒有網頁介面。</string>
     <string name="not_sliced">此盤尚未切片。</string>
     <string name="notify_progress">在通知中顯示</string>
+    <string name="monitor_no_connection">未連線</string>
+    <string name="monitor_action_failed">%1$s 失敗：%2$s</string>
+    <string name="monitor_action_unsupported">此印表機不支援 %1$s</string>
     <string name="object_info">%1$d× · 盤 %2$s · %3$d 個三角面</string>
     <string name="object_settings">物件設定（%d）</string>
     <string name="object_settings_title">物件設定</string>
@@ -582,6 +586,7 @@
     <string name="slice_large_model">大型模型：點按“切片”開始</string>
     <string name="preparing">準備中…</string>
     <string name="preparing_calibration">準備校準中…</string>
+    <string name="writing_preview">正在寫入預覽…</string>
     <string name="preset_exported">預設已匯出</string>
     <string name="print">列印</string>
     <string name="ams_mapping_title">線材 → AMS 槽位</string>
@@ -662,6 +667,7 @@
     <string name="selecting_printer">選擇印表機中…</string>
     <string name="send">傳送</string>
     <string name="sent_to_printer">已傳送到印表機</string>
+    <string name="send_cancelled">已取消傳送</string>
     <string name="serial_number">序號</string>
     <string name="set_position">設定位置</string>
     <string name="set_up_connection">設定連線</string>
@@ -790,6 +796,7 @@
     <string name="printer_mismatch_title">印表機型號不同</string>
     <string name="printer_mismatch_text">此檔案是為 %1$s 切片的，但連線的印表機是 %2$s。用於錯誤型號的 G-code 可能導致列印失敗或損壞印表機。</string>
     <string name="print_anyway">仍然列印</string>
+    <string name="print_printer_changed">印表機已更改，因此未開始列印。</string>
     <string name="send_anyway">仍然傳送</string>
     <string name="device_status">印表機狀態</string>
     <string name="status_unknown">正在等待狀態…</string>
@@ -813,6 +820,7 @@
     <string name="undo">復原</string>
     <string name="updating_vendor">正在更新 %1$s（%2$d/%3$d）…</string>
     <string name="use_preset_host">使用印表機預設中的 %s</string>
+    <string name="print_queued">已加入印表機的佇列；尚未開始列印</string>
     <string name="variable_layer_height">可變層高</string>
     <string name="view">檢視</string>
     <string name="view_fit">適應盤</string>
@@ -837,6 +845,8 @@
     <string name="vol_negative">負體積</string>
     <string name="vol_part">零件</string>
     <string name="web_ui_url">Web UI 位址（可選）</string>
+    <string name="bambuddy_url">Bambuddy 位址（可選）</string>
+    <string name="bambuddy_hint">如果你有在執行 Bambuddy 伺服器，其頁面會在“裝置”標籤頁中開啟。</string>
     <string name="width">寬度</string>
     <string name="y_axis">Y 軸</string>
     <string name="web_ui_error">無法載入 %s</string>
@@ -863,6 +873,14 @@
     <string name="bambu_account_region_note">選擇 Bambu 帳號所屬地區。它決定登入站點和雲服務，不會改變應用程式介面語言。切換地區會退出 Bambu 帳號並重啟應用程式。</string>
     <string name="bambu_account_region_busy">正在切片、傳送或列印，請在完成後再切換 Bambu 帳號地區。</string>
     <string name="bambu_account_region_sign_out_failed">無法退出 Bambu 帳號，帳號地區未更改。</string>
+    <string name="bambu_account_no_loopback">瀏覽器登入無法在此裝置上啟動。請重試，或使用電子郵件和密碼登入。如果帳號尚未設定密碼，請先在 Bambu 網站上設定密碼。</string>
+    <string name="bambu_account_no_browser">找不到可用於此登入的網頁瀏覽器。請安裝瀏覽器，或使用電子郵件和密碼登入。</string>
+    <string name="bambu_account_browser_timeout">瀏覽器登入耗時過久，已停止。請再次按下按鈕重試。</string>
+    <string name="bambu_browser_done">已收到登入資訊</string>
+    <string name="bambu_browser_done_text">請返回 OrcaStudio-Android 完成登入。</string>
+    <string name="bambu_browser_failed">登入未完成</string>
+    <string name="bambu_browser_failed_text">請返回 OrcaStudio-Android 後重試。</string>
+    <string name="bambu_browser_return">返回 OrcaStudio-Android</string>
     <string name="printer_message">印表機訊息</string>
     <string name="printer_messages">印表機訊息</string>
     <string name="printer_error_code">印表機錯誤 %1$s</string>
@@ -908,7 +926,8 @@
     <string name="sync_cloud_presets_text">儲存在 Bambu Cloud 的列印參數、線材和印表機預設</string>
     <string name="syncing_cloud_presets">正在從 Bambu 帳號載入預設…</string>
     <string name="crash_title">應用程式意外關閉</string>
-    <string name="crash_text">這是上次崩潰的報告。請複製並一併傳送；傳送前請檢查其中是否包含印表機的序號或 IP 位址，並將其替換。</string>
+    <string name="crash_text">這是上次崩潰的報告。按“在 GitHub 上回報”會複製這份報告，並在瀏覽器中開啟錯誤回報表單，其中已填入應用程式構建版本、裝置和 Android 版本；請將報告貼到“崩潰文字”欄位。在你於該處送出前，不會傳送任何內容。送出前請先檢查是否含有私人資料。</string>
+    <string name="crash_report_github">在 GitHub 上回報</string>
     <string name="copy">複製</string>
     <string name="bambu_cloud_hint">可選，預設關閉。透過 Bambu 帳號，即使印表機不在目前網路，狀態、印表機訊息和線材同步也可使用。雲端列印會將列印檔案上傳到 Bambu。關閉雲端後需重啟應用程式才能完全生效。</string>
     <string name="bambu_cloud">印表機不在目前網路時使用 Bambu Cloud</string>
@@ -919,9 +938,10 @@
     <string name="backup_export_warning">備份中包含印表機存取碼、Bambu Cloud 和 Orca Cloud 登入資訊以及切片器證書。備份使用此口令加密；沒有口令將無法開啟檔案，忘記口令後也無法找回。請妥善保管檔案，勿向他人洩露。</string>
     <string name="backup_import">還原備份</string>
     <string name="backup_import_text">將替換目前的設定、連線和使用者預設；應用程式會重啟</string>
-    <string name="backup_import_warning">輸入備份口令。目前的設定、連線、使用者預設和登入資訊將被替換，應用程式會重啟。</string>
+    <string name="backup_import_warning">輸入備份口令。目前的設定、連線、使用者預設和登入資訊將被替換，應用程式會重啟。開啟的專案會保留其設定值；這些值之後可能顯示為未儲存的更改。</string>
     <string name="backup_working">備份中…</string>
     <string name="backup_saved">備份已儲存</string>
+    <string name="backup_passphrase_lost">備份未儲存：檔案選擇器開啟時應用程式已關閉。請重新開始備份。</string>
     <string name="passphrase">口令</string>
     <string name="passphrase_repeat">重複口令</string>
     <string name="passphrase_min">至少 %1$d 個字元</string>
@@ -1127,6 +1147,7 @@
     <string name="shape_add">新增形狀</string>
     <string name="shape_start">從形狀清單中新增一個形狀，開始在盤上構建。</string>
     <string name="shape_empty">從上方清單中新增一個形狀以開始。</string>
+    <string name="shape_remote_hint">方向鍵可移動形狀。按“確定”會將焦點移到按鈕，按“返回”則回到形狀。</string>
     <string name="shape_preview_help">點按形狀以選中 · 拖動以移動 · 拖動空白處以旋轉</string>
     <string name="shape_multi">已選擇 %1$d 個形狀：可用方向鍵移動、分組或對齊。</string>
     <string name="shape_box">方盒</string>
@@ -1256,6 +1277,7 @@
     <string name="shape_blend_hint">圓化分組內形狀相交處的邊緣以及孔邊緣（在“製作”中）。支援方盒、圓角方盒、圓柱和圓錐以及球體。</string>
     <string name="shape_blend_unsupported">融合接合暫不支援 \"%1$s\"：僅支援方盒、圓角方盒、圓柱和圓錐以及球體，且不支援空心；孔只能直接位於融合的分組中。</string>
     <string name="shape_scale">縮放 %（整個分組）</string>
+    <string name="shape_scale_limits">縮放未更改：有效範圍為 1 到 10000（百分比）。</string>
     <string name="shape_blending">正在融合接合…</string>
     <string name="shape_shell_wall">壁厚（mm，0 = 實心）</string>
     <string name="shape_open_top">頂部開口</string>
@@ -1334,6 +1356,7 @@
     <string name="lab_scale_hint">鬆開滑塊後尺寸生效。</string>
     <string name="lab_show_plates">在 3D 檢視上顯示盤切換器</string>
     <string name="lab_plate_hd">詳細列印板：帶有與上游相同的列印板型別字樣的深色列印板（從下方可透視）</string>
+    <string name="lab_plate_realistic">逼真列印板：每種列印板型別呈現實際顏色和紋理（需要詳細列印板）</string>
     <string name="scad_draft_preview">拖動時使用草圖預覽</string>
     <string name="scad_on_plate">在盤上顯示設計</string>
     <string name="scad_off_plate">返回設計檢視</string>
@@ -1435,6 +1458,7 @@
     <string name="camera_save_failed">無法儲存快照</string>
     <string name="camera_unreachable">無法連線印表機的攝像頭。此裝置是否與印表機在同一網路，且印表機已開啟？</string>
     <string name="camera_rejected">印表機拒絕了連線。請檢查存取碼。</string>
+    <string name="camera_liveview_off">印表機上的實時檢視已關閉。請在印表機的網路設定中開啟“LAN Only Liveview”，然後按“開始”。</string>
     <string name="camera_broken">攝像頭連線已斷開。按“開始”重試。</string>
     <string name="control_title">控制</string>
     <string name="control_tab_main">控制</string>
@@ -1608,7 +1632,7 @@
         <item quantity="other">發現 %1$d 個問題。</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="other">%1$d 條開放邊（網格有孔洞，可嘗試修復）</item>
+        <item quantity="other">%1$d 條開放邊（有孔洞；修復只對重複點造成的孔洞有效）</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="other">%1$d 個零面積面（修復功能會移除它們）</item>
@@ -1635,6 +1659,8 @@
     <string name="host_type_mks">MKS WiFi</string>
     <string name="host_type_bambu_lan">Bambu Lab（區域網路）</string>
     <string name="host_type_bambu_signed">Bambu Lab（簽名模式，無需區域網路模式）</string>
+    <string name="host_type_crealityprint">Creality K1 / K2（Beta 版，尚未在實際印表機上測試）</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune（Beta 版，尚未在實際印表機上測試）</string>
     <string name="host_type_web_ui_only">僅 Web UI</string>
     <string name="clear_plate">清空目前盤</string>
     <string name="plate_cleared">已清除目前盤的 %1$d 個副本</string>
@@ -1671,6 +1697,7 @@
     <string name="update_failed">更新失敗：%1$s</string>
     <string name="update_install">安裝</string>
     <string name="update_installing">正在安裝…</string>
+    <string name="update_no_checksum">發行版 r%1$d 的 APK 沒有 SHA-256 校驗碼（SHA256SUMS.txt），因此無法驗證，也未安裝。之後仍會照常提供新的發行版。</string>
     <string name="update_prereleases">包括預釋出版</string>
     <string name="update_ready">r%1$d 已可安裝</string>
     <string name="update_title">更新</string>
@@ -1682,5 +1709,37 @@
     <string name="project_opened">已開啟 %1$s</string>
     <string name="scale_to_mm">縮放到毫米</string>
     <string name="slicing_interrupted">切片已中斷。請再次點選“切片”重新開始。</string>
-    <string name="slicing_interrupted_memory">切片已中斷：裝置記憶體不足。請再次點選“切片”重新開始。</string>
+    <string name="slicing_interrupted_memory">切片已中斷：裝置記憶體不足。提高層高、減少盤上的物件，或關閉其他應用程式，可能會有幫助。</string>
+    <string name="closed_for_memory">應用程式已關閉，因為裝置記憶體不足。提高層高、減少盤上的物件，或關閉其他應用程式，可能會有幫助。</string>
+    <string name="gcode_3mf_resliced">製作檔案期間，此盤被重新切片。請重試。</string>
+    <string name="brim_ears">耳狀 Brim</string>
+    <string name="fl_brim_ears">耳狀 Brim</string>
+    <string name="brim_ears_pick">點按物件以放置其耳狀 Brim。</string>
+    <string name="brim_ears_hint">點按物件靠近熱床的部分以新增耳狀 Brim。點按耳狀 Brim 即可將其移除。</string>
+    <string name="brim_ears_radius">新耳狀 Brim 的半徑：%1$s mm</string>
+    <string name="brim_ears_auto_hint">或在所有尖角上放置耳狀 Brim。轉角大於最大角度或細節小於偵測半徑時，不會放置耳狀 Brim。</string>
+    <string name="brim_ears_angle">最大角度</string>
+    <string name="brim_ears_detection">偵測半徑</string>
+    <string name="brim_ears_auto">放置到轉角</string>
+    <string name="brim_ears_clear">全部移除</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="other">%1$d 個耳狀 Brim（紅色）未接觸熱床上的物件，無法固定任何東西。</item>
+    </plurals>
+    <string name="brim_ears_not_used">這些耳狀 Brim 不會被列印：此物件的 Brim 類型未設為“繪製”。</string>
+    <string name="brim_ears_use">列印耳狀 Brim</string>
+    <string name="brim_ears_type_note">耳狀 Brim 會將此物件的 Brim 類型設為“繪製”。沒有耳狀 Brim 時，則會再次依照列印參數的設定。</string>
+    <string name="drop_files_hint">將檔案拖放到此處即可開啟</string>
+    <string name="preview_not_shown">未顯示預覽</string>
+    <string name="preview_too_large">此盤的移動指令過多，無法顯示 3D 預覽（工具路徑超過 2 GB）。G-code 已完整，可以儲存並列印。若要顯示預覽，請提高層高或降低填充率，或將物件拆分到更多盤上。</string>
+    <string name="preview_missing">預覽檔案已不存在，例如 Android 清除了應用程式快取。請重新切片此盤。</string>
+    <string name="preview_no_memory">可用記憶體不足，無法顯示預覽。請關閉其他應用程式，然後重新切片此盤。</string>
+    <string name="preview_unreadable">無法讀取預覽檔案。請重新切片此盤。</string>
+    <string name="skip_object">略過物件</string>
+    <string name="skip_object_hint">點按失敗的物件。印表機會略過它，並列印其餘物件。</string>
+    <string name="skip_object_last">只剩一個物件。若要停止它，請取消列印。</string>
+    <string name="skip_object_confirm">確定要在本次列印結束前略過“%1$s”嗎？此操作無法復原。</string>
+    <string name="skip_object_center">中心：X %1$s，Y %2$s</string>
+    <string name="skip_object_current">列印中</string>
+    <string name="skip_object_skipped">已略過</string>
+    <string name="skip_object_bad_name">無法從此處略過：名稱中含有 Klipper 無法在命令中讀取的字元。</string>
 </resources>

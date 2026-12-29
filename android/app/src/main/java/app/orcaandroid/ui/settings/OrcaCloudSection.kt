@@ -4,8 +4,10 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import app.orcaandroid.plugins.webUri
+import app.orcaandroid.ui.components.NewWindowLinks
 import android.util.Log
 import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -178,13 +180,16 @@ internal fun OrcaCloudSection(showPlugins: Boolean = true) {
                                 scope.launch {
                                     status = runCatching {
                                         val file = onIo { OrcaCloud.downloadPlugin(context, p) }.getOrThrow()
-                                        val u = user ?: throw LocalizedIOException(
-                                            R.string.error_orca_cloud_sign_in_required,
-                                            "Sign in to Orca Cloud first",
-                                        )
-                                        if (!Plugins.isStarted) Plugins.start(context, File(context.filesDir, "data"), u.id)
-                                        Plugins.install(file, p.id, p.name, p.version)
-                                        file.delete()
+                                        try {
+                                            val u = user ?: throw LocalizedIOException(
+                                                R.string.error_orca_cloud_sign_in_required,
+                                                "Sign in to Orca Cloud first",
+                                            )
+                                            if (!Plugins.isStarted) Plugins.start(context, File(context.filesDir, "data"), u.id)
+                                            Plugins.install(file, p.id, p.name, p.version)
+                                        } finally {
+                                            file.delete()
+                                        }
                                     }.fold({ "✓ " + context.getString(R.string.orca_cloud_plugin_installed, p.version) }, { "✗ ${it.userMessage(context)}" })
                                     installing = false
                                 }
@@ -258,6 +263,8 @@ private fun OrcaCloudLoginDialog(onClose: (error: String?) -> Unit, onLogin: (lo
 
     fun openExternal(url: String) = runCatching { webUri(url)?.let { context.startActivity(Intent(Intent.ACTION_VIEW, it)) } }
 
+    val newWindows = remember { NewWindowLinks { openExternal(it) } }
+
     // One per dialog: an iframe never learns it.
     val key = remember { java.util.UUID.randomUUID().toString() }
     val bridge = remember {
@@ -323,7 +330,16 @@ private fun OrcaCloudLoginDialog(onClose: (error: String?) -> Unit, onLogin: (lo
                                         super.onPageFinished(view, url)
                                         view.evaluateJavascript(orcaKeyJs(key), null)
                                     }
+                                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                        val url = request.url.toString()
+                                        val target = if (request.isForMainFrame) signInLink(url) else SignInLink.STAY
+                                        if (target == SignInLink.BROWSER && request.hasGesture()) openExternal(url)
+                                        return target != SignInLink.STAY
+                                    }
                                 }
+                                // The policy links ask for a new window (target=_blank).
+                                settings.setSupportMultipleWindows(true)
+                                webChromeClient = newWindows
                                 web = this
                                 loadUrl(OrcaCloud.loginUrl())
                             }
@@ -334,8 +350,26 @@ private fun OrcaCloudLoginDialog(onClose: (error: String?) -> Unit, onLogin: (lo
             }
         }
     }
-    DisposableEffect(Unit) { onDispose { web?.destroy() } }
+    DisposableEffect(Unit) { onDispose { newWindows.close(); web?.destroy() } }
 }
+
+/** Where a link of the sign-in page goes. */
+internal enum class SignInLink { STAY, BROWSER, BLOCKED }
+
+/** The sign-in page's own site stays in the dialog, except its policy pages; other web pages belong in the browser, and no other scheme opens. */
+internal fun signInLink(url: String): SignInLink {
+    val origin = PageKey.originOf(url)
+    return when {
+        origin == OrcaCloud.CLOUD_URL -> {
+            val path = url.substringAfter("://").substringAfter('/', "").substringBefore('?').substringBefore('#').trimEnd('/')
+            if (path in POLICY_PATHS) SignInLink.BROWSER else SignInLink.STAY
+        }
+        origin.startsWith("https://") || origin.startsWith("http://") -> SignInLink.BROWSER
+        else -> SignInLink.BLOCKED
+    }
+}
+
+private val POLICY_PATHS = setOf("terms-and-privacy", "terms", "privacy")
 
 /** A sign-in command is a few tokens at most; anything longer is not one. */
 private const val MAX_COMMAND_CHARS = 256 * 1024

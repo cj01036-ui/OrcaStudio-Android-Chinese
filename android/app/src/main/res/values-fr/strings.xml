@@ -39,6 +39,7 @@
     <string name="redone">Rétabli</string>
     <string name="printer_no_answer">L’imprimante ne répond pas.</string>
     <string name="printer_no_answer_hint">Vérifiez qu’elle est allumée et connectée à ce Wi-Fi.</string>
+    <string name="printer_command_unconfirmed">L’imprimante n’a pas confirmé la commande. Vérifiez sur l’imprimante si elle a fonctionné avant de réessayer.</string>
     <string name="printer_send_failed">Échec de l’envoi vers l’imprimante.</string>
     <string name="error_details">Détails</string>
     <string name="error_bambu_sign_in_token">Échec de la connexion au compte Bambu (jeton : obn %1$d, HTTP %2$d)%3$s</string>
@@ -538,6 +539,9 @@
     <string name="no_web_ui">Ce type d\'imprimante n\'a pas d\'interface web.</string>
     <string name="not_sliced">Cette plaque n\'a pas encore été découpée.</string>
     <string name="notify_progress">Afficher dans les notifications</string>
+    <string name="monitor_no_connection">Aucune connexion</string>
+    <string name="monitor_action_failed">Échec de %1$s : %2$s</string>
+    <string name="monitor_action_unsupported">%1$s n’est pas pris en charge par cette imprimante</string>
     <string name="object_info">%1$d× · plaque %2$s · %3$d triangles</string>
     <string name="object_settings">Réglages de l\'objet (%d)</string>
     <string name="object_settings_title">Réglages de l\'objet</string>
@@ -589,6 +593,7 @@
     <string name="slice_large_model">Modèle volumineux : touchez Découper pour démarrer</string>
     <string name="preparing">Préparation…</string>
     <string name="preparing_calibration">Préparation de la calibration…</string>
+    <string name="writing_preview">Écriture de l’aperçu…</string>
     <string name="preset_exported">Préréglage exporté</string>
     <string name="print">Imprimer</string>
     <string name="ams_mapping_title">Filament → emplacement AMS</string>
@@ -672,6 +677,7 @@
     <string name="selecting_printer">Sélection de l’imprimante…</string>
     <string name="send">Envoyer</string>
     <string name="sent_to_printer">Envoyé à l’imprimante</string>
+    <string name="send_cancelled">Envoi annulé</string>
     <string name="serial_number">Numéro de série</string>
     <string name="set_position">Définir la position</string>
     <string name="set_up_connection">Configurer la connexion</string>
@@ -758,7 +764,8 @@
     <string name="slicing_stuck_text">Le calcul se trouve dans une longue étape d’un modèle très dense et ne s’arrêtera qu’à la fin de celle-ci, ce qui peut prendre plusieurs minutes. Vous pouvez attendre ou redémarrer l’application : votre projet sera rouvert à partir de son dernier enregistrement (quelques modifications effectuées juste avant le début de la découpe peuvent être perdues).</string>
     <string name="slicing_stuck_restart">Redémarrer l’application</string>
     <string name="slicing_interrupted">La découpe a été interrompue. Touchez Découper pour relancer.</string>
-    <string name="slicing_interrupted_memory">La découpe a été interrompue : l’appareil a manqué de mémoire. Touchez Découper pour relancer.</string>
+    <string name="slicing_interrupted_memory">La découpe a été interrompue : l’appareil a manqué de mémoire. Augmenter la hauteur de couche, réduire le nombre d’objets sur la plaque ou fermer d’autres applications peut aider.</string>
+    <string name="closed_for_memory">L’application a été fermée parce que l’appareil a manqué de mémoire. Augmenter la hauteur de couche, réduire le nombre d’objets sur la plaque ou fermer d’autres applications peut aider.</string>
     <string name="slicing">Découpe</string>
     <string name="smooth">Lisser</string>
     <string name="source_code">Code source</string>
@@ -802,6 +809,7 @@
     <string name="printer_mismatch_title">Modèle d’imprimante différent</string>
     <string name="printer_mismatch_text">Ce fichier a été découpé pour une %1$s, mais l’imprimante connectée est une %2$s. Un G-code destiné au mauvais modèle peut échouer ou endommager l’imprimante.</string>
     <string name="print_anyway">Imprimer quand même</string>
+    <string name="print_printer_changed">L’imprimante a été changée ; l’impression n’a donc pas été démarrée.</string>
     <string name="send_anyway">Envoyer quand même</string>
     <string name="device_status">État de l\'imprimante</string>
     <string name="status_unknown">En attente de l’état…</string>
@@ -825,6 +833,7 @@
     <string name="undo">Annuler</string>
     <string name="updating_vendor">Mise à jour de %1$s (%2$d/%3$d)…</string>
     <string name="use_preset_host">Utiliser %s du préréglage de l’imprimante</string>
+    <string name="print_queued">Ajouté à la file d’attente de l’imprimante ; l’impression n’a pas encore démarré.</string>
     <string name="variable_layer_height">Hauteur de couche variable</string>
     <string name="view">Affichage</string>
     <string name="view_fit">Cadrer la plaque</string>
@@ -849,6 +858,8 @@
     <string name="vol_negative">Volume négatif</string>
     <string name="vol_part">Pièce</string>
     <string name="web_ui_url">Adresse de l’interface Web (facultative)</string>
+    <string name="bambuddy_url">Adresse de Bambuddy (facultative)</string>
+    <string name="bambuddy_hint">Si vous utilisez un serveur Bambuddy, sa page s’ouvre dans l’onglet Appareil.</string>
     <string name="width">Largeur</string>
     <string name="y_axis">Axe Y</string>
     <string name="web_ui_error">Impossible de charger %s</string>
@@ -875,6 +886,14 @@
     <string name="bambu_account_region_note">Choisissez où le compte Bambu est enregistré. Cela détermine le site de connexion et les services cloud, indépendamment de la langue de l\'application. Toute modification déconnecte le compte Bambu et redémarre l\'application.</string>
     <string name="bambu_account_region_busy">Une découpe, un envoi ou une impression est en cours. Changez la région du compte Bambu une fois l\'opération terminée.</string>
     <string name="bambu_account_region_sign_out_failed">Impossible de déconnecter le compte Bambu. La région du compte n\'a pas été modifiée.</string>
+    <string name="bambu_account_no_loopback">La connexion via le navigateur n’a pas pu démarrer sur cet appareil. Réessayez, ou connectez-vous avec votre adresse e-mail et un mot de passe. Si votre compte n’en a pas, définissez-en d’abord un sur le site Web de Bambu.</string>
+    <string name="bambu_account_no_browser">Aucun navigateur web n’a été trouvé pour cette connexion. Installez-en un, ou connectez-vous avec votre adresse e-mail et un mot de passe.</string>
+    <string name="bambu_account_browser_timeout">La connexion via le navigateur a pris trop de temps et a été arrêtée. Appuyez de nouveau sur le bouton pour réessayer.</string>
+    <string name="bambu_browser_done">Connexion reçue</string>
+    <string name="bambu_browser_done_text">Revenez à OrcaStudio-Android pour terminer.</string>
+    <string name="bambu_browser_failed">Connexion non terminée</string>
+    <string name="bambu_browser_failed_text">Revenez à OrcaStudio-Android et réessayez.</string>
+    <string name="bambu_browser_return">Revenir à OrcaStudio-Android</string>
     <string name="printer_message">Message de l’imprimante</string>
     <string name="printer_messages">Messages de l’imprimante</string>
     <string name="printer_error_code">Erreur de l’imprimante %1$s</string>
@@ -920,7 +939,8 @@
     <string name="sync_cloud_presets_text">Vos préréglages de traitement, de filament et d’imprimante enregistrés dans le cloud Bambu</string>
     <string name="syncing_cloud_presets">Chargement des préréglages depuis le compte Bambu…</string>
     <string name="crash_title">L\'application s\'est fermée de manière inattendue</string>
-    <string name="crash_text">Voici le rapport du dernier plantage. Copiez-le et joignez-le à votre message ; vérifiez d\'abord s\'il contient le numéro de série ou l\'adresse IP de votre imprimante, et remplacez-les.</string>
+    <string name="crash_text">Voici le rapport du dernier plantage. Le bouton « Signaler sur GitHub » le copie et ouvre dans votre navigateur le formulaire de signalement de bogue, avec la version de l’application, l’appareil et la version d’Android déjà renseignés ; collez le rapport dans le champ de texte du plantage. Rien n’est envoyé tant que vous ne le soumettez pas depuis ce formulaire. Vérifiez d’abord qu’il ne contient pas de données privées.</string>
+    <string name="crash_report_github">Signaler sur GitHub</string>
     <string name="copy">Copier</string>
     <string name="bambu_cloud_hint">Facultatif, désactivé par défaut. Via votre compte Bambu, l\'état, les messages de l\'imprimante et la synchronisation des filaments fonctionnent aussi lorsque l\'imprimante n\'est pas sur ce réseau. L\'impression via le cloud envoie le fichier d\'impression à Bambu. La désactivation complète du cloud s\'applique après le redémarrage de l\'application.</string>
     <string name="bambu_cloud">Utiliser le cloud Bambu lorsque l\'imprimante n\'est pas sur ce réseau</string>
@@ -931,9 +951,10 @@
     <string name="backup_export_warning">La sauvegarde contient les codes d\'accès de vos imprimantes, les identifiants de connexion Bambu et Orca Cloud et le certificat du trancheur. Elle est chiffrée avec cette phrase secrète ; sans elle, le fichier ne peut pas être ouvert et il est impossible de le récupérer si vous l\'oubliez. Gardez le fichier confidentiel.</string>
     <string name="backup_import">Restaurer la sauvegarde</string>
     <string name="backup_import_text">Remplace les réglages, connexions et préréglages utilisateur actuels ; l\'application redémarre</string>
-    <string name="backup_import_warning">Saisissez la phrase secrète de la sauvegarde. Vos réglages, connexions, préréglages utilisateur et identifiants de connexion actuels sont remplacés et l\'application redémarre.</string>
+    <string name="backup_import_warning">Saisissez la phrase secrète de la sauvegarde. Vos réglages, connexions, préréglages utilisateur et identifiants de connexion actuels sont remplacés et l\'application redémarre. Le projet ouvert conserve ses valeurs de réglage ; elles peuvent alors apparaître comme des modifications non enregistrées.</string>
     <string name="backup_working">Sauvegarde…</string>
     <string name="backup_saved">Sauvegarde enregistrée</string>
+    <string name="backup_passphrase_lost">La sauvegarde n’a pas été enregistrée : l’application a été fermée pendant que le sélecteur de fichiers était ouvert. Relancez la sauvegarde.</string>
     <string name="passphrase">Phrase secrète</string>
     <string name="passphrase_repeat">Répéter la phrase secrète</string>
     <string name="passphrase_min">Au moins %1$d caractères</string>
@@ -1154,6 +1175,7 @@
     <string name="shape_add">Ajouter une forme</string>
     <string name="shape_start">Ajoutez une forme depuis la liste des formes pour commencer à construire sur la plaque.</string>
     <string name="shape_empty">Ajoutez une forme depuis la liste ci-dessus pour commencer.</string>
+    <string name="shape_remote_hint">Les flèches déplacent la forme. OK passe aux boutons, Retour revient à la forme.</string>
     <string name="shape_preview_help">Touchez une forme pour la sélectionner · faites-la glisser pour la déplacer · faites glisser une zone vide pour tourner</string>
     <string name="shape_multi">%1$d formes sélectionnées : déplacez-les avec les flèches, regroupez-les ou alignez-les.</string>
     <string name="shape_box">Boîte</string>
@@ -1283,6 +1305,7 @@
     <string name="shape_blend_hint">Arrondit les arêtes là où les formes du groupe se rejoignent, ainsi que les bords des trous (dans Créer). Fonctionne avec les boîtes, les boîtes arrondies, les cylindres ronds et les cônes, et les sphères.</string>
     <string name="shape_blend_unsupported">Le fondu des jonctions ne prend pas encore en charge « %1$s » : uniquement les boîtes, boîtes arrondies, cylindres ronds et cônes, et sphères, pas les formes creuses ; les trous uniquement directement dans le groupe avec fondu.</string>
     <string name="shape_scale">Échelle en pourcentage (groupe entier)</string>
+    <string name="shape_scale_limits">Échelle non modifiée : elle peut être comprise entre 1 et 10 000 %.</string>
     <string name="shape_blending">Fondu des jonctions…</string>
     <string name="shape_shell_wall">Paroi (mm, 0 = solide)</string>
     <string name="shape_open_top">Haut ouvert</string>
@@ -1361,6 +1384,7 @@
     <string name="lab_scale_hint">Les tailles s\'appliquent lorsque vous relâchez le curseur.</string>
     <string name="lab_show_plates">Afficher le sélecteur de plaques sur la vue 3D</string>
     <string name="lab_plate_hd">Plaques détaillées : plaque sombre avec l\'inscription du type de plateau comme dans la version d\'origine (visible par transparence depuis le dessous)</string>
+    <string name="lab_plate_realistic">Plaques réalistes : chaque type de plateau avec sa couleur et sa texture réelles (nécessite les plaques détaillées)</string>
     <string name="scad_draft_preview">Aperçu provisoire pendant le glissement</string>
     <string name="scad_on_plate">Afficher le dessin sur la plaque</string>
     <string name="scad_off_plate">Retour à la vue du dessin</string>
@@ -1463,6 +1487,7 @@
     <string name="camera_unreachable">Impossible de joindre la caméra de l\'imprimante. Cet appareil est-il sur le même réseau et l\'imprimante est-elle allumée ?</string>
     <string name="camera_rejected">L\'imprimante a refusé la connexion. Vérifiez le code d\'accès.</string>
     <string name="camera_broken">La connexion à la caméra a été interrompue. Appuyez sur Démarrer pour réessayer.</string>
+    <string name="camera_liveview_off">La vue en direct est désactivée sur l’imprimante. Activez « Liveview LAN uniquement » dans les réglages réseau de l’imprimante, puis appuyez sur Démarrer.</string>
     <string name="control_title">Contrôles</string>
     <string name="control_tab_main">Contrôle</string>
     <string name="control_tab_xyz">XYZ</string>
@@ -1599,6 +1624,8 @@
     <string name="host_type_mks">MKS WiFi</string>
     <string name="host_type_bambu_lan">Bambu Lab (LAN)</string>
     <string name="host_type_bambu_signed">Bambu Lab (signé, sans mode LAN)</string>
+    <string name="host_type_crealityprint">Creality K1 / K2 (bêta, non testé sur une vraie imprimante)</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune (bêta, non testé sur une vraie imprimante)</string>
     <string name="host_type_web_ui_only">Interface web uniquement</string>
     <string name="clear_plate">Vider la plaque</string>
     <string name="plate_cleared">%1$d copies effacées de la plaque active</string>
@@ -1619,6 +1646,7 @@
     <string name="update_allow_installs">Autoriser les installations</string>
     <string name="update_installing">Installation…</string>
     <string name="update_failed">Échec de la mise à jour : %1$s</string>
+    <string name="update_no_checksum">La version r%1$d n’a pas de somme de contrôle SHA-256 pour son APK (SHA256SUMS.txt) ; elle ne peut donc pas être vérifiée et n’a pas été installée. Une version ultérieure est proposée comme d’habitude.</string>
     <string name="update_dismiss">Sauter</string>
     <plurals name="delete_plates">
         <item quantity="one">Supprimer %d plaque</item>
@@ -1685,8 +1713,8 @@
         <item quantity="other">%1$d problèmes détectés.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d arête ouverte (le maillage comporte des trous ; Réparer peut aider)</item>
-        <item quantity="other">%1$d arêtes ouvertes (le maillage comporte des trous ; Réparer peut aider)</item>
+        <item quantity="one">%1$d arête ouverte (trous ; Réparer n’aide que lorsque des points en double en sont la cause)</item>
+        <item quantity="other">%1$d arêtes ouvertes (trous ; Réparer n’aide que lorsque des points en double en sont la cause)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d face d\'aire nulle (la réparation la supprime)</item>
@@ -1704,4 +1732,45 @@
         <item quantity="one">%1$d face dont la paroi est plus fine que %2$s mm</item>
         <item quantity="other">%1$d faces dont la paroi est plus fine que %2$s mm</item>
     </plurals>
+
+    <!-- Export d’une plaque découpée -->
+    <string name="gcode_3mf_resliced">La plaque a été découpée de nouveau pendant la création du fichier. Réessayez.</string>
+
+    <!-- Bordures à oreilles -->
+    <string name="brim_ears">Bordure à oreilles</string>
+    <string name="fl_brim_ears">bordure à oreilles</string>
+    <string name="brim_ears_pick">Touchez un objet pour placer ses oreilles.</string>
+    <string name="brim_ears_hint">Touchez l’objet près du plateau pour ajouter une oreille. Touchez une oreille pour la retirer.</string>
+    <string name="brim_ears_radius">Rayon des nouvelles oreilles : %1$s mm</string>
+    <string name="brim_ears_auto_hint">Ou placez des oreilles sur tous les angles vifs. Les angles plus ouverts que l’angle maximal et les détails plus petits que le rayon de détection n’en reçoivent aucune.</string>
+    <string name="brim_ears_angle">Angle maximal</string>
+    <string name="brim_ears_detection">Rayon de détection</string>
+    <string name="brim_ears_auto">Placer sur les angles</string>
+    <string name="brim_ears_clear">Tout retirer</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="one">%1$d oreille (en rouge) ne touche pas l’objet sur le plateau et ne retient rien.</item>
+        <item quantity="other">%1$d oreilles (en rouge) ne touchent pas l’objet sur le plateau et ne retiennent rien.</item>
+    </plurals>
+    <string name="brim_ears_not_used">Ces oreilles ne sont pas imprimées : le type de bordure de cet objet n’est pas réglé sur « Peint ».</string>
+    <string name="brim_ears_use">Imprimer les oreilles</string>
+    <string name="brim_ears_type_note">Les oreilles définissent le type de bordure de cet objet sur « Peint ». Sans oreilles, il suit de nouveau le réglage du traitement.</string>
+
+    <string name="drop_files_hint">Déposez des fichiers pour les ouvrir</string>
+
+    <!-- Pourquoi l’aperçu G-code est vide -->
+    <string name="preview_not_shown">Aperçu non affiché</string>
+    <string name="preview_too_large">Cette plaque contient trop de déplacements pour l’aperçu 3D (plus de 2 Go de trajectoires d’outil). Le G-code est complet : vous pouvez l’enregistrer et l’imprimer. Pour obtenir un aperçu, utilisez une hauteur de couche plus grande ou moins de remplissage, ou répartissez les objets sur davantage de plaques.</string>
+    <string name="preview_missing">Les fichiers d’aperçu ont disparu, par exemple parce qu’Android a vidé le cache de l’application. Découpez la plaque de nouveau.</string>
+    <string name="preview_no_memory">Mémoire disponible insuffisante pour l’aperçu. Fermez d’autres applications, puis découpez la plaque de nouveau.</string>
+    <string name="preview_unreadable">Impossible de lire les fichiers d’aperçu. Découpez la plaque de nouveau.</string>
+
+    <!-- Ignorer un objet d’une impression Klipper en cours -->
+    <string name="skip_object">Ignorer l’objet</string>
+    <string name="skip_object_hint">Touchez l’objet qui a échoué. L’imprimante l’ignore et imprime les autres.</string>
+    <string name="skip_object_last">Il ne reste qu’un seul objet. Pour l’arrêter, annulez l’impression.</string>
+    <string name="skip_object_confirm">Voulez-vous vraiment ignorer « %1$s » pour le reste de cette impression ? Cette action est irréversible.</string>
+    <string name="skip_object_center">Centre : X %1$s, Y %2$s</string>
+    <string name="skip_object_current">En cours d’impression</string>
+    <string name="skip_object_skipped">Ignoré</string>
+    <string name="skip_object_bad_name">Impossible de l’ignorer d’ici : son nom contient un caractère que Klipper ne peut pas lire dans une commande.</string>
 </resources>

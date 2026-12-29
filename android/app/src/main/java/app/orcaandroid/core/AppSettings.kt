@@ -12,6 +12,17 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** A recently opened or saved file. */
 data class RecentFile(val uri: String, val name: String, val isProject: Boolean, val time: Long)
 
+/**
+ * One-way move of secrets from app_settings ([prefs]) to secure_settings ([secure]): copy when missing there, then remove the
+ * old copy. When the copy cannot be written (storage full) the old one stays, and the next start tries again.
+ */
+internal fun migrateSecrets(prefs: SharedPreferences, secure: SharedPreferences) {
+    val old = prefs.all.filter { (k, v) -> v is String && (k == "ai_token" || k.startsWith("conn:")) }
+    if (old.isEmpty()) return
+    val copied = secure.edit().apply { old.forEach { (k, v) -> if (!secure.contains(k)) putString(k, v as String) } }.commit()
+    if (copied) prefs.edit().apply { old.keys.forEach { remove(it) } }.apply()
+}
+
 /** Persists app-wide settings, remembered selections and per-printer connections. */
 class AppSettings(context: Context) {
     private val appContext = context.applicationContext
@@ -20,15 +31,7 @@ class AppSettings(context: Context) {
     private val secure = context.getSharedPreferences("secure_settings", Context.MODE_PRIVATE)
 
     // Before migrateSecrets: a file that held only ai_token would look empty after that move and read as a new install.
-    init { migrateFeatureLevelPrefs(prefs); migrateSecrets() }
-
-    /** One-way move of secrets from app_settings to secure_settings: copy when missing there, then remove the old copy. */
-    private fun migrateSecrets() {
-        val old = prefs.all.filter { (k, v) -> v is String && (k == "ai_token" || k.startsWith("conn:")) }
-        if (old.isEmpty()) return
-        secure.edit().apply { old.forEach { (k, v) -> if (!secure.contains(k)) putString(k, v as String) } }.commit()
-        prefs.edit().apply { old.keys.forEach { remove(it) } }.apply()
-    }
+    init { migrateFeatureLevelPrefs(prefs); migrateSecrets(prefs, secure) }
 
     var themeMode: ThemeMode
         get() = runCatching { ThemeMode.valueOf(prefs.getString("theme", null)!!) }.getOrDefault(ThemeMode.SYSTEM)
@@ -111,8 +114,13 @@ class AppSettings(context: Context) {
 
     /** Plates drawn dark with upstream's bed-type decals. */
     var plateHd: Boolean
-        get() = prefs.getBoolean("plate_hd", false)
+        get() = prefs.getBoolean("plate_hd", true)
         set(value) = prefs.edit().putBoolean("plate_hd", value).apply()
+
+    /** With [plateHd]: each plate in the colour and grain of the real one instead of dark. */
+    var plateRealistic: Boolean
+        get() = prefs.getBoolean("plate_realistic", false)
+        set(value) = prefs.edit().putBoolean("plate_realistic", value).apply()
 
     /** Wide layouts: the settings panel is tucked away to a thin edge. */
     var panelTucked: Boolean

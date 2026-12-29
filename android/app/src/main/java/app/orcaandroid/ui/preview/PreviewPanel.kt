@@ -2,7 +2,6 @@ package app.orcaandroid.ui.preview
 
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -17,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import app.orcaandroid.ui.components.verticalFocusScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Code
@@ -66,6 +65,7 @@ import app.orcaandroid.core.userMessage
 import app.orcaandroid.render.PreviewData
 import app.orcaandroid.render.Shaders
 import app.orcaandroid.ui.AppViewModel
+import app.orcaandroid.ui.CreateNamedDocument
 import app.orcaandroid.ui.Feature
 import app.orcaandroid.ui.shows
 import app.orcaandroid.ui.Screen
@@ -84,6 +84,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.orcaandroid.ui.prepare.SliceRunning
 import app.orcaandroid.ui.prepare.Tip
 
 /** Extrusion role names as the desktop shows them, by ExtrusionRole value. */
@@ -103,20 +104,26 @@ private fun roleColor(role: Int): Color {
 @Composable
 fun PreviewPanel(state: UiState, vm: AppViewModel, wide: Boolean) {
     val result = state.slicing.shownResult
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize().verticalFocusScroll().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (result == null) {
-            Text(stringResource(if (state.workspace.scene.isEmpty) R.string.no_objects_hint else R.string.not_sliced), style = MaterialTheme.typography.bodyMedium)
+            val running = state.slicing.slice as? SliceStatus.Running
+            // Slicing (also a repeat after a setting changed meanwhile): the 3D view's Slice button shows this only on Prepare.
+            if (running?.background == false) SliceRunning(running, vm)
+            else Text(stringResource(if (state.workspace.scene.isEmpty) R.string.no_objects_hint else R.string.not_sliced), style = MaterialTheme.typography.bodyMedium)
             // G4: the background slice of this plate shows up here by itself; Slice makes it a normal one.
-            (state.slicing.slice as? SliceStatus.Running)?.takeIf { it.background && it.plate == state.slicing.previewPlate }?.let {
-                Text("${stringResource(R.string.auto_slicing)} ${it.percent} %", style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(progress = { it.percent / 100f }, modifier = Modifier.fillMaxWidth())
+            running?.takeIf { it.background && it.plate == state.slicing.previewPlate }?.let {
+                Text(if (it.busy) it.text else "${stringResource(R.string.auto_slicing)} ${it.percent} %", style = MaterialTheme.typography.bodySmall)
+                if (it.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                else LinearProgressIndicator(progress = { it.percent / 100f }, modifier = Modifier.fillMaxWidth())
             }
-            if (!state.workspace.scene.isEmpty) Button(onClick = { vm.slicing.slice(state.slicing.previewPlate) }, enabled = !state.slicing.isSlicing) {
+            if (!state.workspace.scene.isEmpty && !state.slicing.isSlicing) Button(onClick = { vm.slicing.slice(state.slicing.previewPlate) }) {
                 Text(stringResource(R.string.slice_plate_n, state.slicing.previewPlate + 1))
             }
             OutlinedButton(onClick = { vm.setScreen(Screen.PREPARE) }) { Text(stringResource(R.string.tab_prepare)) }
             return@Column
         }
+        // Another plate is slicing (Slice all) while this one is open: its progress and Cancel.
+        (state.slicing.slice as? SliceStatus.Running)?.takeIf { !it.background }?.let { SliceRunning(it, vm) }
         Summary(state, vm, result)
         Actions(state, vm, result)
         if (state.slicing.preview.showGcode) GcodeView(state, result)
@@ -157,8 +164,9 @@ private fun Summary(state: UiState, vm: AppViewModel, r: SliceResult) {
 private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
-    val saveGcode = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/x.gcode")) { it?.let(vm.files::saveGcode) }
-    val save3mf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("model/3mf")) { it?.let(vm.files::saveGcode3mf) }
+    var sharing by remember { mutableStateOf(false) }
+    val saveGcode = rememberLauncherForActivityResult(CreateNamedDocument()) { it?.let(vm.files::saveGcode) }
+    val save3mf = rememberLauncherForActivityResult(CreateNamedDocument()) { it?.let(vm.files::saveGcode3mf) }
     var menu by remember { mutableStateOf(false) }
     val connection = state.device.connection
     val upload = state.device.upload
@@ -176,12 +184,15 @@ private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
         // A "web UI only" connection cannot receive files; say so instead of asking to connect.
         val label = if (connection?.isConfigured == true) stringResource(R.string.connection_cannot_upload, stringResource(connection.type.label))
         else stringResource(R.string.connect_printer)
-        OutlinedButton(onClick = { vm.setScreen(Screen.DEVICE) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+        OutlinedButton(onClick = { vm.device.connectionDialogRequested = true; vm.setScreen(Screen.DEVICE) }, modifier = Modifier.fillMaxWidth()) { Text(label) }
     }
     state.device.amsPrompt?.let { AmsMappingDialog(it, vm) }
     state.device.mismatchPrompt?.let { MismatchDialog(it, vm) }
     when (upload) {
-        is UploadState.Running -> LinearProgressIndicator(progress = { upload.progress }, modifier = Modifier.fillMaxWidth())
+        is UploadState.Running -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LinearProgressIndicator(progress = { upload.progress }, modifier = Modifier.weight(1f))
+            TextButton(onClick = { vm.device.cancelUpload() }) { Text(stringResource(R.string.cancel)) }
+        }
         is UploadState.Done -> {
             Text(upload.message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
             // Like the site's slicer logger, which asks after each slice: log what was just sent.
@@ -191,17 +202,27 @@ private fun Actions(state: UiState, vm: AppViewModel, r: SliceResult) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { saveGcode.launch(vm.files.gcodeFileName()) }) { Icon(Icons.Default.Save, null); Text(" G-code") }
-        Tip(stringResource(R.string.share)) { IconButton(onClick = {
+        Tip(stringResource(R.string.share)) { IconButton(enabled = !sharing, onClick = {
             val name = vm.files.gcodeFileName()
+            // One at a time: each share empties the folder first.
+            sharing = true
             shareScope.launch {
                 // Receivers show the file's own name, so share a copy named like "Save G-code" would.
-                val exported = runCatching { vm.files.exportedGcode("File", name) }
-                    .onFailure { vm.showError(it.userMessage(context)) }.getOrNull() ?: return@launch
-                val file = withContext(Dispatchers.IO) {
-                    File(context.cacheDir, "out/share").let { dir ->
-                        dir.deleteRecursively(); dir.mkdirs()
-                        exported.copyTo(File(dir, name), overwrite = true)
+                val file = try {
+                    val exported = vm.files.exportedGcode("File", name) ?: return@launch
+                    withContext(Dispatchers.IO) {
+                        File(context.cacheDir, "out/share").let { dir ->
+                            dir.deleteRecursively(); dir.mkdirs()
+                            exported.copyTo(File(dir, name), overwrite = true)
+                        }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    vm.showError(e.userMessage(context))
+                    return@launch
+                } finally {
+                    sharing = false
                 }
                 val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
@@ -294,7 +315,8 @@ private fun GcodeView(state: UiState, r: SliceResult) {
     var data by remember { mutableStateOf<PreviewData?>(null) }
     LaunchedEffect(r.gcodeFile) {
         index = withContext(Dispatchers.IO) { indexLines(r.gcodeFile) }
-        data = withContext(Dispatchers.IO) { PreviewData.load(r.previewDir) }
+        // read, not load: opening the text must not clear why the 3D preview is empty.
+        data = withContext(Dispatchers.IO) { PreviewData.read(r.previewDir).data }
     }
     val p = state.slicing.preview
     LaunchedEffect(index, data, p.layerLow, p.layerHigh, p.moveEnd) {
@@ -319,19 +341,23 @@ private fun GcodeView(state: UiState, r: SliceResult) {
 }
 
 private fun indexLines(path: String): LongArray {
-    val offsets = ArrayList<Long>(1 shl 16)
-    offsets.add(0L)
+    // A plain array: a big file has millions of lines, and a list would box each offset.
+    var offsets = LongArray(1 shl 16)
+    var count = 1
     File(path).inputStream().buffered(1 shl 16).use { input ->
         var pos = 0L
         val buf = ByteArray(1 shl 16)
         while (true) {
             val n = input.read(buf)
             if (n < 0) break
-            for (i in 0 until n) if (buf[i] == '\n'.code.toByte()) offsets.add(pos + i + 1)
+            for (i in 0 until n) if (buf[i] == '\n'.code.toByte()) {
+                if (count == offsets.size) offsets = offsets.copyOf(count * 2)
+                offsets[count++] = pos + i + 1
+            }
             pos += n
         }
     }
-    return offsets.toLongArray()
+    return offsets.copyOf(count)
 }
 
 private fun readLines(path: String, index: LongArray, first: Int, count: Int): List<String> {

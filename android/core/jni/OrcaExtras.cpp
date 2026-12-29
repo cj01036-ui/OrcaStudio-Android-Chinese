@@ -463,10 +463,10 @@ json OrcaEngine::calib_start_locked(const std::string &type, const json &params)
                      {"internal_bridge_density", "100%"}, {"sparse_infill_density", "35%"}, {"min_width_top_surface", "100%"},
                      {"bottom_shell_layers", "2"}, {"top_shell_layers", "5"}, {"top_shell_thickness", "0"},
                      {"bottom_shell_thickness", "0"}, {"detect_thin_wall", "1"}, {"filter_out_gap_fill", "0"},
-                     {"sparse_infill_pattern", "rectilinear"}, {"top_surface_line_width", num(nozzle * 1.2)},
+                     {"sparse_infill_pattern", "rectilinear"}, {"fill_multiline", "1"}, {"top_surface_line_width", num(nozzle * 1.2)},
                      {"internal_solid_infill_line_width", num(nozzle * 1.2)}, {"top_surface_pattern", params.value("pattern", "monotonic")},
                      {"infill_direction", "45"}, {"solid_infill_direction", "135"}, {"ironing_type", "no ironing"},
-                     {"seam_slope_type", "none"}, {"calib_flowrate_topinfill_special_order", "1"}}) {
+                     {"seam_slope_type", "none"}, {"calib_flowrate_topinfill_special_order", "1"}, {"top_surface_global_fill", "0"}}) {
                 try {
                     set_object(*o, k, v);
                 } catch (...) {
@@ -606,14 +606,21 @@ json OrcaEngine::calib_start_locked(const std::string &type, const json &params)
 
 json OrcaEngine::view_gcode(const std::string &gcode, const std::string &preview_dir, const ProgressFn &progress)
 {
+    const unsigned cancels = m_cancels; // before the wait for the lock, as slice()
     std::lock_guard<std::mutex> lock(m_mutex);
+    m_interrupt = false;
+    if (m_cancels != cancels)
+        throw std::runtime_error("Slicing cancelled");
     progress(10, "Reading G-code");
     GCodeProcessor processor;
-    processor.process_file(gcode);
+    processor.process_file(gcode, [this] {
+        if (m_interrupt)
+            throw std::runtime_error("Slicing cancelled");
+    });
     // extract_result() hands out the processor's own result; bind it instead of copying.
     GCodeProcessorResult &&result = processor.extract_result();
     progress(90, "Preparing preview");
-    json out = write_preview(result, preview_dir);
+    json out = write_preview(result, preview_dir, &m_interrupt);
     const auto &normal = result.print_statistics.modes[size_t(PrintEstimatedStatistics::ETimeMode::Normal)];
     double filament_m = 0., filament_g = 0.;
     for (const auto &[role, used] : result.print_statistics.used_filaments_per_role) {

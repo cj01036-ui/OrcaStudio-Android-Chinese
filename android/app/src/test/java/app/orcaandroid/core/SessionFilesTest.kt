@@ -2,6 +2,11 @@ package app.orcaandroid.core
 
 import java.io.File
 import java.nio.file.Files
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,6 +110,39 @@ class SessionFilesTest {
         assertFalse(File(dir, "session.old.3mf").exists())
     }
 
+    @Test fun recoverInterruptedAfterTheProjectMoveBringsTheNewInfo() {
+        assertTrue(savePair("p1", "i1"))
+        // Cut off with the new project in place and its info still temporary.
+        assertTrue(files.project.renameTo(File(dir, "session.old.3mf")))
+        files.project.writeText("p2")
+        files.tmpInfo.writeText("i2")
+        assertFalse(files.recoverInterrupted())
+        assertEquals("p2", files.project.readText())
+        assertEquals("i2", files.info.readText())
+        assertEquals(setOf("session.3mf", "session.json"), dir.list()!!.toSet())
+    }
+
+    @Test fun recoverInterruptedBeforeTheProjectMovesKeepsTheOldInfo() {
+        assertTrue(savePair("p1", "i1"))
+        files.tmpProject.writeText("p2")
+        files.tmpInfo.writeText("i2")
+        assertFalse(files.recoverInterrupted())
+        assertEquals("p1", files.project.readText())
+        assertEquals("i1", files.info.readText())
+        assertFalse(files.tmpInfo.exists())
+    }
+
+    @Test fun recoverInterruptedBetweenTheProjectMovesKeepsTheOldPair() {
+        assertTrue(savePair("p1", "i1"))
+        assertTrue(files.project.renameTo(File(dir, "session.old.3mf")))
+        files.tmpProject.writeText("p2")
+        files.tmpInfo.writeText("i2")
+        assertTrue(files.recoverInterrupted())
+        assertEquals("p1", files.project.readText())
+        assertEquals("i1", files.info.readText())
+        assertFalse(files.tmpInfo.exists())
+    }
+
     @Test fun recoverInterruptedWithNothingDoesNothing() {
         assertFalse(files.recoverInterrupted())
         assertEquals(0, dir.list()!!.size)
@@ -121,6 +159,24 @@ class SessionFilesTest {
         assertEquals(0, dir.list()!!.size)
     }
 
+    /** Two windows of one process: each has its own SessionFiles on the same folder and saves in steps, like the app. */
+    @Test fun savesOfTwoWindowsNeverMix() {
+        runBlocking(Dispatchers.Default) {
+            for (window in listOf("a", "b")) launch {
+                val own = SessionFiles(dir)
+                repeat(20) { i ->
+                    SessionFiles.lock.withLock {
+                        own.tmpProject.writeText("$window$i")
+                        delay(1)
+                        assertTrue(own.commit("$window$i"))
+                        assertEquals("$window$i", own.project.readText())
+                        assertEquals("$window$i", own.info.readText())
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun onlyTheFirstFailureInARowIsTold() {
         val streak = FailureStreak()
         assertTrue(streak.failed())
@@ -131,12 +187,17 @@ class SessionFilesTest {
 
     @Test fun aCalibrationKeepsTheSavedSession() {
         for (empty in listOf(true, false)) for (restored in listOf(true, false))
-            assertEquals(SessionSaveStep.KEEP, sessionSaveStep(empty, calibrating = true, restored = restored))
+            assertEquals(SessionSaveStep.KEEP, sessionSaveStep(empty, calibrating = true, restored = restored, opening = false))
+    }
+
+    @Test fun aProjectBeingOpenedKeepsTheSavedSession() {
+        for (empty in listOf(true, false)) for (restored in listOf(true, false))
+            assertEquals(SessionSaveStep.KEEP, sessionSaveStep(empty, calibrating = false, restored = restored, opening = true))
     }
 
     @Test fun anEmptyPlateClearsTheSessionOnlyAfterTheRestore() {
-        assertEquals(SessionSaveStep.CLEAR, sessionSaveStep(empty = true, calibrating = false, restored = true))
-        assertEquals(SessionSaveStep.KEEP, sessionSaveStep(empty = true, calibrating = false, restored = false))
-        assertEquals(SessionSaveStep.WRITE, sessionSaveStep(empty = false, calibrating = false, restored = true))
+        assertEquals(SessionSaveStep.CLEAR, sessionSaveStep(empty = true, calibrating = false, restored = true, opening = false))
+        assertEquals(SessionSaveStep.KEEP, sessionSaveStep(empty = true, calibrating = false, restored = false, opening = false))
+        assertEquals(SessionSaveStep.WRITE, sessionSaveStep(empty = false, calibrating = false, restored = true, opening = false))
     }
 }

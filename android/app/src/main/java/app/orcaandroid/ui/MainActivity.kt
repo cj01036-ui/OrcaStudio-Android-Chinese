@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.DragEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -37,12 +40,14 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
 import app.orcaandroid.R
 import app.orcaandroid.core.AppLanguage
 import app.orcaandroid.net.OrcaCloud
 import app.orcaandroid.render.PlateView
 import app.orcaandroid.ui.components.framePlate
 import java.io.File
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -52,6 +57,8 @@ class MainActivity : ComponentActivity() {
 
     private val vm: AppViewModel by viewModels()
     private val messageBar = MessageBar()
+    /** Files are being dragged over the window (see [fileDropView]). */
+    private var fileDragOver by mutableStateOf(false)
 
     /** The launcher shortcut "Import": the system picker opened on Downloads. */
     private val importFromDownloads = registerForActivityResult(object : ActivityResultContracts.OpenMultipleDocuments() {
@@ -66,12 +73,17 @@ class MainActivity : ComponentActivity() {
         // OrcaSlicer catalog for the new configuration too.
         vm.refreshTranslator(resources.configuration.locales)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleIntent(intent)
+        // Reopened from Recents, Android hands over the old intent again: its file was imported (or its plate sliced) back then.
+        val fromRecents = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) handleIntent(intent)
+        // Shared files the last activity had not opened yet when Android ended it (the intent is not handled again).
+        savedInstanceState?.let { s -> vm.pendingFiles.lost(s.getString(PENDING_OWNER), s.getStringArrayList(PENDING_FILES)) }
+            ?.forEach { vm.openShared(it) }
         publishShortcuts()
         requestNotificationPermission()
         PlateView.onKey = ::viewKey
         // FocusGuardLayout: rotating crashed in Compose's focus code (see the class).
-        setContentView(FocusGuardLayout(this).apply { addView(androidx.compose.ui.platform.ComposeView(context).apply { setContent {
+        val content = FocusGuardLayout(this).apply { addView(androidx.compose.ui.platform.ComposeView(context).apply { setContent {
             val state by vm.state.collectAsStateWithLifecycle()
             app.orcaandroid.ui.theme.OrcaTheme(state.chrome.themeMode, state.chrome.dynamicColor, state.chrome.themeSpec) {
                 Immersive(state.chrome.fullscreenPortrait)
@@ -82,10 +94,12 @@ class MainActivity : ComponentActivity() {
                     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
                         android.content.res.Configuration.ORIENTATION_LANDSCAPE
                     Box(if (landscape || state.chrome.fullscreenPortrait) Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime))
-                        else Modifier.safeDrawingPadding()) { AppScaffold(state, vm, messageBar); app.orcaandroid.ui.settings.UpdateLaunchCard { vm.setScreen(Screen.MORE) } }
+                        else Modifier.safeDrawingPadding()) { AppScaffold(state, vm, messageBar, fileDragOver); app.orcaandroid.ui.settings.UpdateLaunchCard { vm.setScreen(Screen.MORE) } }
                 }
             }
-        } }) })
+        } }) }
+        content.addView(fileDropView(this, over = { fileDragOver = it }, drop = ::openDropped))
+        setContentView(content)
     }
 
     // High refresh while the user interacts: some systems (ColorOS) hold unlisted apps at 60 Hz. The 3D view renders
@@ -129,11 +143,24 @@ class MainActivity : ComponentActivity() {
         return super.dispatchGenericMotionEvent(ev)
     }
 
+    override fun onResume() {
+        super.onResume()
+        app.orcaandroid.update.UpdateManager.get(this).onAppResumed()
+    }
+
     /** Android may end the process any time after this; keep the state for the next start. */
     override fun onStop() {
         super.onStop()
         vm.scad.flushDraft()
         if (!isChangingConfigurations) vm.saveSession()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val pending = vm.pendingFiles.save()
+        if (pending.isEmpty()) return
+        outState.putString(PENDING_OWNER, vm.pendingFiles.owner)
+        outState.putStringArrayList(PENDING_FILES, ArrayList(pending))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,6 +182,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Opens files another app handed over (open with, share, drag and drop); null when none of [uris] may be opened. */
+    private fun openIncoming(uris: List<Uri>): Job? {
+        // Only content:// URIs are opened: a file:// or other scheme from another app could point at private files.
+        val allowed = uris.filter { it.scheme == "content" }
+        if (allowed.size < uris.size) android.widget.Toast.makeText(this, R.string.import_cannot_open, android.widget.Toast.LENGTH_LONG).show()
+        return if (allowed.isEmpty()) null else vm.openShared(PendingFiles.Batch(allowed.map { it.toString() }))
+    }
+
+    /** Files dragged in from another window. */
+    private fun openDropped(event: DragEvent): Boolean {
+        val clip = event.clipData ?: return false
+        val uris = (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+        if (uris.isEmpty()) return false
+        // Read access to the other app's files. Held until the import is done: it copies them only after startup and
+        // after any question that is up.
+        val permissions = requestDragAndDropPermissions(event)
+        val job = openIncoming(uris)
+        if (job == null) permissions?.release() else job.invokeOnCompletion { permissions?.release() }
+        return job != null
+    }
+
     /** Models / projects / G-code handed to the app via "open with" or "share". */
     private fun handleIntent(intent: Intent?) {
         intent ?: return
@@ -165,20 +213,19 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             else -> emptyList()
         }
-        // Only content:// URIs are opened: a file:// or other scheme from another app could point at private files.
-        val allowed = uris.filter { it.scheme == "content" }
-        if (allowed.size < uris.size) android.widget.Toast.makeText(this, R.string.import_cannot_open, android.widget.Toast.LENGTH_LONG).show()
-        if (allowed.isNotEmpty()) lifecycleScope.launch {
-            vm.awaitReady()
-            vm.files.openModels(allowed)
-        }
+        openIncoming(uris)
         when (intent.action) {
-            ACTION_IMPORT_DOWNLOADS -> importFromDownloads.launch(arrayOf("*/*"))
-            ACTION_SLICE -> lifecycleScope.launch {
+            // Some devices have no document picker.
+            ACTION_IMPORT_DOWNLOADS -> try {
+                importFromDownloads.launch(arrayOf("*/*"))
+            } catch (_: android.content.ActivityNotFoundException) {
+                android.widget.Toast.makeText(this, R.string.import_cannot_open, android.widget.Toast.LENGTH_LONG).show()
+            }
+            ACTION_SLICE -> vm.viewModelScope.launch {
                 vm.awaitReady()
                 vm.slicing.slice()
             }
-            ACTION_OPEN_LAST -> lifecycleScope.launch {
+            ACTION_OPEN_LAST -> vm.viewModelScope.launch {
                 vm.awaitReady()
                 vm.state.value.chrome.recents.firstOrNull { it.isProject }?.let(vm.files::openRecent)
             }
@@ -217,6 +264,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SLICE = "app.orcaandroid.action.SLICE"
         const val ACTION_IMPORT_DOWNLOADS = "app.orcaandroid.action.IMPORT_DOWNLOADS"
         const val ACTION_OPEN_LAST = "app.orcaandroid.action.OPEN_LAST_PROJECT"
+        const val PENDING_FILES = "pendingFiles"
+        const val PENDING_OWNER = "pendingOwner"
         const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
     }
 
@@ -325,6 +374,8 @@ class MainActivity : ComponentActivity() {
         val any = s.workspace.selectedItems.isNotEmpty()
         val single = s.workspace.selection != null
         val step = if (event.isShiftPressed) 1f else 10f
+        // An arrow a focused panel or bar had no use for (its last row, its edge) must not move the objects unseen.
+        val nudges = any && (viewFocused || window.decorView.findFocus() == null)
         fun paint(kind: String, state: Int) = if (single) vm.scene.openPaint(kind, state) else null
         when (keyCode) {
             KeyEvent.KEYCODE_FORWARD_DEL, KeyEvent.KEYCODE_DEL -> if (any) vm.scene.deleteSelected() else return false
@@ -345,10 +396,10 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_S -> if (single) vm.scene.toggleResize() else return false
             KeyEvent.KEYCODE_R -> if (single) vm.scene.toggleRotate() else return false
             KeyEvent.KEYCODE_T -> vm.scene.openAddDialog("text")
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (any) vm.scene.nudge(-step, 0f) else return false
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (any) vm.scene.nudge(step, 0f) else return false
-            KeyEvent.KEYCODE_DPAD_UP -> if (any) vm.scene.nudge(0f, step) else return false
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (any) vm.scene.nudge(0f, -step) else return false
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (nudges) vm.scene.nudge(-step, 0f) else return false
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (nudges) vm.scene.nudge(step, 0f) else return false
+            KeyEvent.KEYCODE_DPAD_UP -> if (nudges) vm.scene.nudge(0f, step) else return false
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (nudges) vm.scene.nudge(0f, -step) else return false
             KeyEvent.KEYCODE_PAGE_UP -> if (single) vm.scene.rotateSelected(45f) else return false
             KeyEvent.KEYCODE_PAGE_DOWN -> if (single) vm.scene.rotateSelected(-45f) else return false
             KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_NUMPAD_ADD -> if (any) vm.scene.duplicate(1) else return false

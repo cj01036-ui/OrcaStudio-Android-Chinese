@@ -43,7 +43,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import app.orcaandroid.OrcaApp
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -64,10 +67,12 @@ import app.orcaandroid.ui.AppViewModel
 import app.orcaandroid.ui.Feature
 import app.orcaandroid.ui.shows
 import app.orcaandroid.ui.UiState
+import app.orcaandroid.ui.components.KeyboardOnOk
 import app.orcaandroid.ui.components.NumberField
 import app.orcaandroid.ui.components.PickerField
 import app.orcaandroid.ui.components.PickerItem
 import app.orcaandroid.ui.components.Vec3Fields
+import app.orcaandroid.ui.components.rowKeys
 import java.util.Locale
 
 /** The "+" menu: import, samples, primitives, text, SVG, calibration. */
@@ -102,7 +107,14 @@ internal fun AddMenu(state: UiState, vm: AppViewModel, open: Boolean, onDismiss:
 internal fun FlushDialog(state: UiState, vm: AppViewModel, onDismiss: () -> Unit) {
     val n = state.device.filaments.size
     val stored = state.device.value(PresetType.PRINT, "flush_volumes_matrix")?.split(',')?.mapNotNull { it.trim().toFloatOrNull() }.orEmpty()
-    var matrix by remember(stored) { mutableStateOf(if (stored.size == n * n) stored else List(n * n) { 0f }) }
+    val heads = state.device.value(PresetType.PRINTER, "nozzle_diameter")?.split(',')?.size ?: 1
+    val fits = flushFits(stored, n, heads)
+    var matrix by remember(stored) { mutableStateOf(if (fits) stored.take(n * n) else List(n * n) { 0f }) }
+    // After a filament change the stored matrix has another size: like the desktop, keep its values and calculate the rest.
+    val engine = (LocalContext.current.applicationContext as OrcaApp).container.engine
+    LaunchedEffect(stored, n) {
+        if (!fits) runCatching { engine.flushMatrix() }.onSuccess { if (it.size == n * n) matrix = flushFill(stored, it, n, heads) }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.flushing_volumes)) },
@@ -129,13 +141,27 @@ internal fun FlushDialog(state: UiState, vm: AppViewModel, onDismiss: () -> Unit
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            // Without a stored matrix the cells start at 0: writing those would turn purging off.
+            TextButton(enabled = fits || matrix.indices.all { it % (n + 1) == 0 || matrix[it] > 0f }, onClick = {
                 onDismiss()
-                vm.presets.setOption(PresetType.PRINT, "flush_volumes_matrix", matrix.joinToString(",") { it.toInt().toString() })
+                // The other nozzles' blocks stay as they are.
+                val all = if (fits) matrix + stored.drop(n * n) else matrix
+                vm.presets.setOption(PresetType.PRINT, "flush_volumes_matrix", all.joinToString(",") { it.toInt().toString() })
             }) { Text(stringResource(R.string.apply)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** [stored] is a flushing matrix of [n] filaments: one n x n block, or one per nozzle of [heads]. */
+internal fun flushFits(stored: List<Float>, n: Int, heads: Int): Boolean =
+    n > 0 && (stored.size == n * n || stored.size == heads * n * n)
+
+/** [auto] (n x n) with the values [stored] already has for the first filaments (its first nozzle block) kept. */
+internal fun flushFill(stored: List<Float>, auto: List<Float>, n: Int, heads: Int): List<Float> {
+    fun side(size: Int) = kotlin.math.sqrt(size.toDouble()).toInt().takeIf { it * it == size }
+    val m = (if (heads > 0 && stored.size % heads == 0) side(stored.size / heads) else null) ?: side(stored.size) ?: 0
+    return List(n * n) { i -> if (i / n < m && i % n < m) stored[i / n * m + i % n] else auto[i] }
 }
 
 @Composable
@@ -224,7 +250,10 @@ private fun TextDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     var depth by remember { mutableFloatStateOf(3f) }
     DialogFrame(stringResource(R.string.add_text), stringResource(R.string.add), enabled = text.isNotBlank() && sizeOk(height, depth),
         onConfirm = { vm.scad.addTextDesign(text, height, depth) }, onDismiss = onDismiss) {
-        OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.text)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        KeyboardOnOk { tv, _ ->
+            OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.text)) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().then(tv).rowKeys())
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumberField(height, { height = it }, Modifier.weight(1f), stringResource(R.string.text_height), "mm", live = true)
             NumberField(depth, { depth = it }, Modifier.weight(1f), stringResource(R.string.depth), "mm", live = true)
@@ -452,8 +481,13 @@ internal fun LayerGcodeDialog(state: UiState, vm: AppViewModel, plate: Int, init
                             PickerField(stringResource(R.string.filament), extruder.toString(),
                                 state.device.filaments.mapIndexed { i, f -> PickerItem((i + 1).toString(), "${i + 1}: ${f.preset}", color = f.color.orEmpty()) }, { extruder = it.toInt() })
                         }
-                        "custom" -> OutlinedTextField(extra, { extra = it }, label = { Text("G-code") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-                        else -> OutlinedTextField(extra, { extra = it }, label = { Text(stringResource(R.string.message)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        "custom" -> KeyboardOnOk { tv, _ ->
+                            OutlinedTextField(extra, { extra = it }, label = { Text("G-code") }, minLines = 3, modifier = Modifier.fillMaxWidth().then(tv))
+                        }
+                        else -> KeyboardOnOk { tv, _ ->
+                            OutlinedTextField(extra, { extra = it }, label = { Text(stringResource(R.string.message)) }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth().then(tv).rowKeys())
+                        }
                     }
                     TextButton(onClick = {
                         items.add(LayerGcode(z, type, extra, state.device.filaments.getOrNull(extruder - 1)?.color.orEmpty(), extruder))

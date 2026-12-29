@@ -196,6 +196,11 @@ data class Scene(
     val plateDepth: Float = 200f,
     val plates: List<Plate> = emptyList(),
     val objects: List<SceneObject> = emptyList(),
+    /**
+     * Per nozzle, the bed parts it can't reach: rings of x0,y0,x1,y1,... in bed coordinates, even-odd. Empty when every
+     * nozzle reaches the whole bed. Lists, not arrays, so that an unchanged scene compares equal.
+     */
+    val nozzleUnreached: List<List<List<Float>>> = emptyList(),
 ) {
     val isEmpty get() = objects.isEmpty()
     fun objectsOn(plate: Int) = objects.filter { o -> o.instances.any { it.plate == plate } }
@@ -224,6 +229,12 @@ data class PickHit(
 class SnapFeature(val kind: String, val lines: FloatArray, val diameter: Float?)
 
 data class LayerProfile(val profile: FloatArray, val min: Float, val max: Float, val height: Float)
+
+/** A hand-placed brim ear: a disc of [radius] mm on the bed (world mm). [valid]: on the bed and touching the object's outline or an ear that does. */
+data class BrimEar(val x: Float, val y: Float, val z: Float, val radius: Float, val valid: Boolean)
+
+/** One copy's ears. [painted]: its brim type is "painted", the only one that prints them; [radius]: the usual size of a new ear. */
+data class BrimEars(val ears: List<BrimEar>, val painted: Boolean, val radius: Float)
 
 data class ProjectInfo(
     val printer: String,

@@ -27,6 +27,7 @@ import app.orcaandroid.ui.components.ToolCardDefaults
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import app.orcaandroid.ui.components.verticalFocusScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Gesture
@@ -53,6 +54,7 @@ import androidx.compose.material.icons.filled.Architecture
 import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.material.icons.filled.AutoAwesomeMosaic
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CallMerge
@@ -142,6 +144,7 @@ import app.orcaandroid.scad.ScadDesign
 import app.orcaandroid.core.VolumeType
 import app.orcaandroid.render.PlateView
 import app.orcaandroid.ui.AppViewModel
+import app.orcaandroid.ui.CreateNamedDocument
 import app.orcaandroid.ui.SliceStatus
 import app.orcaandroid.ui.Phase
 import app.orcaandroid.ui.SliceDelta
@@ -218,7 +221,7 @@ fun PrepareOverlay(state: UiState, vm: AppViewModel, view: PlateView?, wide: Boo
             val top = maxOf(bars + 12.dp, 60.dp + (if (state.workspace.calibration != null) 50.dp else 0.dp) + (if (state.showSelectionBanner) 50.dp else 0.dp))
             val scroll = rememberScrollState()
             Box(Modifier.align(Alignment.TopStart).padding(top = top, bottom = if (filmstrip) 64.dp else 0.dp)) {
-                Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.verticalFocusScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ViewButtons(state, vm, view, rail = true, undoRedo = state.room == null)
                     HorizontalDivider(Modifier.width(48.dp).padding(horizontal = 8.dp))
                     // The focus room has its own toolbar (RoomToolbar) in place of these.
@@ -705,8 +708,8 @@ internal fun PlateMenu(state: UiState, vm: AppViewModel, plate: Int, onDismiss: 
 @Composable
 internal fun ProjectMenu(state: UiState, vm: AppViewModel, open: Boolean, onDismiss: () -> Unit) {
     val openProject = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm.files::openProject) }
-    val saveProject = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("model/3mf")) { it?.let(vm.files::saveProject) }
-    val exportStl = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("model/stl")) { it?.let { u -> vm.files.exportStl(u, state.workspace.activePlate) } }
+    val saveProject = rememberLauncherForActivityResult(CreateNamedDocument()) { it?.let(vm.files::saveProject) }
+    val exportStl = rememberLauncherForActivityResult(CreateNamedDocument()) { it?.let { u -> vm.files.exportStl(u, state.workspace.activePlate) } }
     // Like the desktop: an unsaved project is named after its first object.
     val base = state.workspace.projectName ?: state.workspace.scene.objects.firstOrNull()?.name?.substringBeforeLast('.') ?: "project"
     DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
@@ -801,6 +804,10 @@ private fun ToolButtons(
             if (state.shows(Feature.LAYER_HEIGHT))
                 ToolButton(Icons.Default.Layers, stringResource(R.string.variable_layer_height), active = state.workspace.tool == Tool.LayerHeight) {
                     vm.scene.setTool(if (state.workspace.tool == Tool.LayerHeight) Tool.None else Tool.LayerHeight)
+                }
+            if (state.shows(Feature.BRIM_EARS))
+                ToolButton(Icons.Default.Adjust, stringResource(R.string.brim_ears), active = state.workspace.tool is Tool.BrimEars) {
+                    vm.scene.setTool(if (state.workspace.tool is Tool.BrimEars) Tool.None else Tool.BrimEars())
                 }
             ToolButton(Icons.Default.ContentCopy, stringResource(R.string.duplicate)) { vm.scene.duplicate(1) }
             ToolButton(Icons.Default.Delete, stringResource(R.string.delete)) { vm.scene.deleteSelected() }
@@ -947,15 +954,22 @@ private fun BoxScope.FloatingSlice(state: UiState, vm: AppViewModel, area: IntSi
     }
 }
 
+/** Progress and Cancel of a slice the user waits for. */
+@Composable
+internal fun SliceRunning(running: SliceStatus.Running, vm: AppViewModel) {
+    Text(if (running.busy) running.text else "${running.text} · ${running.percent} %", style = MaterialTheme.typography.bodySmall, maxLines = 2)
+    if (running.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    else LinearProgressIndicator(progress = { running.percent / 100f }, modifier = Modifier.fillMaxWidth())
+    OutlinedButton(onClick = vm.slicing::cancelSlice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+}
+
 @Composable
 private fun SliceButton(state: UiState, vm: AppViewModel, modifier: Modifier) {
     val running = state.slicing.slice as? SliceStatus.Running
     if (running != null && !running.background) {
         Surface(modifier.width(260.dp), shape = RoundedCornerShape(16.dp), tonalElevation = 6.dp) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${running.text} · ${running.percent} %", style = MaterialTheme.typography.bodySmall, maxLines = 2)
-                LinearProgressIndicator(progress = { running.percent / 100f }, modifier = Modifier.fillMaxWidth())
-                OutlinedButton(onClick = vm.slicing::cancelSlice, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+                SliceRunning(running, vm)
             }
         }
     } else {
@@ -977,7 +991,13 @@ private fun SliceButton(state: UiState, vm: AppViewModel, modifier: Modifier) {
             // The FAB's text isn't in the accessibility tree (no label for TalkBack or ui dumps): name it here.
             ExtendedFloatingActionButton(
                 onClick = { if (result != null) vm.slicing.showPreview() else vm.slicing.slice() },
-                modifier = Modifier.semantics { contentDescription = if (auto != null) "$label, $autoText ${auto.percent} %" else label },
+                modifier = Modifier.semantics {
+                    contentDescription = when {
+                        auto == null -> label
+                        auto.busy -> "$label, ${auto.text}"
+                        else -> "$label, $autoText ${auto.percent} %"
+                    }
+                },
                 text = {
                     if (result == null && waitsForTap) Column {
                         Text(label)
@@ -991,7 +1011,8 @@ private fun SliceButton(state: UiState, vm: AppViewModel, modifier: Modifier) {
                     }
                 },
                 icon = {
-                    if (auto != null) CircularProgressIndicator(progress = { auto.percent / 100f }, Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                    if (auto?.busy == true) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp)
+                    else if (auto != null) CircularProgressIndicator(progress = { auto.percent / 100f }, Modifier.size(20.dp), strokeWidth = 2.5.dp)
                     else Icon(if (result != null) Icons.Default.Visibility else Icons.Default.Layers, null)
                 },
             )

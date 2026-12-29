@@ -39,6 +39,7 @@
     <string name="redone">Повторено</string>
     <string name="printer_no_answer">Принтер не ответил.</string>
     <string name="printer_no_answer_hint">Проверьте, что он включён и подключён к этой сети Wi-Fi.</string>
+    <string name="printer_command_unconfirmed">Принтер не подтвердил команду. Прежде чем повторить попытку, проверьте на принтере, сработала ли она.</string>
     <string name="printer_send_failed">Не удалось отправить на принтер.</string>
     <string name="error_details">Подробности</string>
     <string name="error_bambu_sign_in_token">Не удалось войти в Bambu (токен: obn %1$d, HTTP %2$d)%3$s</string>
@@ -538,6 +539,9 @@
     <string name="no_web_ui">У этого типа принтера нет веб-интерфейса.</string>
     <string name="not_sliced">Этот стол ещё не нарезан.</string>
     <string name="notify_progress">Показывать в уведомлениях</string>
+    <string name="monitor_no_connection">Нет подключения</string>
+    <string name="monitor_action_failed">Не удалось выполнить действие «%1$s»: %2$s</string>
+    <string name="monitor_action_unsupported">Этот принтер не поддерживает действие «%1$s»</string>
     <string name="object_info">%1$d× · стол %2$s · треугольников: %3$d</string>
     <string name="object_settings">Настройки объекта (%d)</string>
     <string name="object_settings_title">Настройки объекта</string>
@@ -589,6 +593,7 @@
     <string name="slice_large_model">Большая модель: нажмите «Нарезать», чтобы начать</string>
     <string name="preparing">Подготовка…</string>
     <string name="preparing_calibration">Подготовка калибровки…</string>
+    <string name="writing_preview">Запись предпросмотра…</string>
     <string name="preset_exported">Профиль экспортирован</string>
     <string name="print">Печать</string>
     <string name="ams_mapping_title">Материал → слот AMS</string>
@@ -672,6 +677,7 @@
     <string name="selecting_printer">Выбор принтера…</string>
     <string name="send">Отправить</string>
     <string name="sent_to_printer">Отправлено на принтер</string>
+    <string name="send_cancelled">Отправка отменена</string>
     <string name="serial_number">Серийный номер</string>
     <string name="set_position">Задать положение</string>
     <string name="set_up_connection">Настроить подключение</string>
@@ -758,7 +764,8 @@
     <string name="slicing_stuck_text">Нарезка находится внутри одного длительного шага очень плотной модели и остановится в его конце — это может занять минуты. Можно подождать или перезапустить приложение: проект откроется из последнего сохранения (несколько правок, сделанных непосредственно перед началом нарезки, могут быть потеряны).</string>
     <string name="slicing_stuck_restart">Перезапустить приложение</string>
     <string name="slicing_interrupted">Нарезка прервана. Нажмите «Нарезать», чтобы начать снова.</string>
-    <string name="slicing_interrupted_memory">Нарезка прервана: на устройстве закончилась память. Нажмите «Нарезать», чтобы начать снова.</string>
+    <string name="slicing_interrupted_memory">Нарезка прервана: на устройстве закончилась память. Возможно, поможет увеличить высоту слоя, уменьшить число объектов на столе или закрыть другие приложения.</string>
+    <string name="closed_for_memory">Приложение было закрыто: на устройстве закончилась память. Возможно, поможет увеличить высоту слоя, уменьшить число объектов на столе или закрыть другие приложения.</string>
     <string name="slicing">Нарезка</string>
     <string name="smooth">Сгладить</string>
     <string name="source_code">Исходный код</string>
@@ -802,6 +809,7 @@
     <string name="printer_mismatch_title">Другая модель принтера</string>
     <string name="printer_mismatch_text">Этот файл нарезан для %1$s, а подключённый принтер — %2$s. G-code для другой модели может не сработать или повредить принтер.</string>
     <string name="print_anyway">Всё равно печатать</string>
+    <string name="print_printer_changed">Принтер сменился, поэтому печать не начата.</string>
     <string name="send_anyway">Всё равно отправить</string>
     <string name="device_status">Состояние принтера</string>
     <string name="status_unknown">Ожидание статуса…</string>
@@ -825,6 +833,7 @@
     <string name="undo">Отменить</string>
     <string name="updating_vendor">Обновление %1$s (%2$d/%3$d)…</string>
     <string name="use_preset_host">Использовать %s из профиля принтера</string>
+    <string name="print_queued">Добавлено в очередь принтера; печать ещё не началась</string>
     <string name="variable_layer_height">Переменная высота слоёв</string>
     <string name="view">Вид</string>
     <string name="view_fit">Показать стол целиком</string>
@@ -849,6 +858,8 @@
     <string name="vol_negative">Отрицательный объём</string>
     <string name="vol_part">Часть</string>
     <string name="web_ui_url">Адрес веб-интерфейса (необязательно)</string>
+    <string name="bambuddy_url">Адрес Bambuddy (необязательно)</string>
+    <string name="bambuddy_hint">Если у вас запущен сервер Bambuddy, его страница открывается на вкладке «Принтер».</string>
     <string name="width">Ширина</string>
     <string name="y_axis">Ось Y</string>
     <string name="web_ui_error">Не удалось загрузить %s</string>
@@ -875,6 +886,14 @@
     <string name="bambu_account_region_note">Выберите регион регистрации аккаунта Bambu. Он определяет сайт для входа и облачные сервисы независимо от языка приложения. После изменения будет выполнен выход из аккаунта Bambu, а приложение перезапустится.</string>
     <string name="bambu_account_region_busy">Идёт нарезка, отправка задания или печать. Измените регион аккаунта Bambu после завершения текущей операции.</string>
     <string name="bambu_account_region_sign_out_failed">Не удалось выйти из аккаунта Bambu. Регион аккаунта не изменён.</string>
+    <string name="bambu_account_no_browser">Для входа не найден веб-браузер. Установите браузер или войдите, указав адрес электронной почты и пароль.</string>
+    <string name="bambu_account_browser_timeout">Вход через браузер занял слишком много времени и был остановлен. Нажмите кнопку ещё раз, чтобы повторить попытку.</string>
+    <string name="bambu_account_no_loopback">Не удалось запустить вход через браузер на этом устройстве. Повторите попытку или войдите, указав адрес электронной почты и пароль. Если у вашего аккаунта нет пароля, сначала задайте его на сайте Bambu.</string>
+    <string name="bambu_browser_done">Данные для входа получены</string>
+    <string name="bambu_browser_done_text">Вернитесь в OrcaStudio-Android, чтобы завершить вход.</string>
+    <string name="bambu_browser_failed">Вход не завершён</string>
+    <string name="bambu_browser_failed_text">Вернитесь в OrcaStudio-Android и повторите попытку.</string>
+    <string name="bambu_browser_return">Вернуться в OrcaStudio-Android</string>
     <string name="printer_message">Сообщение принтера</string>
     <string name="printer_messages">Сообщения принтера</string>
     <string name="printer_error_code">Ошибка принтера %1$s</string>
@@ -920,7 +939,8 @@
     <string name="sync_cloud_presets_text">Ваши профили настроек, материалов и принтеров, сохранённые в облаке Bambu</string>
     <string name="syncing_cloud_presets">Загрузка профилей из аккаунта Bambu…</string>
     <string name="crash_title">Приложение неожиданно закрылось</string>
-    <string name="crash_text">Это отчёт о последнем сбое. Скопируйте его и отправьте вместе с сообщением; предварительно проверьте, нет ли в нём серийного номера или IP-адреса принтера, и замените их.</string>
+    <string name="crash_text">Это отчёт о последнем сбое. Кнопка «Сообщить на GitHub» копирует его и открывает в браузере форму отчёта об ошибке, где уже заполнены поля: сборка приложения, устройство и версия Android; вставьте отчёт в поле для текста о сбое. Ничего не отправляется, пока вы не отправите форму. Сначала проверьте отчёт на наличие конфиденциальных данных.</string>
+    <string name="crash_report_github">Сообщить на GitHub</string>
     <string name="copy">Копировать</string>
     <string name="bambu_cloud_hint">Необязательно, по умолчанию отключено. Через аккаунт Bambu состояние, сообщения принтера и синхронизация материалов работают даже тогда, когда принтер не находится в этой сети. При облачной печати файл отправляется в Bambu. Отключение облака полностью вступит в силу после перезапуска приложения.</string>
     <string name="bambu_cloud">Использовать облако Bambu, если принтер не в этой сети</string>
@@ -931,9 +951,10 @@
     <string name="backup_export_warning">Резервная копия содержит коды доступа к принтерам, данные для входа в Bambu и Orca Cloud, а также сертификат слайсера. Она зашифрована этой парольной фразой: без неё файл не открыть, а если вы её забудете, восстановить данные не получится. Храните файл в секрете.</string>
     <string name="backup_import">Восстановить из резервной копии</string>
     <string name="backup_import_text">Заменяет текущие настройки, подключения и пользовательские профили; приложение перезапустится.</string>
-    <string name="backup_import_warning">Введите парольную фразу резервной копии. Текущие настройки, подключения, пользовательские профили и данные для входа будут заменены, после чего приложение перезапустится.</string>
+    <string name="backup_import_warning">Введите парольную фразу резервной копии. Текущие настройки, подключения, пользовательские профили и данные для входа будут заменены, после чего приложение перезапустится. Открытый проект сохранит значения своих настроек; после этого они могут отображаться как несохранённые изменения.</string>
     <string name="backup_working">Создание резервной копии…</string>
     <string name="backup_saved">Резервная копия сохранена</string>
+    <string name="backup_passphrase_lost">Резервная копия не сохранена: приложение было закрыто, пока было открыто окно выбора файла. Запустите создание резервной копии ещё раз.</string>
     <string name="passphrase">Кодовая фраза</string>
     <string name="passphrase_repeat">Повторите кодовую фразу</string>
     <string name="passphrase_min">Не менее %1$d символов</string>
@@ -1154,6 +1175,7 @@
     <string name="shape_add">Добавить форму</string>
     <string name="shape_start">Добавьте форму из списка, чтобы начать создавать её на столе.</string>
     <string name="shape_empty">Добавьте форму из списка выше, чтобы начать.</string>
+    <string name="shape_remote_hint">Стрелки перемещают фигуру. Нажатие OK переводит фокус на кнопки, «Назад» возвращает к фигуре.</string>
     <string name="shape_preview_help">Коснитесь фигуры, чтобы выбрать её · перетащите, чтобы переместить · проведите по пустому месту, чтобы повернуть</string>
     <string name="shape_multi">Выбрано фигур: %1$d — перемещайте их стрелками, группируйте или выравнивайте.</string>
     <string name="shape_box">Куб</string>
@@ -1283,6 +1305,7 @@
     <string name="shape_blend_hint">Скругляет рёбра в местах соединения фигур группы и кромки отверстий (в режиме «Создание»). Работает с кубами, скруглёнными кубами, круглыми цилиндрами и конусами, а также шарами.</string>
     <string name="shape_blend_unsupported">Сглаживание стыков пока не поддерживает «%1$s»: только кубы, скруглённые кубы, круглые цилиндры и конусы, а также шары, без полостей; отверстия — только непосредственно в группе со сглаживанием.</string>
     <string name="shape_scale">Масштаб % (вся группа)</string>
+    <string name="shape_scale_limits">Масштаб не изменён: допустимый диапазон — от 1 до 10000 %.</string>
     <string name="shape_blending">Сглаживание стыков…</string>
     <string name="shape_shell_wall">Стенка (мм, 0 = сплошная)</string>
     <string name="shape_open_top">Открытый верх</string>
@@ -1361,6 +1384,7 @@
     <string name="lab_scale_hint">Размеры применяются, когда вы отпускаете ползунок.</string>
     <string name="lab_show_plates">Показывать переключатель столов поверх 3D-вида</string>
     <string name="lab_plate_hd">Детализированные столы: тёмный стол с надписями типа покрытия, как в оригинале (просвечивает снизу)</string>
+    <string name="lab_plate_realistic">Реалистичные столы: каждый тип стола с его реальными цветом и текстурой (нужны детализированные столы)</string>
     <string name="scad_draft_preview">Черновик при перетаскивании</string>
     <string name="scad_on_plate">Показать модель на столе</string>
     <string name="scad_off_plate">Вернуться к модели</string>
@@ -1462,6 +1486,7 @@
     <string name="camera_save_failed">Не удалось сохранить снимок</string>
     <string name="camera_unreachable">Не удаётся подключиться к камере принтера. Устройство находится в той же сети, а принтер включён?</string>
     <string name="camera_rejected">Принтер отклонил подключение. Проверьте код доступа.</string>
+    <string name="camera_liveview_off">Просмотр в реальном времени на принтере выключен. Включите «LAN Only Liveview» в настройках сети принтера, затем нажмите «Запуск».</string>
     <string name="camera_broken">Соединение с камерой прервалось. Нажмите «Запуск», чтобы повторить попытку.</string>
     <string name="control_title">Управление</string>
     <string name="control_tab_main">Управление</string>
@@ -1599,6 +1624,8 @@
     <string name="host_type_mks">MKS WiFi</string>
     <string name="host_type_bambu_lan">Bambu Lab (LAN)</string>
     <string name="host_type_bambu_signed">Bambu Lab (с подписью, без режима LAN)</string>
+    <string name="host_type_crealityprint">Creality K1 / K2 (бета-версия, не проверено на реальном принтере)</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune (бета-версия, не проверено на реальном принтере)</string>
     <string name="host_type_web_ui_only">Только веб-интерфейс</string>
     <string name="clear_plate">Очистить стол</string>
     <string name="plate_cleared">С активного стола убрано копий: %1$d</string>
@@ -1619,6 +1646,7 @@
     <string name="update_allow_installs">Разрешить установку</string>
     <string name="update_installing">Установка…</string>
     <string name="update_failed">Ошибка обновления: %1$s</string>
+    <string name="update_no_checksum">Выпуск r%1$d не содержит контрольной суммы SHA-256 для APK (SHA256SUMS.txt), поэтому этот APK невозможно проверить, и он не был установлен. Более новый выпуск будет предложен как обычно.</string>
     <string name="update_dismiss">Пропустить</string>
     <plurals name="delete_plates">
         <item quantity="one">Удалить %d стол</item>
@@ -1717,10 +1745,10 @@
         <item quantity="other">Найдено %1$d проблемы.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d открытое ребро (в сетке есть разрывы; может помочь восстановление сетки)</item>
-        <item quantity="few">%1$d открытых ребра (в сетке есть разрывы; может помочь восстановление сетки)</item>
-        <item quantity="many">%1$d открытых рёбер (в сетке есть разрывы; может помочь восстановление сетки)</item>
-        <item quantity="other">%1$d открытого ребра (в сетке есть разрывы; может помочь восстановление сетки)</item>
+        <item quantity="one">%1$d открытое ребро (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
+        <item quantity="few">%1$d открытых ребра (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
+        <item quantity="many">%1$d открытых рёбер (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
+        <item quantity="other">%1$d открытого ребра (дыры в сетке; восстановление сетки помогает, только если они вызваны дублирующимися точками)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d грань нулевой площади (восстановление сетки удалит её)</item>
@@ -1746,4 +1774,43 @@
         <item quantity="many">%1$d граней со стенкой тоньше %2$s мм</item>
         <item quantity="other">%1$d грани со стенкой тоньше %2$s мм</item>
     </plurals>
+
+    <string name="gcode_3mf_resliced">Пока создавался файл, стол был нарезан заново. Повторите попытку.</string>
+
+    <string name="brim_ears">Ушки каймы</string>
+    <string name="fl_brim_ears">ушки каймы</string>
+    <string name="brim_ears_pick">Коснитесь объекта, чтобы разместить на нём ушки.</string>
+    <string name="brim_ears_hint">Коснитесь объекта рядом со столом, чтобы добавить ушко. Коснитесь ушка, чтобы удалить его.</string>
+    <string name="brim_ears_radius">Радиус новых ушек: %1$s мм</string>
+    <string name="brim_ears_auto_hint">Или разместите ушки на всех острых углах. Углы шире максимального угла и детали меньше радиуса обнаружения останутся без ушек.</string>
+    <string name="brim_ears_angle">Макс. угол</string>
+    <string name="brim_ears_detection">Радиус обнаружения</string>
+    <string name="brim_ears_auto">Расставить по углам</string>
+    <string name="brim_ears_clear">Удалить все</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="one">%1$d ушко (красное) не касается объекта на столе и ничего не удерживает.</item>
+        <item quantity="few">%1$d ушка (красных) не касаются объекта на столе и ничего не удерживают.</item>
+        <item quantity="many">%1$d ушек (красных) не касаются объекта на столе и ничего не удерживают.</item>
+        <item quantity="other">%1$d ушка (красного) не касается объекта на столе и ничего не удерживает.</item>
+    </plurals>
+    <string name="brim_ears_not_used">Эти ушки не будут напечатаны: тип каймы этого объекта — не «Вручную».</string>
+    <string name="brim_ears_use">Печатать ушки</string>
+    <string name="brim_ears_type_note">Ушки задают для этого объекта тип каймы «Вручную». Без ушек снова действует общая настройка печати.</string>
+
+    <string name="drop_files_hint">Перетащите файлы сюда, чтобы открыть их</string>
+
+    <string name="preview_not_shown">Предпросмотр не показан</string>
+    <string name="preview_too_large">На этом столе слишком много перемещений для 3D-предпросмотра (свыше 2 ГБ траекторий). G-code полностью готов: его можно сохранить и напечатать. Для предпросмотра увеличьте высоту слоя или уменьшите заполнение либо распределите объекты по большему числу столов.</string>
+    <string name="preview_missing">Файлы предпросмотра исчезли (например, Android очистил кэш приложения). Нарежьте стол заново.</string>
+    <string name="preview_no_memory">Для предпросмотра не хватает свободной памяти. Закройте другие приложения и нарежьте стол заново.</string>
+    <string name="preview_unreadable">Не удалось прочитать файлы предпросмотра. Нарежьте стол заново.</string>
+
+    <string name="skip_object">Пропустить объект</string>
+    <string name="skip_object_hint">Коснитесь объекта, который не напечатался. Принтер пропустит его и напечатает остальные.</string>
+    <string name="skip_object_last">Остался только один объект. Чтобы остановить его, отмените печать.</string>
+    <string name="skip_object_confirm">Действительно пропустить «%1$s» до конца этой печати? Это действие нельзя отменить.</string>
+    <string name="skip_object_center">Центр: X %1$s, Y %2$s</string>
+    <string name="skip_object_current">Печатается сейчас</string>
+    <string name="skip_object_skipped">Пропущен</string>
+    <string name="skip_object_bad_name">Нельзя пропустить отсюда: в имени объекта есть символ, который Klipper не может прочитать в команде.</string>
 </resources>

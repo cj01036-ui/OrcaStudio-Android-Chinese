@@ -21,6 +21,7 @@
 
 #include <boost/log/trivial.hpp>
 
+#include "libslic3r/AABBTreeIndirect.hpp"
 #include "libslic3r/ClipperUtils.hpp"
 #include "libslic3r/CustomGCode.hpp"
 #include "libslic3r/GCode/WipeTower.hpp"
@@ -28,6 +29,7 @@
 #include "libslic3r/CutUtils.hpp"
 #include "libslic3r/Flow.hpp"
 #include "libslic3r/Geometry.hpp"
+#include "libslic3r/Geometry/ConvexHull.hpp"
 #include "libslic3r/MeshBoolean.hpp"
 #include "libslic3r/Model.hpp"
 #include "libslic3r/ModelArrange.hpp"
@@ -73,6 +75,28 @@ int plate_at(const Vec3d &point, size_t count, const std::array<double, 4> &rect
             return int(p);
     }
     return -1;
+}
+
+// Like plate_at() for a copy's centre, but on the bed's real shape: a copy wholly in the corner beside a round bed is on no
+// plate. One that reaches onto the bed stays on its plate, wherever its centre is: it takes up room there, "Add plate" leaves
+// it, and slicing it alone says that it does not fit. Tests the convex hull of the bed, as the slicer does (BuildVolume.cpp).
+int plate_on_bed(const ModelObject &obj, size_t instance, size_t count, const std::array<double, 4> &rect,
+                 const DynamicPrintConfig *printer)
+{
+    const Vec3d centre = obj.instance_bounding_box(instance).center();
+    const int   plate  = plate_at(centre, count, rect);
+    const auto *area   = printer ? printer->option<ConfigOptionPoints>("printable_area") : nullptr;
+    if (plate < 0 || area == nullptr || area->values.size() < 3)
+        return plate;
+    const auto    o   = origin_of(plate, count, rect);
+    const Polygon bed = Geometry::convex_hull(Polygon::new_scale(area->values).points);
+    if (bed.contains(Point::new_scale(centre.x() - o[0], centre.y() - o[1])))
+        return plate;
+    Polygon outline = obj.convex_hull_2d(obj.instances[instance]->get_matrix());
+    if (outline.points.size() < 3)
+        return -1;
+    outline.translate(scale_(-o[0]), scale_(-o[1]));
+    return bed.overlaps(Polygons{outline}) ? plate : -1;
 }
 
 int volume_type_code(ModelVolumeType t)
@@ -338,21 +362,41 @@ std::optional<OrcaEngine::TowerBox> OrcaEngine::tower_box(const DynamicPrintConf
                 return true;
         return false;
     };
+    // The printer's exclusion zones, as Print::validate() and _make_wipe_tower() test them. The desktop's default place
+    // stays 15 mm inside the bed (WIPE_TOWER_AUTO_MARGIN), clear of the zones along its edge; ours is PrintConfig's
+    // 15/220, which lies in the Qidi Q1 Pro's rear zone. A tower placed by hand is not moved for a zone, as on the
+    // desktop: validation reports it. Only when it has to move off an object does it look for a spot clear of both.
+    Polygons excluded_polys;
+    for (const BedExcludeRegion &region : get_bed_excluded_regions(config))
+        if (!region.has_z_range || (region.z_min <= EPSILON && region.z_max > EPSILON))
+            excluded_polys.push_back(region.polygon);
+    auto excluded = [&](double x, double y) {
+        if (excluded_polys.empty())
+            return false;
+        const BoundingBox body = BoundingBox(Point::new_scale(x, y), Point::new_scale(x + fp.width, y + fp.depth)).inflated(scaled<coord_t>(margin));
+        return !intersection(excluded_polys, Polygons{body.polygon()}).empty();
+    };
     const bool clash0 = clashes(x0, y0);
-    if (!clash0 && on_bed(x0, y0))
+    if (!clash0 && on_bed(x0, y0) && (pi.has_wipe_tower_pos || !excluded(x0, y0)))
         return TowerBox{x0, y0, fp.width, fp.depth, height};
     const double lo_x = bed[0] + margin, hi_x = std::max(lo_x, bed[2] - fp.width - margin);
     const double lo_y = bed[1] + margin, hi_y = std::max(lo_y, bed[3] - fp.depth - margin);
     double best = 1e30, bx = x0, by = y0;
-    for (double y = lo_y; y <= hi_y + 1e-6; y += 2.)
-        for (double x = lo_x; x <= hi_x + 1e-6; x += 2.) {
-            const double d = (x - x0) * (x - x0) + (y - y0) * (y - y0);
-            if (d < best && !clashes(x, y) && on_bed(x, y)) {
-                best = d;
-                bx = x;
-                by = y;
+    auto search = [&](bool avoid_excluded) {
+        for (double y = lo_y; y <= hi_y + 1e-6; y += 2.)
+            for (double x = lo_x; x <= hi_x + 1e-6; x += 2.) {
+                const double d = (x - x0) * (x - x0) + (y - y0) * (y - y0);
+                if (d < best && !clashes(x, y) && on_bed(x, y) && !(avoid_excluded && excluded(x, y))) {
+                    best = d;
+                    bx = x;
+                    by = y;
+                }
             }
-        }
+    };
+    search(true);
+    // No spot clear of the zones: one clear of the objects, and validation reports the zone.
+    if (best >= 1e30 && !excluded_polys.empty() && (clash0 || !on_bed(x0, y0)))
+        search(false);
     TowerBox box{bx, by, fp.width, fp.depth, height};
     // A tower too large for the bed shape but clear of the objects is not a clash: validation reports it as outside.
     box.clash = clash0 && best >= 1e30;
@@ -361,7 +405,8 @@ std::optional<OrcaEngine::TowerBox> OrcaEngine::tower_box(const DynamicPrintConf
 
 int OrcaEngine::plate_of(const ModelObject &obj, size_t instance) const
 {
-    return plate_at(obj.instance_bounding_box(instance).center(), m_plates.size(), bed_rect());
+    return plate_on_bed(obj, instance, m_plates.size(), bed_rect(),
+                        m_bundle && !m_printer.empty() ? &m_bundle->printers.get_selected_preset().config : nullptr);
 }
 
 void OrcaEngine::relayout(size_t old_count, const std::array<double, 4> &old_rect, const std::function<int(int)> &remap)
@@ -382,6 +427,13 @@ void OrcaEngine::relayout(size_t old_count, const std::array<double, 4> &old_rec
                               to[1] + (rect[1] + rect[3]) / 2 - from[1] - (old_rect[1] + old_rect[3]) / 2, 0.);
             ModelInstance *inst = obj->instances[i];
             inst->set_offset(inst->get_offset() + shift);
+        }
+    // A prime tower placed by hand moves along. Its place is in bed coordinates, so the plate's origin plays no part.
+    // tower_box() keeps it on the bed; the other plates' towers stay at the default place.
+    for (PlateInfo &plate : m_plates)
+        if (plate.has_wipe_tower_pos) {
+            plate.wipe_tower_x += (rect[0] + rect[2] - old_rect[0] - old_rect[2]) / 2;
+            plate.wipe_tower_y += (rect[1] + rect[3] - old_rect[1] - old_rect[3]) / 2;
         }
     for (ModelObject *obj : m_model->objects)
         obj->invalidate_bounding_box();
@@ -408,8 +460,9 @@ void OrcaEngine::drop_to_bed(ModelObject &obj)
     }
 }
 
-// Print::object_skirt_offset() without a Print (Print.cpp:6089): how far each object's own skirt reaches past the room
-// that by-object printing keeps anyway. [all_short]: Print::is_all_objects_are_short() for the plate. 0 without one.
+// Print::object_skirt_offset() without a Print or an object's outline, as init_arrange_params() calls it (Print.cpp:6372):
+// the room each object's own skirt needs besides what by-object printing keeps anyway.
+// [all_short]: Print::is_all_objects_are_short() for the plate. 0 without such a skirt.
 static float object_skirt_offset(const DynamicPrintConfig &cfg, bool all_short)
 {
     PrintConfig pc;
@@ -426,12 +479,14 @@ static float object_skirt_offset(const DynamicPrintConfig &cfg, bool all_short)
             width = *line;
     const Flow   flow  = Flow::new_from_config_width(frPerimeter, width, float(max_nozzle), float(pc.initial_layer_print_height.value));
     const double reach = pc.skirt_distance.value + flow.width() + (pc.skirt_loops.value - 1) * flow.spacing();
+    // Short objects can't be hit, so only the skirts of two neighbours must not overlap.
     if (all_short)
-        return float(reach);
+        return float(reach * 2);
     // A skirt taller than the nozzle keeps the whole toolhead away.
     if (pc.draft_shield.value == dsEnabled || pc.skirt_height.value * max_layer > pc.nozzle_height.value)
-        return float(pc.skirt_distance.value + pc.initial_layer_line_width.get_abs_value(max_nozzle));
-    return float(std::max(0., reach - pc.extruder_clearance_radius.value / 2));
+        return float(pc.skirt_distance.value + pc.initial_layer_line_width.get_abs_value(max_nozzle) * 0.75);
+    // Half the skirt keeps the skirts apart, the rest keeps the toolhead off them.
+    return float(std::max(reach / 2, reach - pc.extruder_clearance_radius.value / 2));
 }
 
 void OrcaEngine::arrange_plate(int plate, const std::vector<std::pair<ModelObject *, size_t>> *movable)
@@ -894,16 +949,47 @@ json OrcaEngine::scene_json()
         if (p < m_tower_boxes.size() && m_tower_boxes[p])
             plates[p]["tower"] = {m_tower_boxes[p]->x, m_tower_boxes[p]->y, m_tower_boxes[p]->width, m_tower_boxes[p]->depth, m_tower_boxes[p]->height};
     }
-    return {{"mesh", m_mesh_path},
-            {"paint_mesh", m_paint_path},
-            {"paint_version", m_paint_version},
-            {"mesh_version", m_mesh_version},
-            {"can_undo", roomundo::can_undo(m_room, m_undo)},
-            {"can_redo", !m_redo.empty()},
-            {"calibration_active", m_calib_config != nullptr},
-            {"plate_size", {rect[2] - rect[0], rect[3] - rect[1]}},
-            {"plates", plates},
-            {"objects", objects}};
+    json scene = {{"mesh", m_mesh_path},
+                  {"paint_mesh", m_paint_path},
+                  {"paint_version", m_paint_version},
+                  {"mesh_version", m_mesh_version},
+                  {"can_undo", roomundo::can_undo(m_room, m_undo)},
+                  {"can_redo", !m_redo.empty()},
+                  {"calibration_active", m_calib_config != nullptr},
+                  {"plate_size", {rect[2] - rect[0], rect[3] - rect[1]}},
+                  {"plates", plates},
+                  {"objects", objects}};
+    // Multi-nozzle printers: the bed parts each nozzle can't reach, as [nozzle][ring][x0, y0, x1, y1, ...] in bed
+    // coordinates (even-odd). Left out when every nozzle reaches the whole bed.
+    if (m_bundle && !m_printer.empty()) {
+        const DynamicPrintConfig &printer = m_bundle->printers.get_selected_preset().config;
+        const auto *nozzles = printer.option<ConfigOptionFloats>("nozzle_diameter");
+        const auto *shape   = printer.option<ConfigOptionPoints>("printable_area");
+        const auto *areas   = printer.option<ConfigOptionPointsGroups>("extruder_printable_area");
+        if (nozzles && nozzles->values.size() >= 2 && shape && shape->values.size() >= 3 && areas) {
+            const Polygons whole{Polygon::new_scale(shape->values)};
+            json unreached = json::array();
+            bool any = false;
+            for (const Vec2ds &area : areas->values) {
+                json rings = json::array();
+                if (area.size() >= 3) // fewer: this nozzle reaches the whole bed, as in get_shared_poly
+                    // The opening drops slivers under 1 mm, which come from rounded outlines.
+                    for (const Polygon &ring : opening(diff(whole, Polygons{Polygon::new_scale(area)}), float(scale_(0.5)))) {
+                        json points = json::array();
+                        for (const Point &pt : ring.points) {
+                            points.push_back(unscaled(pt.x()));
+                            points.push_back(unscaled(pt.y()));
+                        }
+                        rings.push_back(points);
+                        any = true;
+                    }
+                unreached.push_back(rings);
+            }
+            if (any)
+                scene["nozzle_unreached"] = unreached;
+        }
+    }
+    return scene;
 }
 
 json OrcaEngine::commit()
@@ -968,7 +1054,7 @@ json OrcaEngine::load_models_locked(const std::vector<std::string> &paths, bool 
         // objects beside the plates; arrange it instead, which spills the rest onto new plates.
         if (keep_layout)
             for (const auto &[obj, i] : added)
-                if (plate_at(obj->instance_bounding_box(i).center(), m_plates.size(), rect) < 0)
+                if (plate_of(*obj, i) < 0)
                     keep_layout = false;
         // A single placed file (e.g. a 3MF plate) keeps its layout; everything else is arranged
         // around what is already on the plate.
@@ -1051,7 +1137,6 @@ json OrcaEngine::set_transform(int object, int instance, const json &transform, 
         throw std::runtime_error("Invalid instance");
     if (volume >= int(obj.volumes.size()))
         throw std::runtime_error("Invalid volume");
-    push_undo();
     ModelInstance *inst = obj.instances[instance];
     ModelVolume *vol = volume >= 0 ? obj.volumes[volume] : nullptr;
     Geometry::Transformation t = vol ? vol->get_transformation() : inst->get_transformation();
@@ -1067,6 +1152,7 @@ json OrcaEngine::set_transform(int object, int instance, const json &transform, 
     }
     if (transform.contains("mirror"))
         t.set_mirror(vec_from(transform["mirror"]));
+    push_undo(); // after the checks: a bad value throws and must not leave an empty undo step
     if (vol) {
         vol->set_transformation(t);
         obj.invalidate_bounding_box();
@@ -1118,7 +1204,8 @@ json OrcaEngine::duplicate(const Items &items, int copies)
     std::map<int, std::vector<std::pair<ModelObject *, size_t>>> added; // by plate
     for (const auto &[o, i] : sorted) {
         ModelObject &obj = *m_model->objects[o];
-        const int plate = std::max(0, plate_of(obj, size_t(i)));
+        // By the box: the copies of a part beside a round bed go to that bed.
+        const int plate = std::max(0, plate_at(obj.instance_bounding_box(size_t(i)).center(), m_plates.size(), bed_rect()));
         for (int k = 0; k < copies; ++k) {
             obj.add_instance(*obj.instances[i]);
             added[plate].emplace_back(&obj, obj.instances.size() - 1);
@@ -1157,7 +1244,7 @@ json OrcaEngine::arrange(int plate)
         for (ModelObject *obj : m_model->objects)
             for (size_t i = 0; i < obj->instances.size(); ++i) {
                 const Vec3d c = obj->instance_bounding_box(i).center();
-                if (plate_at(c, m_plates.size(), rect) >= 0)
+                if (plate_of(*obj, i) >= 0)
                     continue;
                 size_t best = 0;
                 double best_dist = 0.;
@@ -1225,6 +1312,8 @@ json OrcaEngine::lay_on_face(int object, int instance, const std::array<double, 
 json OrcaEngine::auto_orient(int object)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
+    if (object >= 0)
+        object_at(object); // throws on a bad index, before the undo step
     push_undo();
     for (size_t oi = 0; oi < m_model->objects.size(); ++oi) {
         if (object >= 0 && int(oi) != object)
@@ -1437,7 +1526,7 @@ json OrcaEngine::fit_to_printer(int object)
     push_undo();
     const std::array<double, 4> rect = bed_rect();
     for (const auto &[ii, rotation] : fixes) {
-        const int plate = std::max(0, plate_of(obj, ii));
+        const int plate = std::max(0, plate_at(obj.instance_bounding_box(ii).center(), m_plates.size(), rect));
         ModelInstance *inst = obj.instances[ii];
         Geometry::Transformation t = inst->get_transformation();
         t.set_rotation(Geometry::extract_euler_angles(rotation));
@@ -1451,6 +1540,45 @@ json OrcaEngine::fit_to_printer(int object)
     }
     drop_to_bed(obj);
     return commit();
+}
+
+// ModelObject::split() leaves the brim ears behind but copies the "painted" brim type, which means no brim without ears.
+// Each ear goes to the piece nearest to it; a piece that gets none goes back to the process setting.
+static void split_brim_ears(const ModelObject &from, const ModelObjectPtrs &pieces)
+{
+    if (from.brim_points.empty() || from.instances.empty())
+        return;
+    const Transform3d placed = from.instances.front()->get_matrix();
+    std::vector<std::pair<size_t, double>> nearest(from.brim_points.size(), {0, std::numeric_limits<double>::max()});
+    for (size_t n = 0; n < pieces.size(); ++n) {
+        const Transform3d piece = pieces[n]->instances.front()->get_matrix();
+        for (const ModelVolume *vol : pieces[n]->volumes) {
+            if (!vol->is_model_part() || vol->mesh().its.indices.empty())
+                continue;
+            indexed_triangle_set its = vol->mesh().its;
+            its_transform(its, Transform3d(piece * vol->get_matrix()));
+            const auto tree = AABBTreeIndirect::build_aabb_tree_over_indexed_triangle_set(its.vertices, its.indices);
+            for (size_t i = 0; i < nearest.size(); ++i) {
+                const Vec3d at = placed * from.brim_points[i].pos.cast<double>();
+                size_t hit = 0;
+                Vec3d  closest;
+                const double d2 = AABBTreeIndirect::squared_distance_to_indexed_triangle_set(its.vertices, its.indices, tree, at, hit, closest);
+                if (d2 >= 0. && d2 < nearest[i].second)
+                    nearest[i] = {n, d2};
+            }
+        }
+    }
+    for (size_t i = 0; i < nearest.size(); ++i) {
+        BrimPoint ear = from.brim_points[i];
+        ModelObject &to = *pieces[nearest[i].first];
+        ear.set_transform(Transform3d(to.instances.front()->get_matrix().inverse() * placed));
+        to.brim_points.push_back(ear);
+    }
+    for (ModelObject *piece : pieces) {
+        const ConfigOption *opt = piece->config.option("brim_type");
+        if (piece->brim_points.empty() && opt != nullptr && opt->getInt() == int(btPainted))
+            piece->config.erase("brim_type");
+    }
 }
 
 json OrcaEngine::split(int object, bool to_parts)
@@ -1478,6 +1606,7 @@ json OrcaEngine::split(int object, bool to_parts)
             m_undo.pop_back();
             throw std::runtime_error("The object consists of a single part and cannot be split");
         }
+        split_brim_ears(obj, new_objects);
         m_model->delete_object(size_t(object));
         for (ModelObject *o : new_objects)
             drop_to_bed(*o);
@@ -1519,12 +1648,20 @@ json OrcaEngine::assemble(const Items &items)
             assembly->printable = assembly->instances[0]->printable = false;
         for (const auto &range : object.layer_config_ranges)
             assembly->layer_config_ranges.emplace(range);
+        // Brim ears: to bed coordinates here, to the new object's own below.
+        for (BrimPoint ear : object.brim_points) {
+            ear.set_transform(trafo);
+            assembly->brim_points.push_back(ear);
+        }
     }
     assembly->sort_volumes(true);
     assembly->ensure_on_bed();
     assembly->center_around_origin();
     assembly->translate_instances(-assembly->origin_translation);
     assembly->origin_translation = Vec3d::Zero();
+    const Transform3d to_object = assembly->instances[0]->get_transformation().get_matrix().inverse();
+    for (BrimPoint &ear : assembly->brim_points)
+        ear.set_transform(to_object);
     assembly->instances[0]->set_assemble_transformation(assembly->instances[0]->get_transformation());
     assembly->invalidate_bounding_box();
 
@@ -1627,7 +1764,6 @@ json OrcaEngine::cut(int object, int instance, double z, bool keep_upper, bool k
     }
     if (!above || !below)
         throw std::runtime_error("The cut plane must pass through the object");
-    push_undo();
 
     // enum_bitmask's operator|= does not compile (unused upstream), so combine with operator|.
     // KeepPaint: without it the cut discards colour / support / seam painting (desktop app_config keep_painting, default on).
@@ -1641,7 +1777,10 @@ json OrcaEngine::cut(int object, int instance, double z, bool keep_upper, bool k
     const Vec3d offset = obj.instances[size_t(instance)]->get_offset();
     Cut cutter(&obj, instance, Geometry::translation_transform(plane_point - offset) * plane_rotation, attributes);
     const ModelObjectPtrs &parts = cutter.perform_with_plane();
-    const int plate = std::max(0, plate_of(obj, size_t(instance)));
+    if (parts.empty())
+        throw std::runtime_error("The cut left nothing");
+    push_undo(); // after the cut (it works on its own copy): a failed one must not leave an empty undo step
+    const int plate = std::max(0, plate_at(obj.instance_bounding_box(size_t(instance)).center(), m_plates.size(), bed_rect()));
 
     std::vector<std::pair<ModelObject *, size_t>> added;
     // The upper part comes first in the result (Cut::post_process).
@@ -1662,6 +1801,14 @@ json OrcaEngine::cut(int object, int instance, double z, bool keep_upper, bool k
     return commit();
 }
 
+// A new mesh with other faces: the painting (stored by face index) moves onto them, as GLGizmoSimplify::apply_simplify does.
+static void set_mesh_keep_painting(ModelVolume &vol, indexed_triangle_set &&its)
+{
+    const auto saved = vol.save_painting();
+    vol.set_mesh(std::move(its));
+    vol.restore_painting(saved);
+}
+
 json OrcaEngine::simplify(int object, double ratio)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -1675,7 +1822,7 @@ json OrcaEngine::simplify(int object, double ratio)
         indexed_triangle_set its = vol->mesh().its;
         const uint32_t target = std::max<uint32_t>(4, uint32_t(its.indices.size() * ratio));
         its_quadric_edge_collapse(its, target);
-        vol->set_mesh(std::move(its));
+        set_mesh_keep_painting(*vol, std::move(its));
         vol->calculate_convex_hull();
         vol->invalidate_convex_hull_2d();
     }
@@ -1688,14 +1835,24 @@ json OrcaEngine::repair(int object)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     ModelObject &obj = object_at(object);
-    push_undo();
     int fixed = 0;
-    for (ModelVolume *vol : obj.volumes) {
-        indexed_triangle_set its = vol->mesh().its;
+    std::vector<indexed_triangle_set> meshes;
+    for (const ModelVolume *vol : obj.volumes) {
+        indexed_triangle_set &its = meshes.emplace_back(vol->mesh().its);
         fixed += its_merge_vertices(its);
         fixed += its_remove_degenerate_faces(its);
         fixed += its_compactify_vertices(its);
-        vol->set_mesh(std::move(its));
+    }
+    if (fixed == 0) // before push_undo: no undo step for nothing
+        throw std::runtime_error("Nothing to repair. Repair joins duplicate points and removes zero-area faces; it does not close holes.");
+    push_undo();
+    for (size_t i = 0; i < meshes.size(); ++i) {
+        ModelVolume *vol = obj.volumes[i];
+        indexed_triangle_set &its = meshes[i];
+        if (its.indices.size() != vol->mesh().its.indices.size())
+            set_mesh_keep_painting(*vol, std::move(its));
+        else // same faces in the same order: the painting stays as it is
+            vol->set_mesh(std::move(its));
         vol->calculate_convex_hull();
         vol->invalidate_convex_hull_2d();
     }
@@ -2003,7 +2160,7 @@ json OrcaEngine::add_plate()
     for (ModelObject *obj : m_model->objects)
         for (size_t i = 0; i < obj->instances.size(); ++i) {
             const Vec3d c = obj->instance_bounding_box(i).center();
-            const int at = plate_at(c, m_plates.size(), rect);
+            const int at = plate_of(*obj, i);
             occupied |= at == plate;
             if (at >= 0)
                 continue;

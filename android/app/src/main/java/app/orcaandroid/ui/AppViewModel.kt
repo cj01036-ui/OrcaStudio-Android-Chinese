@@ -1,6 +1,7 @@
 package app.orcaandroid.ui
 
 import android.app.Application
+import android.net.Uri
 import android.os.LocaleList
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -69,7 +72,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         scene.saveSessionThen = files::saveSessionThen
         slicing.beforeSlice = ::saveSessionIfStale
         scene.dropDesignTag = ::dropDesignTag
-        aiTools.dropDesignTag = ::dropDesignTag
+        // The AI tools ask this right before each edit of a mesh; one that fails half way leaves no scene to tell of its change.
+        aiTools.dropDesignTag = { obj -> store.dropResults(); dropDesignTag(obj) }
         viewModelScope.launch {
             runCatching { start() }
                 .onFailure { e -> store.update { it.copy(chrome = it.chrome.copy(phase = Phase.SETUP, error = e.userMessage(store.app))) } }
@@ -93,20 +97,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (report != null) store.update { it.copy(chrome = it.chrome.copy(crashReport = report)) }
             // Read (and deleted) even when the crash report is shown instead.
             val slicer = store.sliceMarker.take(android.os.Process.myPid())
-            if (slicer != null && report == null) {
-                val message = if (endedForMemory(slicer)) R.string.slicing_interrupted_memory else R.string.slicing_interrupted
-                awaitReady()
-                store.toast(store.str(message))
+            // The previous process is looked at once: a new view model in this one has nothing new to say.
+            val first = !exitChecked
+            exitChecked = true
+            if (report != null) return@launch
+            val message = when {
+                slicer != null -> if (endedForMemory(slicer)) R.string.slicing_interrupted_memory else R.string.slicing_interrupted
+                // No slice was lost, for example while its preview loaded.
+                first && endedForMemory(null) -> R.string.closed_for_memory
+                else -> return@launch
             }
+            awaitReady()
+            // The button keeps the long texts up for 10 s instead of 4.
+            val ok = if (message == R.string.slicing_interrupted) null else MessageAction(store.str(R.string.ok)) {}
+            store.toast(store.str(message), ok)
         }
     }
 
-    /** True when Android's exit record (API 30+) says process [pid] was ended to free memory. */
-    private fun endedForMemory(pid: Int): Boolean {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || pid <= 0) return false
+    /**
+     * True when Android's exit record (API 30+) says that a process of ours was ended to free memory: process [pid], or with
+     * null the last one, and then only if the user was looking at it (Android ends apps in the background all the time).
+     */
+    private fun endedForMemory(pid: Int?): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || pid != null && pid <= 0) return false
         return runCatching {
-            val am = store.app.getSystemService(android.app.ActivityManager::class.java)
-            am.getHistoricalProcessExitReasons(store.app.packageName, pid, 1).firstOrNull()?.reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY
+            val app = store.app
+            val am = app.getSystemService(android.app.ActivityManager::class.java)
+            // The list is newest first and also has the helper processes (AndroidManifest: ":scad", ":restart").
+            val exit = am.getHistoricalProcessExitReasons(app.packageName, pid ?: 0, 0).firstOrNull { it.processName == app.packageName }
+            exit != null && (pid != null || exit.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) &&
+                endedForMemory(exit.reason, exit.status, android.app.ActivityManager.isLowMemoryKillReportSupported())
         }.getOrDefault(false)
     }
 
@@ -129,6 +149,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (selected.isEmpty() || installed.none { id -> vendors.any { v -> v.id == id && !v.required } }) {
             store.update { it.copy(chrome = it.chrome.copy(phase = Phase.SETUP)) }
         } else {
+            // The window was closed and opened again in the same process: its unsaved edits are in no file.
+            store.update { it.copy(device = it.device.continuing(closedWindow)) }
             presets.reloadPresets(emptySet())
             runCatching { files.restoreSession() }.onFailure { android.util.Log.w("Orca", "session not restored", it) }
             store.update { it.copy(chrome = it.chrome.copy(phase = Phase.READY)) }
@@ -147,6 +169,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Waits until startup has finished (intents that arrive while the app starts). */
     suspend fun awaitReady() = state.first { it.chrome.phase == Phase.READY }
+
+    /** Shared files on their way in; MainActivity saves them with its state. */
+    val pendingFiles = PendingFiles()
+
+    /** Opens files another app handed over, once the app is ready. In this scope: the wait must survive a recreated activity. */
+    fun openShared(batch: PendingFiles.Batch) = viewModelScope.launch {
+        pendingFiles.track(batch) {
+            awaitReady()
+            // The restored session may hold them already.
+            if (!files.isShareOpen(batch.id)) files.openModels(batch.uris.map(Uri::parse), share = batch.id).join()
+        }
+    }
 
     // --- App-wide UI state ---------------------------------------------------------------------------
 
@@ -543,6 +577,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.update { it.copy(workspace = it.workspace.copy(plateHd = on)) }
     }
 
+    fun setPlateRealistic(on: Boolean) {
+        store.settings.plateRealistic = on
+        store.update { it.copy(workspace = it.workspace.copy(plateRealistic = on)) }
+    }
+
     fun setPlateUnderAlpha(v: Float) {
         val a = v.coerceIn(app.orcaandroid.core.ViewDefaults.PLATE_UNDER_ALPHAS)
         store.settings.plateUnderAlpha = a
@@ -811,18 +850,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.update { it.copy(chrome = it.chrome.copy(autoSaveSeconds = seconds)) }
     }
 
+    /** One switch of the MCP server at a time, in the order they were made: else a stop could overtake the start before it. */
+    private val aiSwitch = Mutex()
+
     /** Switches the MCP server for AI clients on or off (and remembers it). */
     fun setAiTools(on: Boolean, lan: Boolean = store.settings.aiToolsLan) {
         store.settings.aiTools = on
         store.settings.aiToolsLan = lan
         store.update { it.copy(chrome = it.chrome.copy(aiTools = on, aiToolsLan = lan, aiToken = store.settings.aiToken, aiError = null)) }
         viewModelScope.launch {
-            val (error, addresses) = withContext(Dispatchers.IO) {
-                mcp.stop()
-                val error = if (!on) null else runCatching { mcp.start(viewModelScope, lan) }.exceptionOrNull()?.let { it.userMessage(store.app) }
-                error to if (on && lan) lanAddresses() else emptyList()
+            aiSwitch.withLock {
+                val (error, addresses) = withContext(Dispatchers.IO) {
+                    mcp.stop()
+                    val error = if (!on) null else runCatching { mcp.start(viewModelScope, lan) }.exceptionOrNull()?.let { it.userMessage(store.app) }
+                    error to if (on && lan) lanAddresses() else emptyList()
+                }
+                store.update { it.copy(chrome = it.chrome.copy(aiError = error, aiAddresses = addresses)) }
             }
-            store.update { it.copy(chrome = it.chrome.copy(aiError = error, aiAddresses = addresses)) }
         }
     }
 
@@ -843,15 +887,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        keepSelection()
         mcp.stop()
+        // Its result has nowhere to go, and a window opened again would wait for it at "Starting".
+        if (state.value.slicing.slice is SliceStatus.Running) slicing.cancelSlice()
         // The notification's Cancel must not reach this cleared controller.
         if (store.container.cancelSlice == slicing::cancelSlice) store.container.cancelSlice = null
         super.onCleared()
     }
 
     /** Keeps the current state for the next start; runs outside the view model so it survives the activity. */
-    fun saveSession() = store.container.appScope.launch {
-        runCatching { files.saveSession() }.onFailure { android.util.Log.w("Orca", "session not saved", it) }
+    fun saveSession(): kotlinx.coroutines.Job {
+        keepSelection()
+        return store.container.appScope.launch {
+            runCatching { files.saveSession() }.onFailure { android.util.Log.w("Orca", "session not saved", it) }
+        }
+    }
+
+    private fun keepSelection() {
+        if (state.value.chrome.phase == Phase.READY) closedWindow = state.value.device
+    }
+
+    private companion object {
+        /** Whether this process already looked at how the one before it ended. */
+        private var exitChecked = false
+        /** The presets and unsaved edits of the window before this one, while the process lives (a print notification keeps it). */
+        @Volatile var closedWindow: DeviceState? = null
     }
 
     /** What the session file holds; a change of any of it makes the session stale. */

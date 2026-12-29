@@ -62,6 +62,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -104,15 +105,20 @@ import app.orcaandroid.scad.ScadHints
 import app.orcaandroid.scad.ScadParam
 import app.orcaandroid.scad.ScadSnippets
 import app.orcaandroid.ui.AppViewModel
+import app.orcaandroid.ui.CreateNamedDocument
 import app.orcaandroid.ui.Feature
 import app.orcaandroid.ui.ScadEditorState
+import app.orcaandroid.ui.components.KeyboardOnOk
 import app.orcaandroid.ui.components.NumberField
 import app.orcaandroid.ui.components.PickerField
 import app.orcaandroid.ui.components.PickerItem
 import app.orcaandroid.ui.components.appIsDark
+import app.orcaandroid.ui.components.rowKeys
+import app.orcaandroid.ui.components.verticalFocusScroll
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import app.orcaandroid.ui.prepare.Tip
 
 private val CODE_STYLE = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp)
@@ -147,7 +153,7 @@ fun ScadPanel(s: ScadEditorState, vm: AppViewModel, onHide: (() -> Unit)? = null
     val tabs = scadTabs(builder, code = level >= Feature.SCAD_CODE.level, customizer = level >= Feature.SCAD_CUSTOMIZER.level)
     val current = tabs.getOrElse(tab) { tabs[0] }
     val codeTab = tabs.indexOf("code")
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-openscad")) { it?.let(vm.scad::save) }
+    val save = rememberLauncherForActivityResult(CreateNamedDocument()) { it?.let(vm.scad::save) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm.scad::openUri) }
     // Android adds no extension for an OpenSCAD MIME type, so a shape design ("Shape design") gets one here.
     val saveName = if (s.name.endsWith(".scad", ignoreCase = true)) s.name else s.name + ".scad"
@@ -320,6 +326,8 @@ private fun CodeEditor(
     val highlight = remember(colors) { ScadHighlight(colors) }
     val vScroll = rememberScrollState()
     val focus = remember { FocusRequester() }
+    // Scrolls to a line: not in the effects below, which end as soon as their request is reported as handled.
+    val scope = rememberCoroutineScope()
     val lineHeight = with(LocalDensity.current) { CODE_STYLE.lineHeight.toPx() }
     val lines = remember(value.text) { value.text.count { it == '\n' } + 1 }
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -348,8 +356,10 @@ private fun CodeEditor(
         onEdited()
         // Show the inserted lines.
         val line = v.text.take(v.selection.start).count { it == '\n' }
-        vScroll.animateScrollTo(((line - 6) * lineHeight).roundToInt().coerceAtLeast(0))
-        runCatching { focus.requestFocus() }
+        scope.launch {
+            vScroll.animateScrollTo(((line - 6) * lineHeight).roundToInt().coerceAtLeast(0))
+            runCatching { focus.requestFocus() }
+        }
     }
 
     Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest).verticalScroll(vScroll)) {
@@ -362,26 +372,28 @@ private fun CodeEditor(
         )
         // No soft wrap: the horizontally scrolling box gives the field unbounded width.
         Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
-            BasicTextField(
-                value = value,
-                onValueChange = ::change,
-                readOnly = readOnly,
-                textStyle = CODE_STYLE.copy(color = textColor),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                visualTransformation = highlight,
-                modifier = Modifier.padding(start = 10.dp, end = 24.dp, top = 8.dp, bottom = 48.dp).heightIn(min = 200.dp)
-                    .focusRequester(focus)
-                    .onPreviewKeyEvent { e ->
-                        // Tab indents (4 spaces) instead of moving the focus; Shift+Tab is left alone.
-                        if (e.key == Key.Tab && !e.isShiftPressed && !e.isCtrlPressed) {
-                            if (e.type == KeyEventType.KeyDown) {
-                                val t = value.text.replaceRange(value.selection.min, value.selection.max, "    ")
-                                change(TextFieldValue(t, TextRange(value.selection.min + 4)))
-                            }
-                            true
-                        } else false
-                    },
-            )
+            KeyboardOnOk { tv, _ ->
+                BasicTextField(
+                    value = value,
+                    onValueChange = ::change,
+                    readOnly = readOnly,
+                    textStyle = CODE_STYLE.copy(color = textColor),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    visualTransformation = highlight,
+                    modifier = Modifier.padding(start = 10.dp, end = 24.dp, top = 8.dp, bottom = 48.dp).heightIn(min = 200.dp)
+                        .focusRequester(focus).then(tv)
+                        .onPreviewKeyEvent { e ->
+                            // Tab indents (4 spaces) instead of moving the focus; Shift+Tab is left alone.
+                            if (e.key == Key.Tab && !e.isShiftPressed && !e.isCtrlPressed) {
+                                if (e.type == KeyEventType.KeyDown) {
+                                    val t = value.text.replaceRange(value.selection.min, value.selection.max, "    ")
+                                    change(TextFieldValue(t, TextRange(value.selection.min + 4)))
+                                }
+                                true
+                            } else false
+                        },
+                )
+            }
         }
     }
 }
@@ -497,7 +509,7 @@ private class ScadHighlight(private val c: ScadColors) : VisualTransformation {
 
 @Composable
 private fun Customizer(s: ScadEditorState, vm: AppViewModel, onAddSetting: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalFocusScroll().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (s.parseError) Notice(stringResource(R.string.scad_parse_error), error = true)
         if (s.params.isEmpty()) {
             // Shape designs get sliders from the Shapes tab, not from code annotations.
@@ -566,7 +578,7 @@ private fun Param(p: ScadParam, value: Any, modified: Boolean, onSlide: (Any) ->
                     val count = ((max - min) / step).roundToInt()
                     Slider(
                         value = v.coerceIn(min.toFloat(), max.toFloat()),
-                        onValueChange = { f -> onSlide(snap(f.toDouble(), min, step)) },
+                        onValueChange = { f -> onSlide(snap(f.toDouble(), min, max, step)) },
                         onValueChangeFinished = onSlideEnd,
                         valueRange = min.toFloat()..max.toFloat(),
                         steps = if (count in 2..200) count - 1 else 0,
@@ -576,15 +588,15 @@ private fun Param(p: ScadParam, value: Any, modified: Boolean, onSlide: (Any) ->
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(12.dp))
-                    NumberField(v, { onChange(it.toDouble().coerceIn(min, max)) }, Modifier.width(96.dp), decimals = p.decimals)
-                } else NumberField(v, { onChange(it.toDouble()) }, Modifier.fillMaxWidth(), decimals = p.decimals)
+                    NumberField(v, { onChange(it.typed().coerceIn(min, max)) }, Modifier.width(96.dp), decimals = p.decimals)
+                } else NumberField(v, { onChange(it.typed()) }, Modifier.fillMaxWidth(), decimals = p.decimals)
             }
             ScadParam.Kind.VECTOR -> {
                 @Suppress("UNCHECKED_CAST") val list = value as List<Double>
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     list.forEachIndexed { i, d ->
                         NumberField(d.toFloat(), { f ->
-                            val x = f.toDouble().let { x -> p.min?.let { x.coerceAtLeast(it) } ?: x }.let { x -> p.max?.let { x.coerceAtMost(it) } ?: x }
+                            val x = f.typed().let { x -> p.min?.let { x.coerceAtLeast(it) } ?: x }.let { x -> p.max?.let { x.coerceAtMost(it) } ?: x }
                             onChange(list.toMutableList().also { it[i] = x })
                         }, Modifier.weight(1f), label = "${i + 1}", decimals = p.decimals)
                     }
@@ -596,12 +608,16 @@ private fun Param(p: ScadParam, value: Any, modified: Boolean, onSlide: (Any) ->
                 Spacer(Modifier.weight(1f))
                 Switch(value as Boolean, { onChange(it) })
             }
-            ScadParam.Kind.STRING -> OutlinedTextField(
-                value = value as String,
-                onValueChange = { t -> onChange(p.maxLength?.let { t.take(it) } ?: t) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ScadParam.Kind.STRING -> KeyboardOnOk { tv, _ ->
+                val typed = remember(p.name) { TypedText(value as String) }
+                LaunchedEffect(typed, value, typed.text) { typed.follow(value as String) }
+                OutlinedTextField(
+                    value = typed.text,
+                    onValueChange = { t -> (p.maxLength?.let { t.take(it) } ?: t).let { if (typed.type(it)) onChange(it) } },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().then(tv).rowKeys(),
+                )
+            }
             ScadParam.Kind.CHOICE -> PickerField(
                 label = label,
                 selected = value.toString(),
@@ -613,8 +629,12 @@ private fun Param(p: ScadParam, value: Any, modified: Boolean, onSlide: (Any) ->
     }
 }
 
-private fun snap(v: Double, min: Double, step: Double): Double {
-    val s = min + ((v - min) / step).roundToInt() * step
+/** A typed number as it was typed: 0.1f is 0.10000000149 as a double, which is neither the default 0.1 nor what the code should get. */
+internal fun Float.typed(): Double = toString().toDouble()
+
+/** [v] on the slider's steps from [min]; a range that is no whole number of steps still ends at [max]. */
+internal fun snap(v: Double, min: Double, max: Double, step: Double): Double {
+    val s = (min + ((v - min) / step).roundToInt() * step).coerceIn(min, max)
     // Round away float noise (0.30000000000000004).
     return java.math.BigDecimal.valueOf(s).setScale(8, java.math.RoundingMode.HALF_UP).toDouble()
 }
@@ -656,7 +676,7 @@ private fun Console(s: ScadEditorState, onLine: ((Int) -> Unit)?) {
         val warning = MaterialTheme.colorScheme.tertiary
         Column(
             Modifier.fillMaxWidth().heightIn(max = 160.dp).background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                .verticalFocusScroll().padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             SelectionContainer {
                 Column {

@@ -37,6 +37,8 @@ internal class SceneEffects {
     var lightDir = floatArrayOf(LIGHT_X, LIGHT_Y, LIGHT_Z)
     /** Width of the light's view in mm (one uv unit of the depth map), to turn mm of penumbra into uv. */
     var lightSpanMm = 1f; private set
+    /** Depth range of the real shadow map in mm (the bias in mm is scaled by it). */
+    var lightDepthMm = REAL_FAR - REAL_NEAR; private set
     /** True when a real shadow map is rendered and may be sampled. */
     val realShadowReady get() = isRealShadow && shadowRect != null && !broken
 
@@ -142,7 +144,9 @@ internal class SceneEffects {
         Matrix.setLookAtM(view, 0, cx + lx / len * REAL_DISTANCE, cy + ly / len * REAL_DISTANCE, lz / len * REAL_DISTANCE,
             cx, cy, 0f, 0f, 0f, 1f)
         val proj = FloatArray(16)
-        Matrix.orthoM(proj, 0, -r, r, -r, r, 10f, REAL_DISTANCE * 3f)
+        val (near, far) = realDepthRange((bounds[2] - bounds[0]) / 2f, (bounds[3] - bounds[1]) / 2f, lx / len, ly / len, lz / len)
+        Matrix.orthoM(proj, 0, -r, r, -r, r, near, far)
+        lightDepthMm = far - near
         Matrix.multiplyMM(lightMvp, 0, proj, 0, view, 0)
         lightSpanMm = 2f * r
         glBindFramebuffer(GL_FRAMEBUFFER, realFbo)
@@ -168,8 +172,14 @@ internal class SceneEffects {
         glDrawArrays(GL_TRIANGLES, 0, 3)
     }
 
-    /** Lays the shadow on the beds [beds] (x0, y0, x1, y1 each; before the grid, so its lines stay on top). */
-    fun drawShadow(mvp: FloatArray, strength: Float, softMm: Float, biasMm: Float, beds: List<FloatArray>) {
+    /**
+     * Lays the shadow on the beds [beds] (x0, y0, x1, y1 each; before the grid, so its lines stay on top). [clip] is the
+     * outline of a round / odd bed relative to its origin ([origins], one per bed), empty for a rectangle.
+     */
+    fun drawShadow(
+        mvp: FloatArray, strength: Float, softMm: Float, biasMm: Float, beds: List<FloatArray>,
+        clip: FloatArray, origins: List<Pair<Float, Float>>,
+    ) {
         val rect = shadowRect ?: return
         if (broken) return
         glUseProgram(shadowProgram)
@@ -191,6 +201,7 @@ internal class SceneEffects {
             glUniformMatrix4fv(uloc(shadowProgram, "uLightMvp"), 1, false, lightMvp, 0)
             glUniform1f(uloc(shadowProgram, "uSoft"), softMm / lightSpanMm)
             glUniform1f(uloc(shadowProgram, "uBiasMm"), biasMm)
+            glUniform1f(uloc(shadowProgram, "uDepthMm"), lightDepthMm)
             val (lx, ly, lz) = lightDir
             glUniform1f(uloc(shadowProgram, "uBedNdl"), lz / kotlin.math.sqrt(lx * lx + ly * ly + lz * lz))
             glActiveTexture(GL_TEXTURE1)
@@ -200,11 +211,16 @@ internal class SceneEffects {
         glEnable(GL_BLEND)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         glDepthMask(false)
+        glUniform1i(uloc(shadowProgram, "uBedClipN"), clip.size / 2)
+        if (clip.isNotEmpty()) glUniform2fv(uloc(shadowProgram, "uBedClip"), clip.size / 2, clip, 0)
         val clipLoc = uloc(shadowProgram, "uClip")
-        for (b in beds) {
+        val originLoc = uloc(shadowProgram, "uOrigin")
+        beds.forEachIndexed { i, b ->
             val x0 = max(shifted[0], b[0]); val y0 = max(shifted[1], b[1])
             val x1 = min(shifted[2], b[2]); val y1 = min(shifted[3], b[3])
-            if (x0 >= x1 || y0 >= y1) continue
+            if (x0 >= x1 || y0 >= y1) return@forEachIndexed
+            val (ox, oy) = origins.getOrNull(i) ?: (0f to 0f)
+            glUniform2f(originLoc, ox, oy)
             glUniform4f(clipLoc, x0, y0, x1, y1)
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
         }
@@ -247,7 +263,7 @@ internal class SceneEffects {
         return false
     }
 
-    private companion object {
+    companion object {
         /** Longer side of the shadow texture, texels. */
         const val SHADOW_SIZE = 1024
         /** Room around the parts for the blur (and a dragged copy), mm. */
@@ -262,6 +278,20 @@ internal class SceneEffects {
         const val REAL_MARGIN = 300f
         /** The key light's distance from the plate centre, mm (taller than any print). */
         const val REAL_DISTANCE = 350f
+        const val REAL_NEAR = 10f
+        const val REAL_FAR = REAL_DISTANCE * 3f
+        /** Tallest parts the shadow map's depth range allows for. */
+        private const val REAL_TOP_MM = 500f
+
+        /**
+         * Near and far plane of the light at [REAL_DISTANCE] along its unit direction (lx, ly, lz) from the middle of a
+         * footprint of half size (hx, hy): never less than the plain range, wider when parts of a big project reach past it
+         * (a part towards the light was cut off by the near plane and threw no shadow). Near may be negative (behind the eye).
+         */
+        fun realDepthRange(hx: Float, hy: Float, lx: Float, ly: Float, lz: Float): Pair<Float, Float> {
+            val reach = hx * kotlin.math.abs(lx) + hy * kotlin.math.abs(ly)
+            return min(REAL_NEAR, REAL_DISTANCE - reach - REAL_TOP_MM * lz) to max(REAL_FAR, REAL_DISTANCE + reach + REAL_NEAR)
+        }
         /** Default direction towards the key light (azimuth -57.5, elevation 49 degrees in the layout lab). */
         const val LIGHT_X = 0.35f
         const val LIGHT_Y = -0.55f

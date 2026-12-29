@@ -6,6 +6,8 @@
 #include <stdexcept>
 
 #include <android/log.h>
+#include <malloc.h>
+#include <oneapi/tbb/scalable_allocator.h>
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/filesystem.hpp>
@@ -17,6 +19,7 @@
 #include <boost/make_shared.hpp>
 
 #include "libslic3r/AppConfig.hpp"
+#include "libslic3r/BeltTransform.hpp"
 #include "libslic3r/BuildVolume.hpp"
 #include "libslic3r/Exception.hpp"
 #include "libslic3r/GCode/GCodeProcessor.hpp"
@@ -134,7 +137,12 @@ Model read_model_file(const std::string &path, DynamicPrintConfig *config, Confi
         options = options | LoadStrategy::AddDefaultInstances;
     if (boost::algorithm::iends_with(path, ".step") || boost::algorithm::iends_with(path, ".stp"))
         return Model::read_from_step(path, options, nullptr, nullptr, nullptr, 0.003, 0.5, false);
-    return Model::read_from_file(path, config, substitutions, options);
+    // Without a list of ours, read_from_file() puts a 3MF's plates in one of its own and never frees them.
+    struct Plates {
+        PlateDataPtrs list;
+        ~Plates() { release_PlateData_list(list); }
+    } plates;
+    return Model::read_from_file(path, config, substitutions, options, &plates.list);
 }
 
 OrcaEngine &OrcaEngine::instance()
@@ -254,8 +262,9 @@ json OrcaEngine::select_printer_locked(const std::string &printer)
         m_bundle->update_compatible(PresetSelectCompatibleType::Always);
     }
     m_printer = printer;
-    // Keep objects on their plates when the bed size changes.
-    if (m_model && !m_model->objects.empty() && bed_rect() != m_layout_rect)
+    // Keep objects on their plates when the bed size changes. An empty scene too: a prime tower placed by hand outlives
+    // the objects and moves along.
+    if (m_model && bed_rect() != m_layout_rect)
         relayout(m_plates.size(), m_layout_rect);
     m_layout_rect = bed_rect();
 
@@ -600,14 +609,38 @@ std::unique_ptr<Model> OrcaEngine::plate_model(int plate) const
     return model;
 }
 
+namespace {
+
+// Gives freed heap back to the system. Both allocators keep some of it for reuse: tbbmalloc has the polygon and toolpath
+// points (PointsAllocator in Point.hpp), the system malloc the rest.
+void release_free_heap()
+{
+    scalable_allocation_command(TBBMALLOC_CLEAN_ALL_BUFFERS, nullptr);
+    mallopt(M_PURGE, 0);
+}
+
+struct ReleaseFreeHeapOnExit
+{
+    ~ReleaseFreeHeapOnExit() { release_free_heap(); }
+};
+
+} // namespace
+
 json OrcaEngine::slice(int plate, const std::string &gcode_out, const std::string &preview_dir, const ProgressFn &progress)
 {
+    const unsigned cancels = m_cancels; // before the wait for the lock
     std::lock_guard<std::mutex> lock(m_mutex);
     require_printer();
     if (plate < 0 || plate >= int(m_plates.size()))
         throw std::runtime_error("Invalid plate");
-    // A cancel() from before this slice (or from the smooth blend, which shares the flag) must not stop it.
+    // A cancel() from before this slice (or from the smooth blend, which shares the flag) must not stop it; one that came
+    // while it waited for the lock must. cancel() counts first and sets the flag second, so one of the two is seen here.
     m_interrupt = false;
+    if (m_cancels != cancels)
+        throw std::runtime_error("Slicing cancelled");
+
+    // Declared before the model, print and result, so it runs after they are gone: the next plate starts without their heap.
+    ReleaseFreeHeapOnExit release_on_exit;
 
     std::unique_ptr<Model> model = plate_model(plate);
     if (model->objects.empty())
@@ -637,16 +670,30 @@ json OrcaEngine::slice(int plate, const std::string &gcode_out, const std::strin
 
     const auto &area = config.option<ConfigOptionPoints>("printable_area")->values;
     BuildVolume build_volume(area, config.opt_float("printable_height"), {}, {});
+    // A belt printer's endless axis carries parts past the bed edge (PartPlate::belt_open_edge()).
+    build_volume.set_open_edge(BeltTransformPipeline::infinite_axis_edge(config));
     if (model->update_print_volume_state(build_volume) == 0)
         throw std::runtime_error("No object lies completely inside the print volume");
+    // The slicer leaves out every part that isn't completely inside; like the desktop, stop instead of printing without it.
+    std::string outside;
+    for (const ModelObject *obj : model->objects)
+        for (const ModelInstance *inst : obj->instances)
+            if (obj->printable && inst->printable && inst->print_volume_state != ModelInstancePVS_Inside) {
+                const std::string line = "\n- " + obj->name;
+                if ((outside + "\n").find(line + "\n") == std::string::npos)
+                    outside += line;
+            }
+    if (!outside.empty())
+        throw std::runtime_error("These objects lie across the edge of plate " + std::to_string(plate + 1) +
+                                 " or are too tall for the printer. Move each one completely onto or off the plate, or make it smaller:" + outside);
 
     Print print;
     print.set_status_callback([&progress](const PrintBase::SlicingStatus &s) {
         if (s.percent >= 0)
             progress(s.percent, s.text);
     });
+    print.set_machine(Machine::from_bambu_flag(m_bundle->is_bbl_vendor()));
     print.apply(*model, config);
-    print.is_BBL_printer() = m_bundle->is_bbl_vendor();
     print.set_check_multi_filaments_compatibility(!m_allow_mixed_temp);
     if (m_calib)
         print.set_calib_params(*m_calib);
@@ -681,8 +728,14 @@ json OrcaEngine::slice(int plate, const std::string &gcode_out, const std::strin
         m_running_print = p;
     };
     set_running(&print);
+    // A Cancel during the preparation above found no running print and only set the flag: stop here, not after the slice.
+    if (m_interrupt) {
+        set_running(nullptr);
+        throw std::runtime_error("Slicing cancelled");
+    }
     try {
         print.process();
+        release_free_heap(); // the G-code export is the memory peak: start it without the slicing leftovers
         gcode_path = print.export_gcode(gcode_out, &result, thumbnails);
     } catch (const CanceledException &) {
         set_running(nullptr);
@@ -696,11 +749,40 @@ json OrcaEngine::slice(int plate, const std::string &gcode_out, const std::strin
         throw;
     }
     set_running(nullptr);
+
+    // The file is replaced from here on, also when the preview below is cancelled, so what describes it is too.
+    const auto sliced_config = std::make_shared<const DynamicPrintConfig>(config);
+    m_slice_configs[plate]   = sliced_config;
+    const PrintStatistics &stats = print.print_statistics();
+    const auto &normal = result.print_statistics.modes[size_t(PrintEstimatedStatistics::ETimeMode::Normal)];
+    // What PartPlateList::store_to_3mf_structure records for a sliced plate.
+    auto info = std::make_shared<PlateData>();
+    info->gcode_prediction        = std::to_string(int(normal.time));
+    info->first_layer_time        = std::to_string(result.initial_layer_time);
+    if (stats.total_weight != 0.) {
+        char weight[32];
+        std::snprintf(weight, sizeof(weight), "%.2f", stats.total_weight);
+        info->gcode_weight = weight;
+    }
+    info->toolpath_outside        = result.toolpath_outside;
+    info->is_label_object_enabled = result.label_object_enabled;
+    info->is_support_used         = print.is_support_used();
+    info->parse_filament_info(&result);
+    // Set above from the same two; a printer without plate types has none to name.
+    if (!m_plates[plate].bed_type.empty() || !default_bed_type().empty())
+        info->config.set_deserialize_strict("curr_bed_type", config.opt_serialize("curr_bed_type"));
+    describe_slice(*info, *model, config, colors);
+    m_slice_info[gcode_path] = {info, sliced_config};
+
     // Print::cancel() is a no-op once process() returned, so Cancel during the preview is seen through m_interrupt.
     if (m_interrupt)
         throw std::runtime_error("Slicing cancelled");
     progress(100, "Done");
-    m_slice_configs[plate] = std::make_shared<const DynamicPrintConfig>(config);
+
+    // The G-code is written: free the layers and toolpaths (GBs on a dense plate) before the preview files are made.
+    // clear() keeps what is still read below, print_statistics() and is_support_used().
+    print.clear();
+    release_free_heap();
 
     json out = write_preview(result, preview_dir, &m_interrupt);
 
@@ -708,8 +790,6 @@ json OrcaEngine::slice(int plate, const std::string &gcode_out, const std::strin
     for (const auto &w : validate_warnings)
         warnings.push_back(w.string);
 
-    const PrintStatistics &stats = print.print_statistics();
-    const auto &normal = result.print_statistics.modes[size_t(PrintEstimatedStatistics::ETimeMode::Normal)];
     json roles = json::array();
     for (auto &r : out["roles"]) {
         const auto role = ExtrusionRole(r["role"].get<int>());
@@ -739,21 +819,6 @@ json OrcaEngine::slice(int plate, const std::string &gcode_out, const std::strin
     out["cost"]         = stats.total_cost;
     out["warnings"]     = warnings;
 
-    // What PartPlateList::store_to_3mf_structure records for a sliced plate.
-    auto info = std::make_shared<PlateData>();
-    info->gcode_prediction        = std::to_string(int(normal.time));
-    info->first_layer_time        = std::to_string(result.initial_layer_time);
-    if (stats.total_weight != 0.) {
-        char weight[32];
-        std::snprintf(weight, sizeof(weight), "%.2f", stats.total_weight);
-        info->gcode_weight = weight;
-    }
-    info->toolpath_outside        = result.toolpath_outside;
-    info->is_label_object_enabled = result.label_object_enabled;
-    info->is_support_used         = print.is_support_used();
-    info->parse_filament_info(&result);
-    m_slice_info[gcode_path] = info;
-
     const std::array<double, 2> origin = plate_origin(plate);
     out["origin"]       = {origin[0], origin[1]};
     return out;
@@ -761,6 +826,7 @@ json OrcaEngine::slice(int plate, const std::string &gcode_out, const std::strin
 
 void OrcaEngine::cancel()
 {
+    ++m_cancels; // before the flag: see slice()
     m_interrupt = true;
     std::lock_guard<std::mutex> cancel_lock(m_cancel_mutex);
     if (m_running_print)

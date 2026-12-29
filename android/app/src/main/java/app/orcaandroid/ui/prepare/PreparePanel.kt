@@ -1,5 +1,6 @@
 package app.orcaandroid.ui.prepare
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,12 +55,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.composed
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -142,10 +145,12 @@ fun PreparePanel(state: UiState, vm: AppViewModel, wide: Boolean) {
     androidx.activity.compose.BackHandler(enabled = page) { vm.scene.closeDetails() }
     val title = if (multi) stringResource(R.string.n_selected, ws.selectedItems.size) else obj?.name.orEmpty()
     val paneName = if (page) title else stringResource(R.string.tab_print_settings)
+    val landing = remember { androidx.compose.ui.focus.FocusRequester() }
+    if (page) FocusFromView(landing)
     Column(Modifier.fillMaxSize()) {
         if (page) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Tip(stringResource(R.string.back)) { IconButton(onClick = vm.scene::closeDetails) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } }
-            Text(title, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+            Text(title, Modifier.weight(1f).focusRequester(landing).focusable(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
         }
         // Keyed: the settings and the page don't share a scroll position.
         androidx.compose.runtime.key(page) {
@@ -153,6 +158,23 @@ fun PreparePanel(state: UiState, vm: AppViewModel, wide: Boolean) {
             Column(Modifier.fillMaxSize().semantics { paneTitle = paneName }.scrollingFocus(scroll).verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!page) PresetsTab(state, vm) else if (multi) MultiSelectionCard(state, vm) else ObjectDetails(state, vm, ws.selection!!.obj)
             }
+        }
+    }
+}
+
+/**
+ * While this is shown, keys belong to the panel: focus goes from the 3D view, whose arrows move the objects, to
+ * [landing], and back to the view afterwards. Focus that is somewhere else stays there.
+ */
+@Composable
+private fun FocusFromView(landing: androidx.compose.ui.focus.FocusRequester) {
+    val root = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        fun view() = app.orcaandroid.render.PlateView.active?.get()?.takeIf { it.isAttachedToWindow }
+        val took = view()?.hasFocus() == true && runCatching { landing.requestFocus() }.isSuccess
+        onDispose {
+            // Posted: moving the focus between views while Compose applies its changes is not safe.
+            if (took) root.post { if (root.rootView.findFocus()?.onCheckIsTextEditor() != true) view()?.requestFocus() }
         }
     }
 }
@@ -523,11 +545,18 @@ private fun WipeTowerRow(state: UiState, vm: AppViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(vm.translator.tr("Prime tower"), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         if (pos != null) {
-            NumberField(pos.first, { vm.scene.setWipeTower(plate.index, it to pos.second) }, Modifier.weight(1f), "X", "mm", 1)
-            NumberField(pos.second, { vm.scene.setWipeTower(plate.index, pos.first to it) }, Modifier.weight(1f), "Y", "mm", 1)
+            val version = state.workspace.scene.meshVersion
+            // The place asked for last, until the engine answers: Y typed right after X must not bring the old X back.
+            var asked by remember(plate.index, version, pos) { mutableStateOf(pos) }
+            fun move(to: Pair<Float, Float>) { asked = to; vm.scene.setWipeTower(plate.index, to) }
+            // Per plate: a number typed for one plate never goes to the next one.
+            key(plate.index) {
+                NumberField(pos.first, { move(it to asked.second) }, Modifier.weight(1f), "X", "mm", 1, answer = version)
+                NumberField(pos.second, { move(asked.first to it) }, Modifier.weight(1f), "Y", "mm", 1, answer = version)
+            }
             Tip(stringResource(R.string.reset)) { IconButton(onClick = { vm.scene.setWipeTower(plate.index, null) }) { Icon(Icons.Default.Delete, stringResource(R.string.reset)) } }
         } else {
-            TextButton(onClick = { vm.scene.setWipeTower(plate.index, 15f to 150f) }) { Text(stringResource(R.string.set_position)) }
+            TextButton(onClick = { vm.scene.fixWipeTower(plate.index) }) { Text(stringResource(R.string.set_position)) }
         }
     }
 }
@@ -571,8 +600,7 @@ private fun ObjectDetails(state: UiState, vm: AppViewModel, objIndex: Int) {
         Vec3Fields(stringResource(R.string.scale), inst.scale.x * 100, inst.scale.y * 100, inst.scale.z * 100, "%",
             { x, y, z -> vm.scene.setTransform(scale = Vec3(x / 100, y / 100, z / 100)) }, 1)
         Vec3Fields(stringResource(R.string.size), inst.size.x, inst.size.y, inst.size.z, "mm", { x, y, z ->
-            vm.scene.setTransform(scale = Vec3(inst.scale.x * x / inst.size.x.coerceAtLeast(1e-3f), inst.scale.y * y / inst.size.y.coerceAtLeast(1e-3f),
-                inst.scale.z * z / inst.size.z.coerceAtLeast(1e-3f)))
+            vm.scene.setTransform(scale = scaleForSize(inst.scale, inst.size, Vec3(x, y, z), app.orcaandroid.ui.components.ownAxes(inst.rotation)))
         })
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.mirror), style = MaterialTheme.typography.labelMedium)
@@ -619,6 +647,16 @@ private fun ObjectDetails(state: UiState, vm: AppViewModel, objIndex: Int) {
     }
 }
 
+/**
+ * The copy's scale that makes its box [size] (world axes) come out as [wanted]. The scale is on the copy's own axes, which a
+ * turn swaps: [own] ([app.orcaandroid.ui.components.ownAxes]) names them; null (a free angle) keeps the axes as they are.
+ */
+internal fun scaleForSize(scale: Vec3, size: Vec3, wanted: Vec3, own: IntArray?): Vec3 {
+    val world = floatArrayOf(wanted.x / size.x.coerceAtLeast(1e-3f), wanted.y / size.y.coerceAtLeast(1e-3f), wanted.z / size.z.coerceAtLeast(1e-3f))
+    val f = FloatArray(3).also { o -> for (i in 0..2) o[own?.get(i) ?: i] = world[i] }
+    return Vec3(scale.x * f[0], scale.y * f[1], scale.z * f[2])
+}
+
 /** Position, rotation and size of the selected part, in its object's coordinates. */
 @Composable
 private fun VolumeTransform(vm: AppViewModel, v: Volume) {
@@ -643,6 +681,12 @@ private fun volumeLabel(t: VolumeType) = stringResource(
     }
 )
 
+/** [r] with a new start; one at or above the end moves the end 0.5 mm above it (desktop: GUI_ObjectLayers.cpp). */
+internal fun rangeFrom(r: LayerRange, from: Float): LayerRange = r.copy(from = from, to = if (from < r.to) r.to else from + 0.5f)
+
+/** [r] with a new end; null when it is not above the start. */
+internal fun rangeTo(r: LayerRange, to: Float): LayerRange? = if (to > r.from) r.copy(to = to) else null
+
 /** Height ranges with their own settings (desktop: "Height range modifier"). */
 @Composable
 private fun LayerRanges(vm: AppViewModel, obj: Int, ranges: List<LayerRange>, height: Float, canAdd: Boolean) {
@@ -655,8 +699,14 @@ private fun LayerRanges(vm: AppViewModel, obj: Int, ranges: List<LayerRange>, he
     }
     ranges.forEachIndexed { i, r ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            NumberField(r.from, { v -> vm.scene.setLayerRanges(obj, ranges.mapIndexed { j, x -> if (j == i) x.copy(from = v) else x }) }, Modifier.weight(1f), stringResource(R.string.from), "mm")
-            NumberField(r.to, { v -> vm.scene.setLayerRanges(obj, ranges.mapIndexed { j, x -> if (j == i) x.copy(to = v) else x }) }, Modifier.weight(1f), stringResource(R.string.to), "mm")
+            // A refused end leaves the range as it is; [refused] then makes the field show it again.
+            var refused by remember { mutableIntStateOf(0) }
+            fun put(changed: LayerRange?) {
+                if (changed == null) refused++
+                else vm.scene.setLayerRanges(obj, ranges.mapIndexed { j, x -> if (j == i) changed else x })
+            }
+            NumberField(r.from, { v -> put(rangeFrom(r, v)) }, Modifier.weight(1f), stringResource(R.string.from), "mm")
+            NumberField(r.to, { v -> put(rangeTo(r, v)) }, Modifier.weight(1f), stringResource(R.string.to), "mm", answer = refused)
             Tip(stringResource(R.string.settings)) { IconButton(onClick = { vm.presets.openEditor(EditorTarget.Range(obj, i)) }) { Icon(Icons.Default.Tune, stringResource(R.string.settings)) } }
             Tip(stringResource(R.string.delete)) { IconButton(onClick = { vm.scene.setLayerRanges(obj, ranges.filterIndexed { j, _ -> j != i }) }) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) } }
         }

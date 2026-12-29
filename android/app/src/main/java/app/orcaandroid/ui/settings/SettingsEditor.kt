@@ -1,7 +1,6 @@
 package app.orcaandroid.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,9 +91,12 @@ import app.orcaandroid.core.Translator
 import app.orcaandroid.core.userMessage
 import app.orcaandroid.plugins.Plugins
 import app.orcaandroid.ui.AppViewModel
+import app.orcaandroid.ui.CreateNamedDocument
 import app.orcaandroid.ui.EditorTarget
 import app.orcaandroid.ui.UiState
 import app.orcaandroid.ui.WIDE_LAYOUT
+import app.orcaandroid.ui.components.KeyboardOnOk
+import app.orcaandroid.ui.components.rowKeys
 import app.orcaandroid.ui.components.ConfirmDialog
 import app.orcaandroid.ui.components.PickerDialog
 import app.orcaandroid.ui.components.PickerItem
@@ -162,7 +164,7 @@ private fun PresetEditor(state: UiState, vm: AppViewModel, type: PresetType, pic
     var confirmDelete by remember { mutableStateOf(false) }
     var comparePick by remember { mutableStateOf(pickCompare) }
     var menu by remember { mutableStateOf(false) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let { u -> vm.presets.exportPreset(type, u) } }
+    val export = rememberLauncherForActivityResult(CreateNamedDocument()) { it?.let { u -> vm.presets.exportPreset(type, u) } }
     val source = EditSource(
         type,
         value = { k -> state.device.value(type, k) },
@@ -272,7 +274,8 @@ private fun EditorFrame(
     val expert = state.device.expertSettings
     val vendorPrinter = type == PresetType.PRINTER && !objectMode &&
         state.device.printers.firstOrNull { it.name == state.device.printer }?.let { it.system || it.base.isNotEmpty() } == true
-    fun allowed(def: OptionDef) = expert || shownWithoutExpert(type, def.key, def.mode, vendorPrinter) || source.isModified(def.key) || def.key == focus
+    val placed = remember(type) { vm.presets.settingsLayout(type).flatMap { p -> p.groups.flatMap { it.options } }.toSet() }
+    fun allowed(def: OptionDef) = expert || (shownWithoutExpert(type, def.key, def.mode, vendorPrinter) && hasDesktopName(def, def.key in placed)) || source.isModified(def.key) || def.key == focus
     val shownMode = if (expert) mode else mode.coerceAtMost(1)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -291,8 +294,10 @@ private fun EditorFrame(
             tabs()
             if (searching) {
                 val focus = remember { FocusRequester() }
-                OutlinedTextField(query, { query = it }, placeholder = { Text(stringResource(R.string.search_setting)) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).focusRequester(focus))
+                KeyboardOnOk { tv, _ ->
+                    OutlinedTextField(query, { query = it }, placeholder = { Text(stringResource(R.string.search_setting)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).focusRequester(focus).then(tv).rowKeys())
+                }
                 LaunchedEffect(Unit) { focus.requestFocus() }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
@@ -443,8 +448,11 @@ private fun buildPages(layout: List<SettingsPage>, defs: Map<String, OptionDef>)
 /** Option key -> label of the desktop row it shares (see [SettingsGroup.rows]). */
 private fun List<SettingsPage>.rowLabels(): Map<String, String> = flatMap { p -> p.groups.flatMap { it.rows.entries } }.associate { it.key to it.value }
 
-/** "Cool Plate · First layer" for an option on a shared row, else the option's own label. */
-private fun withRow(row: String?, own: String, tr: Translator): String = row?.let { tr.tr(it) }?.takeIf { it != own }?.let { "$it · $own" } ?: own
+/** "Cool Plate · First layer" for an option on a shared row, else the option's own label. An option without one ([own] is empty) has the row's, or its key. */
+internal fun withRow(row: String?, own: String, key: String, tr: (String) -> String): String {
+    val shared = row?.let(tr).orEmpty()
+    return if (shared == own) own.ifEmpty { key } else listOf(shared, own).filter { it.isNotEmpty() }.joinToString(" · ")
+}
 
 private fun suggestUserName(base: String, customSuffix: String): String = base.substringBefore(" @").trim().ifEmpty { base } + customSuffix
 
@@ -465,7 +473,7 @@ private fun OptionRow(
 ) {
     var showTooltip by remember { mutableStateOf(false) }
     // Options sharing a desktop row carry its label: six plates each have a "First layer" / "Other layers".
-    val text = withRow(row, tr.tr(def.label.ifEmpty { def.fullLabel.ifEmpty { def.key } }), tr)
+    val text = withRow(row, tr.tr(def.label.ifEmpty { def.fullLabel }), def.key, tr::tr)
     val label: @Composable (Modifier) -> Unit = { m ->
         Row(m, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).background(if (modified) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surface, CircleShape))
@@ -504,7 +512,7 @@ private fun OptionRow(
     if (showTooltip) {
         AlertDialog(
             onDismissRequest = { showTooltip = false },
-            title = { Text(if (row != null) text else tr.tr(def.fullLabel.ifEmpty { def.label })) },
+            title = { Text(if (row != null) text else tr.tr(def.fullLabel.ifEmpty { def.label }).ifEmpty { def.key }) },
             text = {
                 Column {
                     if (def.tooltip.isNotEmpty()) Text(tr.tr(def.tooltip), style = MaterialTheme.typography.bodyMedium)
@@ -548,7 +556,7 @@ private fun OptionEditor(def: OptionDef, value: String, enabled: Boolean, tr: Tr
         def.pluginType.isNotEmpty() && def.type == "strings" -> PluginPicker(def, value, enabled, tr, onChange)
         def.baseType == "bool" && single -> Switch(checked = value == "1", onCheckedChange = { onChange(if (it) "1" else "0") }, enabled = enabled)
         def.enumValues.isNotEmpty() && single -> EnumEditor(def, value, enabled, tr, onChange)
-        def.isCode || def.multiline -> CodeEditor(tr.tr(def.label), value, enabled, onChange)
+        def.isCode || def.multiline -> CodeEditor(tr.tr(def.label), def.type, value, enabled, onChange)
         else -> TextEditor(def, value, enabled, tr, onChange)
     }
 }
@@ -628,20 +636,22 @@ private fun TextEditor(def: OptionDef, value: String, enabled: Boolean, tr: Tran
         val edited = if (plain != null) quoted(text.trim()) else text.trim()
         if (edited != value) onChange(edited)
     }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { text = it },
-        singleLine = true,
-        enabled = enabled,
-        suffix = if (def.sidetext.isNotEmpty() && !def.sidetext.startsWith("%")) { { Text(tr.tr(def.sidetext), maxLines = 1) } } else null,
-        isError = numeric && !isValidNumber(def, text.trim()),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (numeric && !def.isVector) KeyboardType.Decimal else KeyboardType.Text,
-            imeAction = ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(onDone = { commit() }),
-        modifier = Modifier.fillMaxWidth().onFocusChanged { if (focused && !it.isFocused) commit(); focused = it.isFocused },
-    )
+    KeyboardOnOk { tv, done ->
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            singleLine = true,
+            enabled = enabled,
+            suffix = if (def.sidetext.isNotEmpty() && !def.sidetext.startsWith("%")) { { Text(tr.tr(def.sidetext), maxLines = 1) } } else null,
+            isError = numeric && !isValidNumber(def, text.trim()),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (numeric && !def.isVector) KeyboardType.Decimal else KeyboardType.Text,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { commit(); done() }),
+            modifier = Modifier.fillMaxWidth().then(tv).rowKeys().onFocusChanged { if (focused && !it.isFocused) commit(); focused = it.isFocused },
+        )
+    }
 }
 
 /**
@@ -669,30 +679,32 @@ private fun isValidNumber(def: OptionDef, text: String): Boolean {
 
 /** Multi-line values (G-code, notes, post-processing) open a full-size editor. */
 @Composable
-private fun CodeEditor(title: String, value: String, enabled: Boolean, onChange: (String) -> Unit) {
+private fun CodeEditor(title: String, type: String, value: String, enabled: Boolean, onChange: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val empty = stringResource(R.string.empty)
     OutlinedButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-        Text(unescape(value).lineSequence().firstOrNull()?.ifEmpty { empty } ?: empty, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(codeText(type, value).lineSequence().firstOrNull()?.ifEmpty { empty } ?: empty, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     if (open) {
         // Values are stored escaped ("\n" as two characters); edit them as real lines.
-        var text by remember { mutableStateOf(unescape(value)) }
+        var text by remember { mutableStateOf(codeText(type, value)) }
         AlertDialog(
             onDismissRequest = { open = false },
             title = { Text(title) },
             text = {
-                OutlinedTextField(text, { text = it }, textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp, max = 600.dp))
+                KeyboardOnOk { tv, _ ->
+                    OutlinedTextField(text, { text = it }, textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 300.dp, max = 600.dp).then(tv))
+                }
             },
-            confirmButton = { TextButton(onClick = { open = false; onChange(escape(text)) }) { Text(stringResource(R.string.apply)) } },
+            confirmButton = { TextButton(onClick = { open = false; if (text != codeText(type, value)) onChange(codeValue(type, value, text)) }) { Text(stringResource(R.string.apply)) } },
             dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
 
 /** Inverse of libslic3r's escape_string_cstyle for the characters G-code templates use. */
-private fun unescape(s: String): String {
+internal fun unescape(s: String): String {
     val v = if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) s.substring(1, s.length - 1) else s
     val out = StringBuilder()
     var i = 0
@@ -711,9 +723,6 @@ private fun unescape(s: String): String {
     }
     return out.toString()
 }
-
-private fun escape(s: String): String =
-    s.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\"", "\\\"").replace("\t", "\\t")
 
 /**
  * The process options the user pinned, edited in place under the process picker, plus the button that
@@ -788,7 +797,7 @@ private fun CompareView(vm: AppViewModel, target: EditorTarget.Compare) {
             items(diff, key = { it }) { key ->
                 val d = defs[key]
                 Column(Modifier.padding(vertical = 6.dp)) {
-                    Text(withRow(rows[key], tr.tr(d?.let { it.label.ifEmpty { it.fullLabel } } ?: key), tr), style = MaterialTheme.typography.bodyMedium)
+                    Text(withRow(rows[key], tr.tr(d?.let { it.label.ifEmpty { it.fullLabel } }.orEmpty()), key, tr::tr), style = MaterialTheme.typography.bodyMedium)
                     Row {
                         Text(unescape(left[key] ?: "—").take(200), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         Text(unescape(right[key] ?: "—").take(200), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)

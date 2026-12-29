@@ -9,8 +9,10 @@ import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
 /** A printer found on the local network. */
@@ -18,42 +20,52 @@ data class DiscoveredPrinter(val name: String, val type: HostType, val address: 
 
 /**
  * Finds printers on the LAN: Moonraker, OctoPrint and PrusaLink via mDNS/DNS-SD, Bambu Lab
- * printers via their SSDP announcements (UDP 2021). Emits each printer once while collected.
+ * printers via their SSDP announcements (UDP 2021), Creality printers via [CrealityMdns]. Emits each printer once while collected.
  */
 class Discovery(private val context: Context) {
 
     fun scan(): Flow<DiscoveredPrinter> = callbackFlow {
-        val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
-        val seen = HashSet<String>()
+        // Each part may be missing or refused by the system (it throws then): the others still search, and nothing leaves the flow.
+        val nsd = context.getSystemService(Context.NSD_SERVICE) as? NsdManager
+        val seen = java.util.Collections.synchronizedSet(HashSet<String>())
         fun emit(p: DiscoveredPrinter) {
             if (seen.add("${p.type}:${p.address}")) trySend(p)
         }
 
+        // Before Android 14 only one resolve may run at a time: a second printer found meanwhile fails (already active), so ask again.
+        fun resolve(found: NsdServiceInfo, type: HostType, retries: Int) {
+            val listener = object : NsdManager.ResolveListener {
+                override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                    if (retries > 0) launch {
+                        delay(RESOLVE_RETRY_MS)
+                        resolve(found, type, retries - 1)
+                    }
+                }
+                override fun onServiceResolved(info: NsdServiceInfo) {
+                    @Suppress("DEPRECATION")
+                    val host = info.host?.hostAddress ?: return
+                    val port = if (info.port == 80) "" else ":${info.port}"
+                    emit(DiscoveredPrinter(info.serviceName, type, "$host$port"))
+                }
+            }
+            @Suppress("DEPRECATION")
+            runCatching { nsd?.resolveService(found, listener) }
+        }
+
         val listeners = SERVICES.map { (service, type) ->
             object : NsdManager.DiscoveryListener {
-                override fun onServiceFound(info: NsdServiceInfo) {
-                    @Suppress("DEPRECATION")
-                    nsd.resolveService(info, object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {}
-                        override fun onServiceResolved(info: NsdServiceInfo) {
-                            @Suppress("DEPRECATION")
-                            val host = info.host?.hostAddress ?: return
-                            val port = if (info.port == 80) "" else ":${info.port}"
-                            emit(DiscoveredPrinter(info.serviceName, type, "$host$port"))
-                        }
-                    })
-                }
+                override fun onServiceFound(info: NsdServiceInfo) = resolve(info, type, RESOLVE_RETRIES)
                 override fun onDiscoveryStarted(serviceType: String) {}
                 override fun onDiscoveryStopped(serviceType: String) {}
                 override fun onServiceLost(info: NsdServiceInfo) {}
                 override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {}
                 override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
-            }.also { nsd.discoverServices(service, NsdManager.PROTOCOL_DNS_SD, it) }
+            }.also { runCatching { nsd?.discoverServices(service, NsdManager.PROTOCOL_DNS_SD, it) } }
         }
 
         // Bambu printers broadcast SSDP NOTIFY messages every few seconds.
-        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val multicast = wifi.createMulticastLock("orca-discovery").apply { setReferenceCounted(false); acquire() }
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val multicast = runCatching { wifi?.createMulticastLock("orca-discovery")?.apply { setReferenceCounted(false); acquire() } }.getOrNull()
         val running = java.util.concurrent.atomic.AtomicBoolean(true)
         val ssdp = thread(name = "bambu-ssdp", isDaemon = true) {
             runCatching {
@@ -81,15 +93,23 @@ class Discovery(private val context: Context) {
             }
         }
 
+        val creality = thread(name = "creality-mdns", isDaemon = true) {
+            runCatching { CrealityMdns.scan(running::get) { name, address -> emit(DiscoveredPrinter(name, HostType.CREALITY, address)) } }
+        }
+
         awaitClose {
             running.set(false)
-            listeners.forEach { runCatching { nsd.stopServiceDiscovery(it) } }
-            multicast.release()
+            listeners.forEach { runCatching { nsd?.stopServiceDiscovery(it) } }
+            runCatching { multicast?.release() }
             ssdp.interrupt()
+            creality.interrupt()
         }
     }
 
     private companion object {
+        const val RESOLVE_RETRY_MS = 500L
+        const val RESOLVE_RETRIES = 20
+
         val SERVICES = listOf(
             "_moonraker._tcp." to HostType.MOONRAKER,
             "_octoprint._tcp." to HostType.OCTOPRINT,

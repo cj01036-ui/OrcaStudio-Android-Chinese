@@ -39,6 +39,7 @@
     <string name="redone">Wiederholt</string>
     <string name="printer_no_answer">Der Drucker hat nicht geantwortet.</string>
     <string name="printer_no_answer_hint">Prüfe, ob er eingeschaltet und mit diesem Wi-Fi verbunden ist.</string>
+    <string name="printer_command_unconfirmed">Der Drucker hat den Befehl nicht bestätigt. Prüfe am Drucker, ob er funktioniert hat, bevor du es erneut versuchst.</string>
     <string name="printer_send_failed">Senden an den Drucker fehlgeschlagen.</string>
     <string name="error_details">Details</string>
     <string name="error_bambu_sign_in_token">Bambu-Anmeldung fehlgeschlagen (Token: obn %1$d, HTTP %2$d)%3$s</string>
@@ -538,6 +539,9 @@
     <string name="no_web_ui">Dieser Druckertyp hat keine Weboberfläche.</string>
     <string name="not_sliced">Diese Platte wurde noch nicht gesliced.</string>
     <string name="notify_progress">In Benachrichtigungen zeigen</string>
+    <string name="monitor_no_connection">Keine Verbindung</string>
+    <string name="monitor_action_failed">%1$s fehlgeschlagen: %2$s</string>
+    <string name="monitor_action_unsupported">%1$s wird von diesem Drucker nicht unterstützt</string>
     <string name="object_info">%1$d× · Platte %2$s · %3$d Dreiecke</string>
     <string name="object_settings">Objekteinstellungen (%d)</string>
     <string name="object_settings_title">Objekteinstellungen</string>
@@ -589,6 +593,7 @@
     <string name="slice_large_model">Großes Modell: Tippe auf „Slicen“, um zu starten</string>
     <string name="preparing">Vorbereiten…</string>
     <string name="preparing_calibration">Bereite Kalibrierung vor…</string>
+    <string name="writing_preview">Schreibe Vorschau…</string>
     <string name="preset_exported">Preset exportiert</string>
     <string name="print">Drucken</string>
     <string name="ams_mapping_title">Filament → AMS-Fach</string>
@@ -672,6 +677,7 @@
     <string name="selecting_printer">Wähle Drucker…</string>
     <string name="send">Senden</string>
     <string name="sent_to_printer">An den Drucker gesendet</string>
+    <string name="send_cancelled">Senden abgebrochen</string>
     <string name="serial_number">Seriennummer</string>
     <string name="set_position">Position setzen</string>
     <string name="set_up_connection">Verbindung einrichten</string>
@@ -758,7 +764,8 @@
     <string name="slicing_stuck_text">Das Slicen steckt in einem langen Schritt eines sehr dichten Modells fest und stoppt erst an dessen Ende – das kann Minuten dauern. Du kannst warten oder die App neu starten: Dein Projekt wird vom letzten Speicherstand wieder geöffnet (einige Änderungen kurz vor Beginn des Slicens gehen möglicherweise verloren).</string>
     <string name="slicing_stuck_restart">App neu starten</string>
     <string name="slicing_interrupted">Das Slicen wurde unterbrochen. Tippe auf „Slicen“, um erneut zu starten.</string>
-    <string name="slicing_interrupted_memory">Das Slicen wurde unterbrochen: Dem Gerät ist der Speicher ausgegangen. Tippe auf „Slicen“, um erneut zu starten.</string>
+    <string name="slicing_interrupted_memory">Das Slicen wurde unterbrochen: Dem Gerät ist der Speicher ausgegangen. Eine größere Schichthöhe, weniger Objekte auf der Platte oder das Schließen anderer Apps können helfen.</string>
+    <string name="closed_for_memory">Die App wurde geschlossen, weil dem Gerät der Speicher ausgegangen ist. Eine größere Schichthöhe, weniger Objekte auf der Platte oder das Schließen anderer Apps können helfen.</string>
     <string name="slicing">Slicen</string>
     <string name="smooth">Glätten</string>
     <string name="source_code">Quellcode</string>
@@ -802,6 +809,7 @@
     <string name="printer_mismatch_title">Anderes Druckermodell</string>
     <string name="printer_mismatch_text">Diese Datei wurde für %1$s geslict, aber der verbundene Drucker ist %2$s. G-Code für das falsche Modell kann fehlschlagen oder den Drucker beschädigen.</string>
     <string name="print_anyway">Trotzdem drucken</string>
+    <string name="print_printer_changed">Der Drucker wurde gewechselt, daher wurde der Druck nicht gestartet.</string>
     <string name="send_anyway">Trotzdem senden</string>
     <string name="device_status">Druckerstatus</string>
     <string name="status_unknown">Warte auf Status…</string>
@@ -825,6 +833,7 @@
     <string name="undo">Rückgängig</string>
     <string name="updating_vendor">Aktualisiere %1$s (%2$d/%3$d)…</string>
     <string name="use_preset_host">%s aus dem Drucker-Preset verwenden</string>
+    <string name="print_queued">Zur Warteschlange des Druckers hinzugefügt; der Druck hat noch nicht begonnen.</string>
     <string name="variable_layer_height">Variable Schichthöhe</string>
     <string name="view">Ansicht</string>
     <string name="view_fit">Platte einpassen</string>
@@ -849,6 +858,8 @@
     <string name="vol_negative">Negatives Volumen</string>
     <string name="vol_part">Teil</string>
     <string name="web_ui_url">Web-UI-Adresse (optional)</string>
+    <string name="bambuddy_url">Bambuddy-Adresse (optional)</string>
+    <string name="bambuddy_hint">Wenn du einen Bambuddy-Server betreibst, öffnet sich seine Seite im Tab „Gerät“.</string>
     <string name="width">Breite</string>
     <string name="y_axis">Y-Achse</string>
     <string name="web_ui_error">%s kann nicht geladen werden</string>
@@ -875,6 +886,14 @@
     <string name="bambu_account_region_note">Wähle, wo das Bambu-Konto registriert ist. Das bestimmt die Anmeldeseite und die Cloud-Dienste, unabhängig von der App-Sprache. Bei einer Änderung wird das Bambu-Konto abgemeldet und die App neu gestartet.</string>
     <string name="bambu_account_region_busy">Gerade wird geslict, gesendet oder gedruckt. Ändere die Region des Bambu-Kontos, sobald der Vorgang abgeschlossen ist.</string>
     <string name="bambu_account_region_sign_out_failed">Das Bambu-Konto konnte nicht abgemeldet werden. Die Kontoregion wurde nicht geändert.</string>
+    <string name="bambu_account_no_loopback">Die Browser-Anmeldung konnte auf diesem Gerät nicht gestartet werden. Versuche es erneut oder melde dich mit deiner E-Mail-Adresse und einem Passwort an. Wenn dein Konto keines hat, lege zuerst auf der Bambu-Website ein Passwort fest.</string>
+    <string name="bambu_account_no_browser">Für diese Anmeldung wurde kein Webbrowser gefunden. Installiere einen oder melde dich mit deiner E-Mail-Adresse und einem Passwort an.</string>
+    <string name="bambu_account_browser_timeout">Die Browser-Anmeldung hat zu lange gedauert und wurde beendet. Tippe erneut auf die Schaltfläche, um es noch einmal zu versuchen.</string>
+    <string name="bambu_browser_done">Anmeldung erhalten</string>
+    <string name="bambu_browser_done_text">Kehre zu OrcaStudio-Android zurück, um abzuschließen.</string>
+    <string name="bambu_browser_failed">Anmeldung nicht abgeschlossen</string>
+    <string name="bambu_browser_failed_text">Kehre zu OrcaStudio-Android zurück und versuche es erneut.</string>
+    <string name="bambu_browser_return">Zurück zu OrcaStudio-Android</string>
     <string name="printer_message">Druckermeldung</string>
     <string name="printer_messages">Druckermeldungen</string>
     <string name="printer_error_code">Druckerfehler %1$s</string>
@@ -920,7 +939,8 @@
     <string name="sync_cloud_presets_text">Deine Prozess-, Filament- und Drucker-Presets aus der Bambu-Cloud</string>
     <string name="syncing_cloud_presets">Presets aus dem Bambu-Konto werden geladen…</string>
     <string name="crash_title">Die App wurde unerwartet beendet</string>
-    <string name="crash_text">Das ist der Bericht zum letzten Absturz. Kopiere ihn und schick ihn mit; prüfe ihn vorher auf Seriennummer oder IP-Adresse deines Druckers und ersetze sie.</string>
+    <string name="crash_text">Das ist der Bericht zum letzten Absturz. „Auf GitHub melden“ kopiert ihn und öffnet im Browser das Fehlerformular mit App-Build, Gerät und Android-Version ausgefüllt; füge den Bericht in das Textfeld für den Absturzbericht ein. Nichts wird gesendet, bis du es dort absendest. Prüfe ihn zuerst auf private Daten.</string>
+    <string name="crash_report_github">Auf GitHub melden</string>
     <string name="copy">Kopieren</string>
     <string name="bambu_cloud_hint">Optional, standardmäßig aus. Über dein Bambu-Konto funktionieren Status, Druckermeldungen und Filamentabgleich auch, wenn der Drucker nicht im selben Netz ist. Beim Cloud-Druck wird die Druckdatei zu Bambu hochgeladen. Das Ausschalten wirkt vollständig nach einem Neustart der App.</string>
     <string name="bambu_cloud">Bambu-Cloud nutzen, wenn der Drucker nicht im selben Netz ist</string>
@@ -931,9 +951,10 @@
     <string name="backup_export_warning">Die Sicherung enthält die Zugangscodes deiner Drucker, die Bambu- und Orca-Cloud-Anmeldung und das Slicer-Zertifikat. Sie wird mit dieser Passphrase verschlüsselt; ohne sie lässt sich die Datei nicht öffnen, und eine vergessene Passphrase kann nicht wiederhergestellt werden. Bewahre die Datei privat auf.</string>
     <string name="backup_import">Sicherung wiederherstellen</string>
     <string name="backup_import_text">Ersetzt die aktuellen Einstellungen, Verbindungen und Benutzer-Profile; die App startet neu</string>
-    <string name="backup_import_warning">Gib die Passphrase der Sicherung ein. Die aktuellen Einstellungen, Verbindungen, Benutzer-Profile und die Anmeldung werden ersetzt, und die App startet neu.</string>
+    <string name="backup_import_warning">Gib die Passphrase der Sicherung ein. Die aktuellen Einstellungen, Verbindungen, Benutzer-Profile und die Anmeldung werden ersetzt, und die App startet neu. Das geöffnete Projekt behält seine Einstellungswerte; sie werden dann möglicherweise als ungespeicherte Änderungen angezeigt.</string>
     <string name="backup_working">Sicherung…</string>
     <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="backup_passphrase_lost">Die Sicherung wurde nicht gespeichert: Die App wurde geschlossen, während die Dateiauswahl geöffnet war. Starte die Sicherung erneut.</string>
     <string name="passphrase">Passphrase</string>
     <string name="passphrase_repeat">Passphrase wiederholen</string>
     <string name="passphrase_min">Mindestens %1$d Zeichen</string>
@@ -1154,6 +1175,7 @@
     <string name="shape_add">Form hinzufügen</string>
     <string name="shape_start">Füge eine Form aus der Formenliste hinzu, um auf der Platte mit dem Bauen zu beginnen.</string>
     <string name="shape_empty">Füge eine Form aus der Liste oben hinzu, um zu beginnen.</string>
+    <string name="shape_remote_hint">Die Pfeiltasten verschieben die Form. OK wechselt zu den Schaltflächen, Zurück führt wieder zur Form.</string>
     <string name="shape_preview_help">Form antippen zum Auswählen · ziehen zum Verschieben · leeren Bereich ziehen zum Drehen</string>
     <string name="shape_multi">%1$d Formen ausgewählt: Verschiebe sie mit den Pfeiltasten, gruppiere oder richte sie aus.</string>
     <string name="shape_box">Quader</string>
@@ -1283,6 +1305,7 @@
     <string name="shape_blend_hint">Rundet die Kanten, an denen sich die Formen der Gruppe treffen, und die Ränder von Löchern (in „Bauen“). Funktioniert mit Quadern, abgerundeten Quadern, runden Zylindern und Kegeln sowie Kugeln.</string>
     <string name="shape_blend_unsupported">„Übergänge verschmelzen“ kann noch nicht mit „%1$s“ umgehen: nur Quader, abgerundete Quader, runde Zylinder und Kegel sowie Kugeln, nicht hohl; Löcher nur direkt in der Gruppe mit verschmolzenen Übergängen.</string>
     <string name="shape_scale">Skalierung in Prozent (ganze Gruppe)</string>
+    <string name="shape_scale_limits">Skalierung nicht geändert: Sie muss zwischen 1 und 10000 Prozent liegen.</string>
     <string name="shape_blending">Verschmelze Übergänge…</string>
     <string name="shape_shell_wall">Wand (mm, 0 = massiv)</string>
     <string name="shape_open_top">Oben offen</string>
@@ -1361,6 +1384,7 @@
     <string name="lab_scale_hint">Die Größen werden beim Loslassen des Schiebereglers angewendet.</string>
     <string name="lab_show_plates">Plattenumschalter über der 3D-Ansicht anzeigen</string>
     <string name="lab_plate_hd">Detaillierte Platten: dunkle Platte mit der Betttyp-Beschriftung wie im Original (von unten durchscheinend)</string>
+    <string name="lab_plate_realistic">Realistische Platten: jeder Betttyp in seiner echten Farbe und Textur (erfordert detaillierte Platten)</string>
     <string name="scad_draft_preview">Entwurf während des Ziehens</string>
     <string name="scad_on_plate">Entwurf auf der Platte zeigen</string>
     <string name="scad_off_plate">Zurück zur Entwurfsansicht</string>
@@ -1462,6 +1486,7 @@
     <string name="camera_save_failed">Schnappschuss konnte nicht gespeichert werden</string>
     <string name="camera_unreachable">Die Kamera des Druckers ist nicht erreichbar. Ist dieses Gerät im selben Netzwerk und der Drucker an?</string>
     <string name="camera_rejected">Der Drucker hat die Verbindung abgelehnt. Prüfe den Zugangscode.</string>
+    <string name="camera_liveview_off">Das Live-Bild ist am Drucker ausgeschaltet. Schalte LAN Only Liveview in den Netzwerkeinstellungen des Druckers ein und drücke dann auf Start.</string>
     <string name="camera_broken">Die Kameraverbindung wurde getrennt. Mit Start erneut versuchen.</string>
     <string name="control_title">Steuerung</string>
     <string name="control_tab_main">Steuerung</string>
@@ -1599,6 +1624,8 @@
     <string name="host_type_mks">MKS WiFi</string>
     <string name="host_type_bambu_lan">Bambu Lab (LAN)</string>
     <string name="host_type_bambu_signed">Bambu Lab (signiert, kein LAN-Modus)</string>
+    <string name="host_type_crealityprint">Creality K1 / K2 (Beta, nicht auf einem echten Drucker getestet)</string>
+    <string name="host_type_elegoolink">Elegoo Centauri / Neptune (Beta, nicht auf einem echten Drucker getestet)</string>
     <string name="host_type_web_ui_only">Nur Weboberfläche</string>
     <string name="clear_plate">Platte leeren</string>
     <string name="plate_cleared">%1$d Kopien von der aktiven Platte entfernt</string>
@@ -1619,7 +1646,9 @@
     <string name="update_allow_installs">Installationen erlauben</string>
     <string name="update_installing">Installiere…</string>
     <string name="update_failed">Update fehlgeschlagen: %1$s</string>
+    <string name="update_no_checksum">Update r%1$d hat keine SHA-256-Prüfsumme für seine APK (SHA256SUMS.txt), daher kann sie nicht überprüft werden und wurde nicht installiert. Ein späteres Update wird wie gewohnt angeboten.</string>
     <string name="update_dismiss">Überspringen</string>
+    <string name="gcode_3mf_resliced">Die Platte wurde erneut geslict, während die Datei erstellt wurde. Versuche es erneut.</string>
     <plurals name="delete_plates">
         <item quantity="one">%d Platte löschen</item>
         <item quantity="other">%d Platten löschen</item>
@@ -1685,8 +1714,8 @@
         <item quantity="other">%1$d Probleme gefunden.</item>
     </plurals>
     <plurals name="mesh_report_open_edges">
-        <item quantity="one">%1$d offene Kante (das Netz hat Löcher; „Netz reparieren“ kann helfen)</item>
-        <item quantity="other">%1$d offene Kanten (das Netz hat Löcher; „Netz reparieren“ kann helfen)</item>
+        <item quantity="one">%1$d offene Kante (Löcher; „Netz reparieren“ hilft nur dort, wo doppelte Punkte sie verursachen)</item>
+        <item quantity="other">%1$d offene Kanten (Löcher; „Netz reparieren“ hilft nur dort, wo doppelte Punkte sie verursachen)</item>
     </plurals>
     <plurals name="mesh_report_degenerate_faces">
         <item quantity="one">%1$d Fläche mit Flächeninhalt null („Netz reparieren“ entfernt sie)</item>
@@ -1704,4 +1733,35 @@
         <item quantity="one">%1$d Fläche mit einer Wand dünner als %2$s mm</item>
         <item quantity="other">%1$d Flächen mit einer Wand dünner als %2$s mm</item>
     </plurals>
+    <string name="brim_ears">Brim-Ohren</string>
+    <string name="fl_brim_ears">Brim-Ohren</string>
+    <string name="brim_ears_pick">Tippe auf ein Objekt, um seine Brim-Ohren zu platzieren.</string>
+    <string name="brim_ears_hint">Tippe in Bettnähe auf das Objekt, um ein Brim-Ohr hinzuzufügen. Tippe auf ein Brim-Ohr, um es zu entfernen.</string>
+    <string name="brim_ears_radius">Radius neuer Brim-Ohren: %1$s mm</string>
+    <string name="brim_ears_auto_hint">Oder setze Brim-Ohren an alle scharfen Ecken. Ecken, die breiter als der maximale Winkel sind, und Details, die kleiner als der Erkennungsradius sind, bekommen keine Ohren.</string>
+    <string name="brim_ears_angle">Maximaler Winkel</string>
+    <string name="brim_ears_detection">Erkennungsradius</string>
+    <string name="brim_ears_auto">An Ecken setzen</string>
+    <string name="brim_ears_clear">Alle entfernen</string>
+    <plurals name="brim_ears_loose">
+        <item quantity="one">%1$d Brim-Ohr (rot) berührt das Objekt auf dem Druckbett nicht und bietet keinen Halt.</item>
+        <item quantity="other">%1$d Brim-Ohren (rot) berühren das Objekt auf dem Druckbett nicht und bieten keinen Halt.</item>
+    </plurals>
+    <string name="brim_ears_not_used">Diese Brim-Ohren werden nicht gedruckt: Der Randtyp dieses Objekts ist nicht auf „Bemalt“ eingestellt.</string>
+    <string name="brim_ears_use">Brim-Ohren drucken</string>
+    <string name="brim_ears_type_note">Brim-Ohren setzen den Randtyp dieses Objekts auf „Bemalt“. Ohne sie folgt er wieder der Prozesseinstellung.</string>
+    <string name="drop_files_hint">Dateien hier ablegen, um sie zu öffnen.</string>
+    <string name="preview_not_shown">Vorschau nicht angezeigt</string>
+    <string name="preview_too_large">Diese Platte hat zu viele Bewegungen für die 3D-Vorschau (über 2 GB Werkzeugwege). Der G-Code ist vollständig: Du kannst ihn speichern und drucken. Für eine Vorschau kannst du eine größere Schichthöhe oder weniger Füllung verwenden oder die Objekte auf mehr Platten verteilen.</string>
+    <string name="preview_missing">Die Vorschaudateien sind verschwunden, etwa weil Android den App-Cache geleert hat. Die Platte erneut slicen.</string>
+    <string name="preview_no_memory">Für die Vorschau ist nicht genügend freier Speicher verfügbar. Andere Apps schließen und die Platte erneut slicen.</string>
+    <string name="preview_unreadable">Die Vorschaudateien konnten nicht gelesen werden. Die Platte erneut slicen.</string>
+    <string name="skip_object">Objekt überspringen</string>
+    <string name="skip_object_hint">Tippe auf das Objekt, das fehlgeschlagen ist. Der Drucker lässt es weg und druckt die anderen.</string>
+    <string name="skip_object_last">Es ist nur noch ein Objekt übrig. Um es zu stoppen, brich den Druck ab.</string>
+    <string name="skip_object_confirm">„%1$s“ für den Rest dieses Drucks wirklich überspringen? Das lässt sich nicht rückgängig machen.</string>
+    <string name="skip_object_center">Mitte: X %1$s, Y %2$s</string>
+    <string name="skip_object_current">Wird gerade gedruckt</string>
+    <string name="skip_object_skipped">Übersprungen</string>
+    <string name="skip_object_bad_name">Kann von hier aus nicht übersprungen werden: Der Name enthält ein Zeichen, das Klipper in einem Befehl nicht lesen kann.</string>
 </resources>
